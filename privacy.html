@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'self'; object-src 'none'" />
+  <meta name="theme-color" content="#0a0a0b" />
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>Политика приватности — JANDY</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="sticky top-0 z-30 px-4 pt-2.5 pb-2 flex items-center justify-between gap-2 glass-header">
+      <div class="min-w-0">
+        <h1 class="text-[17px] font-semibold tracking-tight text-primary">Приватность JANDY</h1>
+        <p class="text-[11px] text-secondary">100% локальное хранение без трекеров</p>
+      </div>
+      <a href="./index.html" class="glass-badge glass-chip">← В приложение</a>
+    </header>
+
+    <main class="flex-1 px-4 pt-4 pb-6 space-y-3">
+      <section class="glass-static p-4 space-y-2">
+        <h2 class="text-[15.5px] font-semibold text-primary">1. Где хранятся твои данные</h2>
+        <p class="text-[13.5px] leading-relaxed text-secondary">
+          Все задачи, подшаги, статистика фокуса, архив побед и журнал ошибок хранятся исключительно на твоём устройстве в локальном хранилище браузера (<code class="mono">localStorage</code> и <code class="mono">IndexedDB</code>). У JANDY нет собственного сервера для сбора твоих записей.
+        </p>
+      </section>
+
+      <section class="glass-static p-4 space-y-2">
+        <h2 class="text-[15.5px] font-semibold text-primary">2. Отсутствие аналитики и сторонних трекеров</h2>
+        <p class="text-[13.5px] leading-relaxed text-secondary">
+          Приложение не использует рекламные скрипты, счётчики аналитики, сторонние CDN и удалённую подгрузку шрифтов.
+        </p>
+      </section>
+
+      <section class="glass-static p-4 space-y-2">
+        <h2 class="text-[15.5px] font-semibold text-primary">3. Внешние запросы только по твоему действию</h2>
+        <p class="text-[13.5px] leading-relaxed text-secondary">
+          Передача данных за пределы устройства возможна только в двух опциональных сценариях, которые ты включаешь сам: при нажатии на кнопку голосового ввода (браузер использует встроенный сервис распознавания речи) или если ты вручную укажешь собственный API-ключ и адрес LLM в меню «Умная разбивка».
+        </p>
+      </section>
+
+      <section class="glass-static p-4 space-y-2">
+        <h2 class="text-[15.5px] font-semibold text-primary">4. Резервные копии и удаление</h2>
+        <p class="text-[13.5px] leading-relaxed text-secondary">
+          Ты можешь в любой момент выгрузить данные в JSON или зашифрованный бэкап (AES-256-GCM), а также полностью удалить все записи через пункт меню «Очистить все данные».
+        </p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

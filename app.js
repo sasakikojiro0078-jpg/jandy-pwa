@@ -1,0 +1,4696 @@
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'jandy_app_state_v6';
+  const LEGACY_KEYS = ['jandy_app_state_v5', 'jandy_app_state_v4', 'jandy_app_state_v3'];
+  const IDB_NAME = 'JandyLocalDB';
+  const IDB_STORE = 'state';
+  const IDB_KEY = 'current';
+
+  const MAX_TOOL_LOGS = 100;
+  const MAX_IMPORT_BYTES = 2 * 1024 * 1024; // 2 MB
+  const MAX_TASKS = 500;
+  const MAX_VICTORIES = 500;
+  const MAX_CUSTOM_PROJECTS = 30;
+  const MAX_TITLE_LEN = 300;
+  const MAX_TEXT_LEN = 1000;
+  const MAX_PROJECT_LEN = 60;
+
+  const WORK_PRESETS = [120, 300, 900, 1500]; // 2, 5, 15, 25 min
+  const VALID_TABS = ['counter', 'dialog', 'tasks'];
+  const VALID_FOCUS_VIEWS = ['home', 'hard', 'active', 'stuck', 'victory', 'deep'];
+  const BASE_PROJECTS = ['Учёба', 'Работа', 'Личное'];
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  const IS_IOS_SAFARI = /iP(hone|ad|od)/i.test(navigator.userAgent || '')
+    && /WebKit/i.test(navigator.userAgent || '')
+    && !/CriOS|FxiOS/i.test(navigator.userAgent || '');
+  const IS_STANDALONE = Boolean(
+    window.navigator.standalone
+    || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+  );
+
+  const LOGO_DARK_SVG = `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" width="34" height="34" aria-hidden="true">
+    <circle cx="30" cy="11.5" r="4.8" stroke="#FAFAFA" stroke-width="3.2"/>
+    <path d="M21 20.5H39" stroke="#FAFAFA" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M30 16.5V52.5L26.5 49.5V16.5H30Z" fill="#D4D4D8"/>
+    <path d="M30 16.5H33.5V49.5L30 52.5V16.5Z" fill="#E08667"/>
+    <path d="M12.5 34.5L15 41C17.8 48.2 23.4 52.5 30 53.5V47.8C25.2 47 21.4 43.8 19.3 38.6L17.4 33.8L12.5 34.5Z" fill="#FAFAFA"/>
+    <path d="M10.2 38.2L12.8 29.8L20 34.8L10.2 38.2Z" fill="#FAFAFA"/>
+    <path d="M47.5 34.5L45 41C42.2 48.2 36.6 52.5 30 53.5V47.8C34.8 47 38.6 43.8 40.7 38.6L42.6 33.8L47.5 34.5Z" fill="#E08667"/>
+    <path d="M49.8 38.2L47.2 29.8L40 34.8L49.8 38.2Z" fill="#E08667"/>
+    <path d="M44 26L47.6 37.4L59 41L47.6 44.6L44 56L40.4 44.6L29 41L40.4 37.4L44 26Z" fill="#FFFFFF" stroke="#0A0A0B" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M44 28.5L46.8 38.2L56.5 41L46.8 43.8L44 53.5V28.5Z" fill="#E4E4E7" opacity="0.55"/>
+  </svg>`;
+
+  const LOGO_LIGHT_SVG = `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" width="34" height="34" aria-hidden="true">
+    <circle cx="30" cy="11.5" r="4.8" stroke="#1B3828" stroke-width="3.2"/>
+    <path d="M21 20.5H39" stroke="#1B3828" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M30 16.5V52.5L26.5 49.5V16.5H30Z" fill="#1B3828"/>
+    <path d="M30 16.5H33.5V49.5L30 52.5V16.5Z" fill="#B84B2A"/>
+    <path d="M12.5 34.5L15 41C17.8 48.2 23.4 52.5 30 53.5V47.8C25.2 47 21.4 43.8 19.3 38.6L17.4 33.8L12.5 34.5Z" fill="#1B3828"/>
+    <path d="M10.2 38.2L12.8 29.8L20 34.8L10.2 38.2Z" fill="#1B3828"/>
+    <path d="M47.5 34.5L45 41C42.2 48.2 36.6 52.5 30 53.5V47.8C34.8 47 38.6 43.8 40.7 38.6L42.6 33.8L47.5 34.5Z" fill="#B84B2A"/>
+    <path d="M49.8 38.2L47.2 29.8L40 34.8L49.8 38.2Z" fill="#B84B2A"/>
+    <path d="M44 26L47.6 37.4L59 41L47.6 44.6L44 56L40.4 44.6L29 41L40.4 37.4L44 26Z" fill="#FFFFFF" stroke="#1B3828" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M44 28.5L46.8 38.2L56.5 41L46.8 43.8L44 53.5V28.5Z" fill="#F3D6CA"/>
+  </svg>`;
+
+  const BREAKDOWN_META = {
+    tired: {
+      label: 'Устал / нет сил',
+      short: 'Усталость',
+      sub: 'Низкий ресурс, хочется просто отдохнуть',
+      icon: 'moon',
+      ifClause: 'я чувствую усталость',
+      micro: 'Открыть задачу, прочитать заголовок и набросать ровно 1 строчку за 2 минуты',
+      prevention: 'Начинай с 2-минутного входа без требования сделать всё сразу'
+    },
+    anxiety: {
+      label: 'Страшно или непонятно',
+      short: 'Тревога',
+      sub: 'Страх ошибки, перфекционизм или туман',
+      icon: 'limits',
+      ifClause: 'появится тревога или страх ошибки',
+      micro: 'Написать намеренно черновой набросок из 2 предложений за 2 минуты — без оценки качества',
+      prevention: 'Разреши себе черновой, неидеальный первый набросок'
+    },
+    overload: {
+      label: 'Слишком большая задача',
+      short: 'Большой объём',
+      sub: 'Неясно, с какого края подступиться',
+      icon: 'layers',
+      ifClause: 'задача покажется огромной',
+      micro: 'Открыть задачу и выписать 3 первых пункта плана за 2 минуты',
+      prevention: 'Дроби старт до одного крошечного куска на 2–5 минут'
+    },
+    distracted: {
+      label: 'Отвлекаюсь',
+      short: 'Отвлечения',
+      sub: 'Тянет проверить телефон или переключиться',
+      icon: 'phone',
+      ifClause: 'потянет проверить телефон',
+      micro: 'Положить телефон экраном вниз на 2 минуты и сделать первый шаг',
+      prevention: 'Убирай телефон вне зоны вытянутой руки перед запуском таймера'
+    }
+  };
+
+  const CBT_REFRAMES = [
+    'Цель первых 2 минут — не хороший результат, а черновик, который можно править.',
+    'Дискомфорт перед стартом — это не знак, что задача не по силам, а обычная реакция мозга на неопределённость.',
+    'Не нужно видеть весь путь до финала: достаточно сделать один заметный сантиметр вперёд.',
+    'Плохой черновик можно улучшить за 5 минут; идеальный пустой лист нельзя улучшить никак.',
+    'Ошибиться в первом наброске безопасно — он создан только для того, чтобы запустить движение.'
+  ];
+
+  const SELF_FORGIVENESS_PHRASES = [
+    'Рад, что ты вернулся. Прошлая пауза уже позади — начнём с одного спокойного шага без упрёков.',
+    'Перерывы случаются у всех. Твой прогресс на месте — достаточно 2 минут, чтобы мягко вернуться в ритм.',
+    'Не нужно навёрстывать всё сразу. Один маленький шаг сегодня важнее идеального плана вчера.'
+  ];
+
+  // P2-2: Fix random welcome phrase once per session
+  const SESSION_RETURN_PHRASE = SELF_FORGIVENESS_PHRASES[
+    Math.floor(Math.random() * SELF_FORGIVENESS_PHRASES.length)
+  ];
+
+  const interviewQuestions = [
+    { slot: 'task', label: 'Задача', question: 'Какую задачу ты хочешь сдвинуть с места?', chips: ['Написать курсовую', 'Сделать презентацию', 'Разобрать отчёт', 'Подготовиться к зачёту'] },
+    { slot: 'meaning', label: 'Зачем это важно', question: 'Что изменится к лучшему, когда сделаешь первый шаг?', chips: ['Спокойно сдать сессию', 'Освободить вечер без вины', 'Закрыть долг до дедлайна', 'Почувствовать контроль'] },
+    { slot: 'resources', label: 'Что есть под рукой', question: 'Что у тебя есть прямо сейчас для старта?', chips: ['Ноутбук', 'Телефон', '1–2 часа времени', 'Интернет', 'Методичка'] },
+    { slot: 'limits', label: 'Что мешает', question: 'Что именно останавливает в эту минуту?', chips: ['Усталость', 'Страх чистого листа', 'Мало времени', 'Тревога', 'Отвлекает телефон'] }
+  ];
+
+  const tipsData = [
+    { id: 'tip-1', title: 'Две скорости старта', tag: 'Основа', body: 'Готов действовать — введи дело и нажми «Начать на 5 минут». Если тяжело начать, выбери причину, и JANDY подберёт мягкий шаг на 2 минуты, который можно сразу отредактировать.' },
+    { id: 'tip-2', title: 'Шаг ≠ закрытие всей задачи', tag: 'Прогресс', body: 'Кнопка «Шаг сделан!» засчитывает рабочий подход по задаче и ведёт на экран победы. Крупную задачу можно закрыть целиком отдельным переключателем, когда она реально готова.' },
+    { id: 'tip-3', title: 'Ожидание vs Реальность', tag: 'КПТ', body: 'Перед стартом задачи почти всегда кажутся тяжелее, чем оказываются в процессе. Отмечая тяжесть до и после, ты собираешь личные доказательства для мозга.' },
+    { id: 'tip-4', title: 'Сохранность данных и iPhone', tag: 'iOS / PWA', body: 'На iPhone Safari очищает хранилище обычных вкладок через 7 дней без визитов. Добавь JANDY на экран «Домой» и используй экспорт (JSON или шифрованный AES-бэкап) в меню настроек.' }
+  ];
+
+  function getLocalDateIso(offsetDays = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function daysSinceIso(isoStr) {
+    if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return 0;
+    const [y, m, d] = isoStr.split('-').map(Number);
+    const then = new Date(y, m - 1, d);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.max(0, Math.round((today.getTime() - then.getTime()) / 86400000));
+  }
+
+  function formatTaskDateLabel(task) {
+    const iso = task && typeof task.createdAt === 'string' ? task.createdAt : '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+      const today = getLocalDateIso(0);
+      const yesterday = getLocalDateIso(-1);
+      if (iso === today) return 'Сегодня';
+      if (iso === yesterday) return 'Вчера';
+      const parts = iso.split('-');
+      return `${parts[2]}.${parts[1]}`;
+    }
+    return 'Сегодня';
+  }
+
+  function createDemoTasks() {
+    return [
+      { id: 'demo-task-1', title: 'Написать курсовую', time: '17:21', project: 'Учёба', completed: false, createdAt: getLocalDateIso(-4), lastTouchedAt: getLocalDateIso(-4), stepsDone: 0, meaning: 'Спокойно сдать сессию', reward: 'Чашка кофе без чувства вины', subtasks: [] },
+      { id: 'demo-task-2', title: 'Подготовить слайды к защите', time: '19:30', project: 'Учёба', completed: false, createdAt: getLocalDateIso(0), lastTouchedAt: getLocalDateIso(0), stepsDone: 1, meaning: '', reward: '', subtasks: [] },
+      { id: 'demo-task-3', title: 'Разобрать входящие заметки', time: '10:00', project: 'Личное', completed: true, createdAt: getLocalDateIso(-1), lastTouchedAt: getLocalDateIso(-1), stepsDone: 2, meaning: '', reward: '', subtasks: [] }
+    ];
+  }
+
+  function createDemoVictories() {
+    return [
+      {
+        id: 'demo-vic-1',
+        taskTitle: 'Разобрать входящие заметки',
+        accomplishedSummary: 'Разобрал 14 заметок за 12 минут',
+        facedDifficulties: 'Не хотелось открывать список',
+        observedThoughts: 'На 3-й минуте стало легко',
+        postWorkFeelings: 'Было легче, чем казалось',
+        futureMotivationAnchor: 'Достаточно открыть первую заметку — дальше мозг втягивается сам.',
+        focusMinutes: 12,
+        focusSeconds: 720,
+        startedHour: 10,
+        resistanceBefore: 8,
+        resistanceAfter: 2,
+        reward: ''
+      }
+    ];
+  }
+
+  // P0-4: Clean zero default state (no fake demo pollution)
+  function createDefaultState() {
+    return {
+      theme: 'dark',
+      devMode: false,
+      navTab: 'dialog',
+      focusView: 'home',
+      homeDraftTask: '',
+      hardBarrierKey: null,
+      hardCustomStep: '',
+      hardEditOpen: false,
+      cbtReframeIndex: 0,
+      customProjects: [],
+      tasks: [],
+      activeTaskId: null,
+      activeTaskTitle: '',
+      interviewStep: 0,
+      slots: { task: '', meaning: '', resources: '', limits: '' },
+      s1DraftsBySlot: { task: '', meaning: '', resources: '', limits: '' },
+      sessionReward: '',
+      resistanceBefore: 7,
+      resistanceBeforeExplicit: false,
+      resistanceAfter: 3,
+      voiceActive: false,
+      planSteps: [],
+      simplifyLevel: 0,
+      simplifiedStep: '',
+      stepManuallyEdited: false,
+      activeStepEditOpen: false,
+      alarmTime: '18:00',
+      alarmWaiting: false,
+      alarmTargetAt: null,
+      alarmMissed: null,
+      soundEnabled: true,
+      tickEnabled: false,
+      soundPanelOpen: false,
+      workTargetSeconds: 300,
+      workRemainingSeconds: 300,
+      workEndsAt: null,
+      workCompletedTimer: false,
+      workSeconds: 0,
+      workRunning: false,
+      workStartedAt: null,
+      workAccumulatedMs: 0,
+      pausedMode: null,
+      pausedRemainingMs: null,
+      breakdownState: null,
+      breakdownStats: { tired: 0, anxiety: 0, overload: 0, distracted: 0 },
+      victoryFeeling: null,
+      victoryReflectOpen: false,
+      victoryAnswers: { difficulties: '', thoughts: '', feelings: '' },
+      victoryAnchorDraft: '',
+      victorySaved: null,
+      victoryTaskId: null,
+      victoriesArchive: [],
+      totalFocusMinutes: 0,
+      lastVisitDate: getLocalDateIso(0),
+      returnBannerDismissed: true,
+      iosPwaHintDismissed: false,
+      llmConfig: { endpoint: '', apiKey: '', model: '' },
+      toolLogs: []
+    };
+  }
+
+  let state = createDefaultState();
+
+  // Ephemeral UI state (not persisted)
+  let taskSearchQuery = '';
+  let taskStatusFilter = 'active'; // 'active' | 'completed' | 'all'
+  let taskProjectFilter = 'all';
+
+  /* ---- Helpers ---- */
+  function pluralizeRu(n, one, few, many) {
+    const num = Number(n);
+    if (!Number.isFinite(num)) return many;
+    if (!Number.isInteger(num)) return few;
+    const abs = Math.abs(num);
+    const mod100 = abs % 100;
+    const mod10 = abs % 10;
+    if (mod100 >= 11 && mod100 <= 14) return many;
+    if (mod10 === 1) return one;
+    if (mod10 >= 2 && mod10 <= 4) return few;
+    return many;
+  }
+
+  function clampInt(val, min, max, fallback) {
+    const num = Number(val);
+    if (!Number.isFinite(num)) return fallback;
+    return Math.max(min, Math.min(max, Math.round(num)));
+  }
+
+  function safeNonNegNum(val, fallback = 0) {
+    const num = Number(val);
+    return Number.isFinite(num) && num >= 0 ? num : fallback;
+  }
+
+  // P1-5: String length cap for DoS / quota protection
+  function safeStr(val, fallback = '', maxLen = MAX_TEXT_LEN) {
+    if (typeof val !== 'string') return fallback;
+    return val.length > maxLen ? val.slice(0, maxLen) : val;
+  }
+
+  function escHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getAllProjects() {
+    const set = new Set(BASE_PROJECTS);
+    (state.customProjects || []).forEach(p => {
+      const clean = safeStr(p, '', MAX_PROJECT_LEN).trim();
+      if (clean) set.add(clean);
+    });
+    (state.tasks || []).forEach(t => {
+      const clean = safeStr(t && t.project, '', MAX_PROJECT_LEN).trim();
+      if (clean) set.add(clean);
+    });
+    return Array.from(set);
+  }
+
+  function formatFocusShortLabel(mins, secs) {
+    const m = safeNonNegNum(mins, 0);
+    const s = secs != null ? safeNonNegNum(secs, m * 60) : m * 60;
+    if (m === 0 && s < 30) return '< 1 мин';
+    return `${m} мин`;
+  }
+
+  /* ---- IndexedDB Mirror (P0-5: Higher Quota + Resilient Fallback) ---- */
+  function openJandyIdb() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') { reject(new Error('No IDB')); return; }
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('IDB open failed'));
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  async function saveStateToIdb(snapshot) {
+    try {
+      const db = await openJandyIdb();
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(snapshot, IDB_KEY);
+    } catch (e) {}
+  }
+
+  async function loadStateFromIdb() {
+    try {
+      const db = await openJandyIdb();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function clearStateInIdb() {
+    try {
+      const db = await openJandyIdb();
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(IDB_KEY);
+    } catch (e) {}
+  }
+
+  let storageErrorNotified = false;
+  function buildSerializableSnapshot() {
+    return Object.assign({}, state, {
+      voiceActive: false,
+      soundPanelOpen: false,
+      activeStepEditOpen: false,
+      hardEditOpen: false
+    });
+  }
+
+  function saveState() {
+    const snapshot = buildSerializableSnapshot();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      storageErrorNotified = false;
+    } catch (e) {
+      if (!storageErrorNotified) {
+        storageErrorNotified = true;
+        showToast('Локальное хранилище переполнено — сохранено в IndexedDB');
+      }
+    }
+    saveStateToIdb(snapshot);
+  }
+
+  function sanitizeSubtasks(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter(s => s && typeof s === 'object' && typeof s.title === 'string' && s.title.trim() !== '')
+      .slice(0, 4)
+      .map((s, idx) => ({
+        id: safeStr(s.id, `sub-${Date.now()}-${idx}`, 80) || `sub-${Date.now()}-${idx}`,
+        title: safeStr(s.title.trim(), '', MAX_TITLE_LEN),
+        done: Boolean(s.done)
+      }));
+  }
+
+  // P1-5: Enforces strict array & string limits on JSON load/import
+  function sanitizeLoadedState(parsed) {
+    const base = createDefaultState();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return base;
+
+    base.theme = parsed.theme === 'light' ? 'light' : 'dark';
+    base.devMode = Boolean(parsed.devMode);
+    base.navTab = VALID_TABS.includes(parsed.navTab) ? parsed.navTab : 'dialog';
+    base.focusView = VALID_FOCUS_VIEWS.includes(parsed.focusView) ? parsed.focusView : 'home';
+    base.homeDraftTask = safeStr(parsed.homeDraftTask, '', MAX_TITLE_LEN);
+    base.hardBarrierKey = (typeof parsed.hardBarrierKey === 'string' && BREAKDOWN_META[parsed.hardBarrierKey]) ? parsed.hardBarrierKey : null;
+    base.hardCustomStep = safeStr(parsed.hardCustomStep, '', MAX_TEXT_LEN);
+    base.cbtReframeIndex = clampInt(parsed.cbtReframeIndex, 0, CBT_REFRAMES.length - 1, 0);
+
+    if (Array.isArray(parsed.customProjects)) {
+      const seen = new Set(BASE_PROJECTS);
+      base.customProjects = parsed.customProjects
+        .filter(p => typeof p === 'string' && p.trim() !== '')
+        .map(p => safeStr(p.trim(), '', MAX_PROJECT_LEN))
+        .filter(p => {
+          if (seen.has(p)) return false;
+          seen.add(p);
+          return true;
+        })
+        .slice(0, MAX_CUSTOM_PROJECTS);
+    }
+
+    if (Array.isArray(parsed.tasks)) {
+      base.tasks = parsed.tasks
+        .filter(t => t && typeof t === 'object' && typeof t.title === 'string' && t.title.trim() !== '')
+        .slice(0, MAX_TASKS)
+        .map((t, idx) => {
+          const createdAt = typeof t.createdAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.createdAt) ? t.createdAt : getLocalDateIso(0);
+          const lastTouchedAt = typeof t.lastTouchedAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.lastTouchedAt) ? t.lastTouchedAt : createdAt;
+          return {
+            id: safeStr(t.id, `task-restored-${idx}`, 80) || `task-restored-${idx}`,
+            title: safeStr(t.title.trim(), '', MAX_TITLE_LEN),
+            time: typeof t.time === 'string' && /^\d{2}:\d{2}$/.test(t.time) ? t.time : '18:00',
+            project: safeStr((t.project || 'Личное').trim(), 'Личное', MAX_PROJECT_LEN) || 'Личное',
+            completed: Boolean(t.completed),
+            createdAt,
+            lastTouchedAt,
+            stepsDone: safeNonNegNum(t.stepsDone, t.completed ? 1 : 0),
+            meaning: safeStr(t.meaning, '', MAX_TEXT_LEN),
+            reward: safeStr(t.reward, '', MAX_TITLE_LEN),
+            subtasks: sanitizeSubtasks(t.subtasks)
+          };
+        });
+    }
+
+    base.activeTaskId = typeof parsed.activeTaskId === 'string' && parsed.activeTaskId ? safeStr(parsed.activeTaskId, '', 80) : null;
+    base.activeTaskTitle = safeStr(parsed.activeTaskTitle, '', MAX_TITLE_LEN);
+    base.interviewStep = clampInt(parsed.interviewStep, 0, interviewQuestions.length - 1, 0);
+
+    if (parsed.slots && typeof parsed.slots === 'object') {
+      base.slots = {
+        task: safeStr(parsed.slots.task, '', MAX_TITLE_LEN),
+        meaning: safeStr(parsed.slots.meaning, '', MAX_TEXT_LEN),
+        resources: safeStr(parsed.slots.resources, '', MAX_TEXT_LEN),
+        limits: safeStr(parsed.slots.limits, '', MAX_TEXT_LEN)
+      };
+    }
+    if (parsed.s1DraftsBySlot && typeof parsed.s1DraftsBySlot === 'object') {
+      base.s1DraftsBySlot = {
+        task: safeStr(parsed.s1DraftsBySlot.task, '', MAX_TITLE_LEN),
+        meaning: safeStr(parsed.s1DraftsBySlot.meaning, '', MAX_TEXT_LEN),
+        resources: safeStr(parsed.s1DraftsBySlot.resources, '', MAX_TEXT_LEN),
+        limits: safeStr(parsed.s1DraftsBySlot.limits, '', MAX_TEXT_LEN)
+      };
+    }
+
+    base.sessionReward = safeStr(parsed.sessionReward, '', MAX_TITLE_LEN);
+    base.resistanceBefore = clampInt(parsed.resistanceBefore, 1, 10, 7);
+    base.resistanceBeforeExplicit = Boolean(parsed.resistanceBeforeExplicit);
+    base.resistanceAfter = clampInt(parsed.resistanceAfter, 1, 10, 3);
+
+    if (Array.isArray(parsed.planSteps)) {
+      base.planSteps = parsed.planSteps
+        .filter(s => typeof s === 'string' && s.trim() !== '')
+        .slice(0, 10)
+        .map(s => safeStr(s.trim(), '', MAX_TEXT_LEN));
+    }
+    base.simplifyLevel = clampInt(parsed.simplifyLevel, 0, 2, 0);
+    base.simplifiedStep = safeStr(parsed.simplifiedStep, '', MAX_TEXT_LEN);
+    base.stepManuallyEdited = Boolean(parsed.stepManuallyEdited);
+
+    base.alarmTime = typeof parsed.alarmTime === 'string' && /^\d{2}:\d{2}$/.test(parsed.alarmTime) ? parsed.alarmTime : '18:00';
+    base.alarmWaiting = Boolean(parsed.alarmWaiting);
+    base.alarmTargetAt = Number.isFinite(Number(parsed.alarmTargetAt)) && Number(parsed.alarmTargetAt) > 0 ? Number(parsed.alarmTargetAt) : null;
+    if (!base.alarmTargetAt) base.alarmWaiting = false;
+    if (parsed.alarmMissed && typeof parsed.alarmMissed === 'object') {
+      base.alarmMissed = {
+        time: safeStr(parsed.alarmMissed.time, base.alarmTime, 20),
+        task: safeStr(parsed.alarmMissed.task, 'Запланированная задача', MAX_TITLE_LEN)
+      };
+    }
+
+    base.soundEnabled = parsed.soundEnabled !== undefined ? Boolean(parsed.soundEnabled) : true;
+    base.tickEnabled = Boolean(parsed.tickEnabled);
+
+    base.workTargetSeconds = Math.max(3, clampInt(parsed.workTargetSeconds, 3, 7200, 300));
+    base.workRemainingSeconds = clampInt(parsed.workRemainingSeconds, 0, base.workTargetSeconds, base.workTargetSeconds);
+    base.workEndsAt = Number.isFinite(Number(parsed.workEndsAt)) && Number(parsed.workEndsAt) > 0 ? Number(parsed.workEndsAt) : null;
+    base.workCompletedTimer = Boolean(parsed.workCompletedTimer);
+    base.workSeconds = safeNonNegNum(parsed.workSeconds, 0);
+    base.workRunning = Boolean(parsed.workRunning);
+    base.workStartedAt = Number.isFinite(Number(parsed.workStartedAt)) && Number(parsed.workStartedAt) > 0 ? Number(parsed.workStartedAt) : null;
+    base.workAccumulatedMs = safeNonNegNum(parsed.workAccumulatedMs, 0);
+    if (!base.workStartedAt || !base.workEndsAt) base.workRunning = false;
+
+    base.pausedMode = (parsed.pausedMode === 'work') ? 'work' : null;
+    base.pausedRemainingMs = Number.isFinite(Number(parsed.pausedRemainingMs)) && Number(parsed.pausedRemainingMs) >= 0 ? Number(parsed.pausedRemainingMs) : null;
+
+    base.breakdownState = (typeof parsed.breakdownState === 'string' && BREAKDOWN_META[parsed.breakdownState]) ? parsed.breakdownState : null;
+    if (parsed.breakdownStats && typeof parsed.breakdownStats === 'object') {
+      base.breakdownStats = {
+        tired: safeNonNegNum(parsed.breakdownStats.tired, 0),
+        anxiety: safeNonNegNum(parsed.breakdownStats.anxiety, 0),
+        overload: safeNonNegNum(parsed.breakdownStats.overload, 0),
+        distracted: safeNonNegNum(parsed.breakdownStats.distracted, 0)
+      };
+    }
+
+    base.victoryFeeling = typeof parsed.victoryFeeling === 'string' ? safeStr(parsed.victoryFeeling, '', 40) : null;
+    base.victoryReflectOpen = Boolean(parsed.victoryReflectOpen);
+    base.victoryAnchorDraft = safeStr(parsed.victoryAnchorDraft, '', MAX_TEXT_LEN);
+    base.victoryTaskId = typeof parsed.victoryTaskId === 'string' && parsed.victoryTaskId ? safeStr(parsed.victoryTaskId, '', 80) : null;
+    if (parsed.victoryAnswers && typeof parsed.victoryAnswers === 'object') {
+      base.victoryAnswers = {
+        difficulties: safeStr(parsed.victoryAnswers.difficulties, '', MAX_TEXT_LEN),
+        thoughts: safeStr(parsed.victoryAnswers.thoughts, '', MAX_TEXT_LEN),
+        feelings: safeStr(parsed.victoryAnswers.feelings, '', MAX_TEXT_LEN)
+      };
+    }
+
+    const sanitizeVictory = (v, idx) => ({
+      id: safeStr(v.id, `vic-${Date.now()}-${idx}`, 80) || `vic-${Date.now()}-${idx}`,
+      taskTitle: safeStr(v.taskTitle, 'Задача', MAX_TITLE_LEN),
+      accomplishedSummary: safeStr(v.accomplishedSummary, '', MAX_TEXT_LEN),
+      facedDifficulties: safeStr(v.facedDifficulties, '', MAX_TEXT_LEN),
+      observedThoughts: safeStr(v.observedThoughts, '', MAX_TEXT_LEN),
+      postWorkFeelings: safeStr(v.postWorkFeelings, '', MAX_TITLE_LEN),
+      futureMotivationAnchor: safeStr(v.futureMotivationAnchor, '', MAX_TEXT_LEN),
+      focusMinutes: safeNonNegNum(v.focusMinutes, 0),
+      focusSeconds: safeNonNegNum(v.focusSeconds, safeNonNegNum(v.focusMinutes, 0) * 60),
+      startedHour: v.startedHour != null ? clampInt(v.startedHour, 0, 23, 12) : null,
+      resistanceBefore: v.resistanceBefore != null ? clampInt(v.resistanceBefore, 1, 10, 7) : null,
+      resistanceAfter: v.resistanceAfter != null ? clampInt(v.resistanceAfter, 1, 10, 3) : null,
+      reward: safeStr(v.reward, '', MAX_TITLE_LEN)
+    });
+
+    if (parsed.victorySaved && typeof parsed.victorySaved === 'object') {
+      base.victorySaved = sanitizeVictory(parsed.victorySaved, 0);
+    }
+
+    if (Array.isArray(parsed.victoriesArchive)) {
+      base.victoriesArchive = parsed.victoriesArchive
+        .filter(v => v && typeof v === 'object' && typeof v.taskTitle === 'string')
+        .slice(0, MAX_VICTORIES)
+        .map((v, idx) => sanitizeVictory(v, idx));
+    }
+
+    base.totalFocusMinutes = safeNonNegNum(parsed.totalFocusMinutes, 0);
+    base.lastVisitDate = typeof parsed.lastVisitDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastVisitDate) ? parsed.lastVisitDate : getLocalDateIso(0);
+    base.iosPwaHintDismissed = Boolean(parsed.iosPwaHintDismissed);
+
+    if (parsed.llmConfig && typeof parsed.llmConfig === 'object') {
+      base.llmConfig = {
+        endpoint: safeStr(parsed.llmConfig.endpoint, '', 300),
+        apiKey: safeStr(parsed.llmConfig.apiKey, '', 300),
+        model: safeStr(parsed.llmConfig.model, '', 120)
+      };
+    }
+
+    const gapDays = daysSinceIso(base.lastVisitDate);
+    base.returnBannerDismissed = gapDays < 2;
+    base.lastVisitDate = getLocalDateIso(0);
+
+    if (Array.isArray(parsed.toolLogs)) {
+      base.toolLogs = parsed.toolLogs
+        .filter(l => l && typeof l === 'object' && typeof l.fnName === 'string')
+        .slice(0, MAX_TOOL_LOGS)
+        .map(l => ({ time: safeStr(l.time, '', 30), fnName: safeStr(l.fnName, '', 80), payload: l.payload }));
+    }
+
+    if (!base.workRunning && !base.pausedMode && !base.alarmWaiting && base.focusView === 'active' && !base.workCompletedTimer) {
+      base.focusView = 'home';
+    }
+
+    return base;
+  }
+
+  function loadStateSync() {
+    try {
+      let raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        for (const k of LEGACY_KEYS) {
+          raw = localStorage.getItem(k);
+          if (raw) break;
+        }
+      }
+      if (!raw) return false;
+      state = sanitizeLoadedState(JSON.parse(raw));
+      return true;
+    } catch (e) {
+      state = createDefaultState();
+      return false;
+    }
+  }
+
+  /* ---- Audit #2: Local Error Ring Buffer (Zero Telemetry) ---- */
+  const ERROR_LOG_KEY = 'jandy_error_log_v1';
+  const MAX_ERROR_LOGS = 50;
+  const APP_VERSION = '2.1.0-release';
+
+  function readErrorLogs() {
+    try {
+      const raw = localStorage.getItem(ERROR_LOG_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.slice(-MAX_ERROR_LOGS) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function updateErrorLogBadge() {
+    const badge = document.getElementById('error-log-badge');
+    if (badge) badge.textContent = String(readErrorLogs().length);
+  }
+
+  function recordLocalError(kind, message, detail) {
+    try {
+      const list = readErrorLogs();
+      list.push({
+        ts: new Date().toISOString(),
+        kind: String(kind || 'error').slice(0, 32),
+        msg: String(message || 'Unknown error').slice(0, 240),
+        detail: String(detail || '').slice(0, 240)
+      });
+      while (list.length > MAX_ERROR_LOGS) list.shift();
+      localStorage.setItem(ERROR_LOG_KEY, JSON.stringify(list));
+      updateErrorLogBadge();
+    } catch (e) {}
+  }
+
+  window.addEventListener('error', (event) => {
+    const loc = event.filename ? `${event.filename.split('/').pop()}:${event.lineno || 0}` : '';
+    recordLocalError('error', event.message || 'Runtime error', loc);
+  });
+
+  window.addEventListener('unhandledrejection', (event) => {
+    const reason = event && event.reason;
+    const msg = reason && reason.message ? reason.message : String(reason || 'Unhandled promise rejection');
+    recordLocalError('rejection', msg, '');
+  });
+
+  /* ---- P0-2 + Audit #2: Service Worker Registration & Safe Update Flow ---- */
+  let swRegistration = null;
+  let swRefreshing = false;
+  let pendingSwWorker = null;
+
+  function showSwUpdateBanner(worker) {
+    pendingSwWorker = worker;
+    const banner = document.getElementById('sw-update-banner');
+    if (banner) banner.classList.remove('hidden');
+  }
+
+  function hideSwUpdateBanner() {
+    const banner = document.getElementById('sw-update-banner');
+    if (banner) banner.classList.add('hidden');
+  }
+
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol) || location.hostname === '') return;
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swRefreshing) return;
+      swRefreshing = true;
+      window.location.reload();
+    });
+
+    navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+      .then((reg) => {
+        swRegistration = reg;
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          showSwUpdateBanner(reg.waiting);
+        }
+        reg.addEventListener('updatefound', () => {
+          const installing = reg.installing;
+          if (!installing) return;
+          installing.addEventListener('statechange', () => {
+            if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+              showSwUpdateBanner(installing);
+            }
+          });
+        });
+      })
+      .catch((err) => {
+        recordLocalError('sw', 'SW registration failed', err && err.message ? err.message : '');
+      });
+  }
+
+  /* ---- Audit #2: Storage Persistence, Install Prompt & iOS WebView Detection ---- */
+  let deferredInstallPrompt = null;
+
+  function requestPersistentStorage() {
+    try {
+      if (navigator.storage && typeof navigator.storage.persist === 'function') {
+        navigator.storage.persist().catch(() => {});
+      }
+    } catch (e) {}
+  }
+
+  function initInstallAndWebViewHints() {
+    const installBtn = document.getElementById('install-pwa-btn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (installBtn) installBtn.classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      if (installBtn) installBtn.classList.add('hidden');
+      showToast('JANDY установлено');
+    });
+
+    if (installBtn) {
+      installBtn.onclick = async () => {
+        closeDropdown();
+        if (!deferredInstallPrompt) return;
+        try {
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+        } catch (e) {}
+        deferredInstallPrompt = null;
+        installBtn.classList.add('hidden');
+      };
+    }
+
+    // Detect iOS in-app WebViews (Instagram, Facebook, Telegram, VK, Gmail, Line, TikTok)
+    const ua = navigator.userAgent || '';
+    const isIos = /iPhone|iPad|iPod/i.test(ua);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isInAppWebView = isIos && !isStandalone && (
+      /FBAN|FBAV|Instagram|Telegram|VKClient|GSA\/|Line\/|Musical_ly|BytedanceWebview|Twitter/i.test(ua) ||
+      (/AppleWebKit/i.test(ua) && !/Safari/i.test(ua))
+    );
+    const webViewBanner = document.getElementById('webview-install-banner');
+    const webViewClose = document.getElementById('webview-banner-close');
+    if (isInAppWebView && webViewBanner && !sessionStorage.getItem('jandy_webview_hint_closed')) {
+      webViewBanner.classList.remove('hidden');
+    }
+    if (webViewClose && webViewBanner) {
+      webViewClose.onclick = () => {
+        webViewBanner.classList.add('hidden');
+        try { sessionStorage.setItem('jandy_webview_hint_closed', '1'); } catch (e) {}
+      };
+    }
+  }
+
+  /* ---- Screen Wake Lock ---- */
+  let wakeLockSentinel = null;
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && !document.hidden && state.workRunning) {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+      }
+    } catch (e) {}
+  }
+  function releaseWakeLock() {
+    try {
+      if (wakeLockSentinel) {
+        wakeLockSentinel.release().catch(() => {});
+        wakeLockSentinel = null;
+      }
+    } catch (e) {}
+  }
+
+  /* ---- Voice Input, Breathing Timer (Date.now) & Session Reset ---- */
+  let activeRecognition = null;
+  let audioCtx = null;
+  let lastAnimKey = '';
+  let prevNavTab = null;
+  let prevFocusView = null;
+  let lastFocusedBeforeModal = null;
+
+  function cancelVoiceInput() {
+    if (activeRecognition) {
+      try { activeRecognition.abort(); } catch (e) {}
+      activeRecognition = null;
+    }
+    state.voiceActive = false;
+  }
+
+  function invalidatePlan() {
+    state.planSteps = [];
+    state.simplifiedStep = '';
+    state.simplifyLevel = 0;
+    state.hardCustomStep = '';
+    state.stepManuallyEdited = false;
+  }
+
+  // P2-1: Drift-free Date.now() grounding timer that survives re-renders without flicker
+  let groundingInterval = null;
+  let groundingEndsAt = null;
+  let groundingDone = false;
+
+  function getGroundingSnapshot() {
+    if (groundingEndsAt) {
+      const remMs = Math.max(0, groundingEndsAt - Date.now());
+      const remSec = Math.ceil(remMs / 1000);
+      const elapsedSec = Math.max(0, Math.min(30, (30000 - remMs) / 1000));
+      return {
+        active: remMs > 0,
+        done: remMs <= 0,
+        remSec,
+        pct: Math.min(100, Math.round((elapsedSec / 30) * 100)),
+        phaseInhale: (elapsedSec % 10) < 4
+      };
+    }
+    if (groundingDone) {
+      return { active: false, done: true, remSec: 0, pct: 100, phaseInhale: false };
+    }
+    return { active: false, done: false, remSec: 30, pct: 0, phaseInhale: true };
+  }
+
+  function syncGroundingDom() {
+    const snap = getGroundingSnapshot();
+    const clockEl = document.getElementById('s2-grounding-clock');
+    const cueEl = document.getElementById('s2-grounding-cue');
+    const fillEl = document.getElementById('s2-grounding-progress');
+    const lblEl = document.getElementById('s2-grounding-btn-label');
+    const badgeEl = document.getElementById('s2-grounding-badge');
+    if (clockEl) clockEl.textContent = formatMMSS(snap.remSec);
+    if (fillEl) fillEl.style.width = `${snap.pct}%`;
+    if (snap.done) {
+      if (cueEl) cueEl.textContent = 'Пауза завершена. Плечи опущены — можно попробовать 2 минуты.';
+      if (lblEl) lblEl.textContent = 'Повторить паузу дыхания';
+      if (badgeEl) badgeEl.textContent = 'Готово';
+    } else if (snap.active) {
+      if (cueEl) cueEl.textContent = snap.phaseInhale ? 'Медленный вдох носом (4 сек)...' : 'Спокойный длинный выдох (6 сек)...';
+      if (lblEl) lblEl.textContent = 'Остановить паузу';
+      if (badgeEl) badgeEl.textContent = 'Идёт';
+    } else {
+      if (cueEl) cueEl.textContent = 'Вдох 4 сек → спокойный выдох 6 сек';
+      if (lblEl) lblEl.textContent = 'Сделать паузу дыхания';
+      if (badgeEl) badgeEl.textContent = 'Старт';
+    }
+  }
+
+  function stopGroundingTimer() {
+    if (groundingInterval) {
+      clearInterval(groundingInterval);
+      groundingInterval = null;
+    }
+    groundingEndsAt = null;
+    groundingDone = false;
+  }
+
+  function startGroundingTimer() {
+    stopGroundingTimer();
+    groundingEndsAt = Date.now() + 30000;
+    groundingDone = false;
+    syncGroundingDom();
+    groundingInterval = setInterval(() => {
+      if (state.focusView !== 'hard' || state.navTab !== 'dialog') {
+        stopGroundingTimer();
+        return;
+      }
+      if (!groundingEndsAt) return;
+      if (Date.now() >= groundingEndsAt) {
+        clearInterval(groundingInterval);
+        groundingInterval = null;
+        groundingEndsAt = null;
+        groundingDone = true;
+        syncGroundingDom();
+        showToast('Пауза дыхания завершена');
+      } else {
+        syncGroundingDom();
+      }
+    }, 250);
+  }
+
+  function resetSessionState(overrides = {}) {
+    stopAllTimers(false);
+    stopGroundingTimer();
+    cancelVoiceInput();
+    state.focusView = 'home';
+    state.hardBarrierKey = null;
+    state.hardCustomStep = '';
+    state.hardEditOpen = false;
+    state.interviewStep = 0;
+    state.activeTaskId = null;
+    state.activeTaskTitle = '';
+    state.homeDraftTask = '';
+    state.slots = { task: '', meaning: '', resources: '', limits: '' };
+    state.s1DraftsBySlot = { task: '', meaning: '', resources: '', limits: '' };
+    state.sessionReward = '';
+    state.resistanceBefore = 7;
+    state.resistanceBeforeExplicit = false;
+    state.resistanceAfter = 3;
+    invalidatePlan();
+    state.activeStepEditOpen = false;
+    state.breakdownState = null;
+    state.victoryFeeling = null;
+    state.victoryReflectOpen = false;
+    state.victoryAnswers = { difficulties: '', thoughts: '', feelings: '' };
+    state.victoryAnchorDraft = '';
+    state.victorySaved = null;
+    state.victoryTaskId = null;
+    state.workTargetSeconds = 300;
+    state.workRemainingSeconds = 300;
+    state.workEndsAt = null;
+    state.workCompletedTimer = false;
+    state.workSeconds = 0;
+    state.workAccumulatedMs = 0;
+    state.soundPanelOpen = false;
+    Object.assign(state, overrides);
+  }
+
+  function getTopBreakdownTrigger() {
+    let bestKey = null, bestCount = 0;
+    Object.keys(state.breakdownStats || {}).forEach(k => {
+      const c = Number(state.breakdownStats[k]) || 0;
+      if (c > bestCount && BREAKDOWN_META[k]) { bestCount = c; bestKey = k; }
+    });
+    return bestKey ? { key: bestKey, count: bestCount, meta: BREAKDOWN_META[bestKey] } : null;
+  }
+
+  function getExpectancyContrastStats() {
+    const paired = (state.victoriesArchive || []).filter(v => v.resistanceBefore != null && v.resistanceAfter != null);
+    if (!paired.length) return null;
+    const avgBefore = paired.reduce((acc, v) => acc + v.resistanceBefore, 0) / paired.length;
+    const avgAfter = paired.reduce((acc, v) => acc + v.resistanceAfter, 0) / paired.length;
+    return {
+      count: paired.length,
+      avgBefore: avgBefore.toFixed(1).replace('.', ','),
+      avgAfter: avgAfter.toFixed(1).replace('.', ','),
+      diff: (avgAfter - avgBefore).toFixed(1).replace('.', ','),
+      improved: avgAfter < avgBefore
+    };
+  }
+
+  function getBestStartHourLabel() {
+    const hours = (state.victoriesArchive || []).map(v => v.startedHour).filter(h => Number.isInteger(h) && h >= 0 && h <= 23);
+    if (!hours.length) return null;
+    const buckets = { 'Утро (06–11)': 0, 'День (12–17)': 0, 'Вечер (18–22)': 0, 'Ночь (23–05)': 0 };
+    hours.forEach(h => {
+      if (h >= 6 && h <= 11) buckets['Утро (06–11)'] += 1;
+      else if (h >= 12 && h <= 17) buckets['День (12–17)'] += 1;
+      else if (h >= 18 && h <= 22) buckets['Вечер (18–22)'] += 1;
+      else buckets['Ночь (23–05)'] += 1;
+    });
+    let best = null, max = 0;
+    Object.entries(buckets).forEach(([label, count]) => {
+      if (count > max) { max = count; best = label; }
+    });
+    return best;
+  }
+
+  function getLatestAnchorCard() {
+    const latest = state.victoriesArchive && state.victoriesArchive[0];
+    if (!latest || !latest.futureMotivationAnchor) return '';
+    return `
+      <div class="glass-static p-3.5 space-y-1">
+        <div class="text-[10.5px] font-semibold uppercase tracking-wider text-muted">Из твоей прошлой победы · ${escHtml(latest.taskTitle)}</div>
+        <p class="text-[12.5px] italic leading-relaxed text-primary">«${escHtml(latest.futureMotivationAnchor)}»</p>
+      </div>`;
+  }
+
+  // P0-5: Show iOS ITP protection hint as soon as first task is created (not only on victory)
+  function renderIosPwaHintCard(requireTasks = false) {
+    if (!IS_IOS_SAFARI || IS_STANDALONE || state.iosPwaHintDismissed) return '';
+    if (requireTasks && state.tasks.length === 0) return '';
+    return `
+      <div class="glass-static p-3.5 flex items-start justify-between gap-2.5 border-amber">
+        <div class="text-[12.5px] leading-relaxed text-secondary">
+          <strong class="text-primary">Защита данных на iPhone:</strong> нажми «Поделиться» → «На экран „Домой“», чтобы Safari не очистил задачи через 7 дней без визитов.
+        </div>
+        <button type="button" data-dismiss-ios-hint="1" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Скрыть совет">✕</button>
+      </div>`;
+  }
+
+  /* ---- Toast with Optional 5-Second Undo (P1-3) ---- */
+  function showToast(msg, undoAction = null, durationMs = 2800) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    clearTimeout(el._t);
+    el.innerHTML = '';
+    const span = document.createElement('span');
+    span.textContent = msg;
+    el.appendChild(span);
+
+    if (typeof undoAction === 'function') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-undo-btn';
+      btn.textContent = 'Отменить';
+      btn.onclick = () => {
+        clearTimeout(el._t);
+        el.classList.add('hidden');
+        undoAction();
+      };
+      el.appendChild(btn);
+    }
+
+    el.classList.remove('hidden');
+    el._t = setTimeout(() => el.classList.add('hidden'), undoAction ? Math.max(5000, durationMs) : durationMs);
+  }
+
+  /* ---- P0-1: Mobile-Safe Notifications via ServiceWorkerRegistration.showNotification() ---- */
+  async function notifyUserSignal(title, body) {
+    try { if ('vibrate' in navigator && typeof navigator.vibrate === 'function') navigator.vibrate([200, 100, 200]); } catch (e) {}
+    showToast(body);
+
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = swRegistration || await navigator.serviceWorker.ready;
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(title, {
+            body,
+            icon: './icons/icon-192.png',
+            badge: './icons/icon-192.png',
+            tag: 'jandy-signal',
+            renotify: true
+          });
+          return;
+        }
+      }
+    } catch (e) {}
+
+    // Fallback for desktop browsers without active Service Worker
+    try {
+      new Notification(title, { body, icon: './icons/icon-192.png' });
+    } catch (e) {}
+  }
+
+  function addToolLog(fnName, payload) {
+    const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    state.toolLogs.unshift({ time, fnName, payload });
+    if (state.toolLogs.length > MAX_TOOL_LOGS) state.toolLogs.length = MAX_TOOL_LOGS;
+    const cntEl = document.getElementById('tool-log-count');
+    if (cntEl) cntEl.textContent = String(state.toolLogs.length);
+    saveState();
+  }
+
+  function formatMMSS(sec) {
+    const safe = Math.max(0, Math.floor(Number(sec) || 0));
+    return String(Math.floor(safe / 60)).padStart(2, '0') + ':' + String(safe % 60).padStart(2, '0');
+  }
+
+  function formatHHMMSS(sec) {
+    const safe = Math.max(0, Math.floor(Number(sec) || 0));
+    const h = Math.floor(safe / 3600);
+    const m = Math.floor((safe % 3600) / 60);
+    const s = safe % 60;
+    if (h > 0) return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  /* ---- Web Audio ---- */
+  function ensureAudio() {
+    try {
+      if ('audioSession' in navigator && navigator.audioSession) {
+        try { navigator.audioSession.type = 'playback'; } catch (e) {}
+      }
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+    } catch (e) {}
+  }
+
+  function unlockAudioOnce() {
+    ensureAudio();
+    if (audioCtx && (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted')) {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+  document.addEventListener('pointerdown', unlockAudioOnce, { once: true, passive: true });
+  document.addEventListener('keydown', unlockAudioOnce, { once: true, passive: true });
+
+  async function withRunningAudio(fn) {
+    if (!state.soundEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    try {
+      if (audioCtx.state !== 'running') await audioCtx.resume();
+      if (audioCtx.state === 'running') fn(audioCtx);
+    } catch (e) {}
+  }
+
+  function playSingingBowl() {
+    withRunningAudio((ctx) => {
+      const now = ctx.currentTime;
+      [220, 440, 659.25].forEach((f, idx) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(f, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.09 / (idx + 1), now + 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.0005, now + 3.6);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 3.65);
+      });
+    });
+  }
+
+  function playSubtleTick() {
+    if (!state.soundEnabled || !state.tickEnabled || document.hidden) return;
+    withRunningAudio((ctx) => {
+      const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(880, now);
+      gain.gain.setValueAtTime(0.015, now); gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.04);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.05);
+    });
+  }
+
+  /* ---- P0-2 / P1-5: External Web Worker (No blob: URL) ---- */
+  let tickerWorker = null;
+  let fallbackInterval = null;
+  let lastTickedSec = null;
+
+  function stopBackgroundTicker() {
+    if (tickerWorker) {
+      try { tickerWorker.postMessage('stop'); tickerWorker.terminate(); } catch (e) {}
+      tickerWorker = null;
+    }
+    if (fallbackInterval) {
+      clearInterval(fallbackInterval);
+      fallbackInterval = null;
+    }
+  }
+
+  function startBackgroundTicker() {
+    stopBackgroundTicker();
+    try {
+      tickerWorker = new Worker('./timer.worker.js');
+      tickerWorker.onmessage = (e) => {
+        if (e.data === 'ready') return;
+        syncActiveTimers();
+      };
+      tickerWorker.onerror = () => {
+        stopBackgroundTicker();
+        fallbackInterval = setInterval(syncActiveTimers, 250);
+      };
+    } catch (e) {
+      fallbackInterval = setInterval(syncActiveTimers, 250);
+    }
+  }
+
+  function getCurrentElapsedMs() {
+    let ms = Number(state.workAccumulatedMs) || 0;
+    if (state.workRunning && state.workStartedAt) {
+      const effectiveNow = state.workEndsAt ? Math.min(Date.now(), state.workEndsAt) : Date.now();
+      ms += Math.max(0, effectiveNow - state.workStartedAt);
+    }
+    return ms;
+  }
+
+  function flushWorkElapsed() {
+    if (state.workRunning && state.workStartedAt) {
+      const effectiveNow = state.workEndsAt ? Math.min(Date.now(), state.workEndsAt) : Date.now();
+      const delta = Math.max(0, effectiveNow - state.workStartedAt);
+      state.workAccumulatedMs = (Number(state.workAccumulatedMs) || 0) + delta;
+      state.workSeconds = Math.floor(state.workAccumulatedMs / 1000);
+      state.workStartedAt = null;
+    }
+  }
+
+  function stopAllTimers(keepPausedMode = false) {
+    flushWorkElapsed();
+    stopBackgroundTicker();
+    releaseWakeLock();
+    state.alarmWaiting = false;
+    state.alarmTargetAt = null;
+    state.workRunning = false;
+    state.workStartedAt = null;
+    state.workEndsAt = null;
+    if (!keepPausedMode) {
+      state.pausedMode = null;
+      state.pausedRemainingMs = null;
+    }
+    lastTickedSec = null;
+    updateTopTimerPill();
+    saveState();
+  }
+
+  function computeAlarmTarget(hhmm) {
+    const parts = String(hhmm || '18:00').split(':');
+    const h = clampInt(parts[0], 0, 23, 18);
+    const m = clampInt(parts[1], 0, 59, 0);
+    const now = new Date();
+    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0, 0);
+    let isTomorrow = false;
+    if (target.getTime() <= now.getTime()) {
+      target.setDate(target.getDate() + 1);
+      isTomorrow = true;
+    }
+    return {
+      timestamp: target.getTime(),
+      isTomorrow,
+      formatted: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+    };
+  }
+
+  /* ---- P0-3: Reliable System Calendar Export (.ics with VALARM) ---- */
+  function formatIcsUtc(dateObj) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return dateObj.getUTCFullYear()
+      + pad(dateObj.getUTCMonth() + 1)
+      + pad(dateObj.getUTCDate())
+      + 'T'
+      + pad(dateObj.getUTCHours())
+      + pad(dateObj.getUTCMinutes())
+      + pad(dateObj.getUTCSeconds())
+      + 'Z';
+  }
+
+  function escapeIcsText(str) {
+    return String(str || '')
+      .replace(/\\/g, '\\\\')
+      .replace(/;/g, '\\;')
+      .replace(/,/g, '\\,')
+      .replace(/\r?\n/g, '\\n');
+  }
+
+  function buildReminderIcs(taskTitle, startTimestamp) {
+    const start = new Date(startTimestamp);
+    const end = new Date(startTimestamp + 15 * 60 * 1000);
+    const now = new Date();
+    const uid = `jandy-${startTimestamp}-${Math.random().toString(36).slice(2, 8)}@jandy.local`;
+    const summary = escapeIcsText(`JANDY: ${taskTitle}`);
+    const desc = escapeIcsText(`Маленький шаг (5 минут): ${taskTitle}`);
+    return [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//JANDY//Anti-Procrastination PWA//RU',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'BEGIN:VEVENT',
+      `UID:${uid}`,
+      `DTSTAMP:${formatIcsUtc(now)}`,
+      `DTSTART:${formatIcsUtc(start)}`,
+      `DTEND:${formatIcsUtc(end)}`,
+      `SUMMARY:${summary}`,
+      `DESCRIPTION:${desc}`,
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${desc}`,
+      'TRIGGER:PT0M',
+      'END:VALARM',
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ].join('\r\n');
+  }
+
+  function downloadReminderIcs(timeStr) {
+    if (timeStr) state.alarmTime = timeStr;
+    const info = computeAlarmTarget(state.alarmTime);
+    const taskTitle = state.slots.task || state.activeTaskTitle || state.homeDraftTask || 'Маленький шаг в JANDY';
+    const ics = buildReminderIcs(taskTitle, info.timestamp);
+    try {
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `jandy-reminder-${info.formatted.replace(':', '')}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      addToolLog('Reminder.exportIcs', { time: info.formatted, day: info.isTomorrow ? 'завтра' : 'сегодня', task: taskTitle });
+      showToast(`Событие на ${info.formatted} сохранено (.ics) — открой его для системного напоминания`);
+    } catch (e) {
+      showToast('Не удалось создать файл календаря');
+    }
+  }
+
+  function scheduleAlarmWait(timeStr) {
+    unlockAudioOnce();
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+    } catch (e) {}
+    if (timeStr) state.alarmTime = timeStr;
+    stopAllTimers(false);
+    const info = computeAlarmTarget(state.alarmTime);
+    state.alarmWaiting = true;
+    state.alarmTargetAt = info.timestamp;
+    state.alarmMissed = null;
+    state.focusView = 'home';
+    state.navTab = 'dialog';
+    addToolLog('Reminder.scheduleTab', {
+      triggerTime: info.formatted,
+      day: info.isTomorrow ? 'завтра' : 'сегодня',
+      task: state.slots.task || state.activeTaskTitle || 'Задача'
+    });
+    startBackgroundTicker();
+    updateTopTimerPill();
+    saveState();
+    showToast(`Напомню во вкладке в ${info.formatted} (${info.isTomorrow ? 'завтра' : 'сегодня'})`);
+    render();
+  }
+
+  /* ---- Direct Work Timer ---- */
+  function startDirectWorkTimer(durationSec = 300, isResume = false, exactRemainingMs = null, skipAudio = false) {
+    stopAllTimers(false);
+    const durSec = Math.max(3, Math.floor(Number(durationSec) || 300));
+    const durMs = (isResume && exactRemainingMs != null && exactRemainingMs > 0) ? exactRemainingMs : durSec * 1000;
+    if (!isResume) {
+      state.workTargetSeconds = durSec;
+      state.workRemainingSeconds = durSec;
+      state.workCompletedTimer = false;
+      if (!skipAudio) playSingingBowl();
+      addToolLog('FocusTimer.start', {
+        task: state.slots.task || state.activeTaskTitle || 'Задача',
+        duration: formatMMSS(durSec)
+      });
+    } else {
+      state.workRemainingSeconds = Math.ceil(durMs / 1000);
+      state.workCompletedTimer = false;
+      addToolLog('FocusTimer.resume', { remaining: formatMMSS(state.workRemainingSeconds) });
+    }
+    state.workStartedAt = Date.now();
+    state.workEndsAt = Date.now() + durMs;
+    state.workRunning = true;
+    state.pausedMode = null;
+    state.pausedRemainingMs = null;
+    state.victorySaved = null;
+    state.alarmMissed = null;
+    state.focusView = 'active';
+    state.navTab = 'dialog';
+    lastTickedSec = state.workRemainingSeconds;
+    startBackgroundTicker();
+    requestWakeLock();
+    updateTopTimerPill();
+    saveState();
+  }
+
+  function pauseActiveTimer() {
+    const now = Date.now();
+    if (state.workRunning && state.workEndsAt) {
+      const remMs = Math.max(0, state.workEndsAt - now);
+      state.pausedRemainingMs = remMs;
+      state.workRemainingSeconds = Math.ceil(remMs / 1000);
+      flushWorkElapsed();
+      state.pausedMode = 'work';
+      stopAllTimers(true);
+      showToast('Таймер на паузе');
+    }
+  }
+
+  function resumePausedTimer() {
+    if (state.pausedMode === 'work') {
+      const sec = state.pausedRemainingMs != null
+        ? Math.max(1, Math.ceil(state.pausedRemainingMs / 1000))
+        : Math.max(1, state.workRemainingSeconds || state.workTargetSeconds);
+      startDirectWorkTimer(sec, true, state.pausedRemainingMs);
+    }
+  }
+
+  // P1-1: Fixed math bug in extendWorkTimer() when switching preset while paused before clicking Start
+  function extendWorkTimer(extraSec = 300) {
+    const now = Date.now();
+    if (state.workRunning && state.workEndsAt) {
+      state.workEndsAt += extraSec * 1000;
+      state.workTargetSeconds += extraSec;
+      state.workRemainingSeconds = Math.ceil((state.workEndsAt - now) / 1000);
+      updateTopTimerPill();
+      const el = document.getElementById('work-session-clock');
+      if (el) el.textContent = formatMMSS(state.workRemainingSeconds);
+      updateStage4LiveCurve();
+      saveState();
+    } else if (state.pausedMode === 'work') {
+      state.pausedRemainingMs = (state.pausedRemainingMs || 0) + extraSec * 1000;
+      state.workTargetSeconds += extraSec;
+      state.workRemainingSeconds = Math.ceil(state.pausedRemainingMs / 1000);
+      render();
+    } else if (!state.workCompletedTimer && state.workRemainingSeconds > 0) {
+      const newRem = state.workRemainingSeconds + extraSec;
+      state.workTargetSeconds = Math.max(state.workTargetSeconds + extraSec, newRem);
+      startDirectWorkTimer(newRem, true, newRem * 1000);
+      render();
+    } else {
+      state.workTargetSeconds += extraSec;
+      startDirectWorkTimer(extraSec, true, extraSec * 1000);
+      render();
+    }
+    addToolLog('FocusTimer.extend', { addedSeconds: extraSec });
+    showToast('Добавлено +5 минут без спешки');
+  }
+
+  function getWorkProgressRatio() {
+    const total = Math.max(1, Number(state.workTargetSeconds) || 300);
+    const rem = Math.max(0, Math.min(total, Number(state.workRemainingSeconds) || 0));
+    return Math.max(0, Math.min(1, (total - rem) / total));
+  }
+
+  let lastStage4CurveKey = '';
+  function updateStage4LiveCurve() {
+    const wrap = document.getElementById('stage4-curve-wrap');
+    if (!wrap) return;
+    const ratio = getWorkProgressRatio();
+    const isPaused = state.pausedMode === 'work';
+    const accent = state.workCompletedTimer
+      ? 'var(--accent-green)'
+      : (isPaused ? 'var(--accent-amber)' : 'var(--accent-green)');
+    const quantized = Math.round(ratio * 100);
+    const key = `${accent}|${quantized}`;
+    if (lastStage4CurveKey !== key || !wrap.querySelector('svg[data-live="stage4"]')) {
+      lastStage4CurveKey = key;
+      wrap.innerHTML = curveSvgRatio('arc', accent, ratio, true, true);
+    }
+  }
+
+  function syncActiveTimers() {
+    const now = Date.now();
+
+    if (state.alarmWaiting && state.alarmTargetAt) {
+      const remMs = state.alarmTargetAt - now;
+      if (remMs <= 0) {
+        state.alarmWaiting = false;
+        state.alarmTargetAt = null;
+        addToolLog('Reminder.triggered', { time: state.alarmTime });
+        startDirectWorkTimer(300, false);
+        notifyUserSignal('JANDY — Пора начинать', 'Поющая чаша прозвучала — запускаем 5 минут фокуса!');
+        render();
+        return;
+      }
+      const remSec = Math.ceil(remMs / 1000);
+      const homeAlarmClock = document.getElementById('home-alarm-wait-clock');
+      if (homeAlarmClock) homeAlarmClock.textContent = formatHHMMSS(remSec);
+      updateTopTimerPill();
+      return;
+    }
+
+    if (state.workRunning && state.workEndsAt) {
+      const effectiveNow = Math.min(now, state.workEndsAt);
+      const totalElapsedMs = (Number(state.workAccumulatedMs) || 0) + (state.workStartedAt ? Math.max(0, effectiveNow - state.workStartedAt) : 0);
+      state.workSeconds = Math.floor(totalElapsedMs / 1000);
+      const remMs = state.workEndsAt - now;
+      if (remMs <= 0) {
+        state.workRemainingSeconds = 0;
+        state.workCompletedTimer = true;
+        stopAllTimers(false);
+        playSingingBowl();
+        addToolLog('FocusTimer.completed', {
+          task: state.slots.task || state.activeTaskTitle,
+          elapsedSeconds: state.workSeconds
+        });
+        notifyUserSignal('JANDY — Отличный темп!', 'Время вышло — отметь шаг сделанным или добавь +5 минут');
+        render();
+        return;
+      }
+      const remSec = Math.ceil(remMs / 1000);
+      if (remSec !== state.workRemainingSeconds) {
+        const delta = lastTickedSec != null ? lastTickedSec - remSec : 1;
+        state.workRemainingSeconds = remSec;
+        lastTickedSec = remSec;
+        if (delta === 1) playSubtleTick();
+        updateTopTimerPill();
+        const workDisplay = document.getElementById('work-session-clock');
+        if (workDisplay) workDisplay.textContent = formatMMSS(state.workRemainingSeconds);
+        updateStage4LiveCurve();
+      }
+    }
+  }
+
+  function restoreTimersAfterLoad() {
+    const now = Date.now();
+    if (state.alarmWaiting && state.alarmTargetAt) {
+      if (now >= state.alarmTargetAt) {
+        state.alarmMissed = {
+          time: state.alarmTime,
+          task: state.slots.task || state.activeTaskTitle || 'Запланированная задача'
+        };
+        state.alarmWaiting = false;
+        state.alarmTargetAt = null;
+        state.focusView = 'home';
+        addToolLog('Reminder.missedOnReopen', state.alarmMissed);
+      } else {
+        startBackgroundTicker();
+      }
+      return;
+    }
+    if (state.workRunning && state.workEndsAt) {
+      const remMs = state.workEndsAt - now;
+      if (remMs <= 0) {
+        state.workRemainingSeconds = 0;
+        state.workCompletedTimer = true;
+        stopAllTimers(false);
+        state.focusView = 'active';
+      } else {
+        state.workRemainingSeconds = Math.ceil(remMs / 1000);
+        lastTickedSec = state.workRemainingSeconds;
+        startBackgroundTicker();
+        requestWakeLock();
+      }
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      syncActiveTimers();
+      if (state.workRunning) requestWakeLock();
+    }
+  });
+  window.addEventListener('pagehide', saveState);
+  window.addEventListener('beforeunload', saveState);
+
+  function updateTopTimerPill() {
+    const textEl = document.getElementById('top-timer-text');
+    const iconEl = document.getElementById('top-timer-icon');
+    const pillEl = document.getElementById('top-timer-pill');
+    if (!textEl || !iconEl || !pillEl) return;
+
+    const isAnyActive = Boolean(state.alarmWaiting || state.workRunning || state.pausedMode);
+    pillEl.classList.toggle('hidden', !isAnyActive);
+    if (!isAnyActive) return;
+
+    const pauseSvg = '<svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+    const playSvg = '<svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+    const clockSvg = '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+
+    iconEl.classList.remove('tone-amber', 'tone-green');
+    if (state.alarmWaiting && state.alarmTargetAt) {
+      const remSec = Math.max(0, Math.ceil((state.alarmTargetAt - Date.now()) / 1000));
+      textEl.textContent = formatHHMMSS(remSec);
+      iconEl.innerHTML = clockSvg;
+      iconEl.classList.add('tone-amber');
+      pillEl.title = `Напоминание на ${state.alarmTime}`;
+    } else if (state.workRunning) {
+      textEl.textContent = formatMMSS(state.workRemainingSeconds);
+      iconEl.innerHTML = pauseSvg;
+      iconEl.classList.add('tone-green');
+      pillEl.title = 'Открыть активный фокус';
+    } else if (state.pausedMode === 'work') {
+      textEl.textContent = formatMMSS(state.workRemainingSeconds);
+      iconEl.innerHTML = playSvg;
+      iconEl.classList.add('tone-amber');
+      pillEl.title = 'Таймер на паузе';
+    }
+  }
+
+  /* ---- Context Classifier & Step Builder (P1-2: Synchronized duration minutes) ---- */
+  function classifyUserContext(explicitBarrierKey = null) {
+    const limits = safeStr(state.slots && state.slots.limits, '').trim();
+    const resistance = clampInt(state.resistanceBefore, 1, 10, 7);
+
+    let barrierType = explicitBarrierKey || 'general';
+    if (!explicitBarrierKey) {
+      if (/устал|выгор|нет сил|сон/i.test(limits)) barrierType = 'tired';
+      else if (/тревог|страх|боюсь|ошиб|перфекц|чист|непонят/i.test(limits)) barrierType = 'anxiety';
+      else if (/телефон|отвлек|соцсет|мессендж|скук/i.test(limits)) barrierType = 'distracted';
+      else if (/мало времени|объ[её]м|больш|сложн/i.test(limits)) barrierType = 'overload';
+    }
+
+    return {
+      barrierType,
+      resistanceBefore: resistance,
+      needsGrounding: barrierType === 'tired' || barrierType === 'anxiety' || (state.resistanceBeforeExplicit && resistance >= 8)
+    };
+  }
+
+  function buildStepForBarrier(taskTitle, barrierKey, durationMinutes = 2) {
+    const cleanTask = (taskTitle || '').trim() || 'эту задачу';
+    const ctx = classifyUserContext(barrierKey);
+    const dur = clampInt(durationMinutes, 1, 60, 2);
+    const durWord = pluralizeRu(dur, 'минута', 'минуты', 'минут');
+    const durAcc = pluralizeRu(dur, 'минуту', 'минуты', 'минут');
+    const resources = safeStr(state.slots && state.slots.resources, '').trim();
+    const resSuffix = resources ? ` (используя: ${resources})` : '';
+
+    if (ctx.barrierType === 'tired') {
+      return {
+        ctx,
+        tag: `Мягкий старт · ${dur} ${durWord}`,
+        step: `Если я чувствую усталость — я просто открою «${cleanTask}»${resSuffix} и запишу ровно 1 короткую строчку за ${dur} ${durAcc}`,
+        hint: 'Когда нет сил, важно только мягко коснуться дела. Дальше можно остановиться.'
+      };
+    }
+    if (ctx.barrierType === 'anxiety') {
+      return {
+        ctx,
+        tag: `Черновик без оценки · ${dur} ${durWord}`,
+        step: `Если появится тревога — я напишу намеренно неидеальный черновик по задаче «${cleanTask}»${resSuffix} за ${dur} ${durAcc}`,
+        hint: 'Разреши себе сделать «на троечку» — тревога падает сразу после первых строк.'
+      };
+    }
+    if (ctx.barrierType === 'overload') {
+      return {
+        ctx,
+        tag: `План «Если — То» · ${dur} ${durWord}`,
+        step: `Если «${cleanTask}» кажется огромной — я открою её${resSuffix} и выпишу 3 первых пункта плана за ${dur} ${durAcc}`,
+        hint: 'Не нужно делать всё целиком — только самый маленький первый кусок.'
+      };
+    }
+    if (ctx.barrierType === 'distracted') {
+      return {
+        ctx,
+        tag: `План «Если — То» · ${dur} ${durWord}`,
+        step: `Если потянет отвлечься — я уберу телефон экраном вниз и ${dur} ${durAcc} поработаю над «${cleanTask}»${resSuffix}`,
+        hint: 'Короткий отрезок тишины без уведомлений поможет мозгу зацепиться за дело.'
+      };
+    }
+    return {
+      ctx,
+      tag: `Первый шаг · ${dur} ${durWord}`,
+      step: `Открыть «${cleanTask}»${resSuffix} и сделать ровно 1 конкретное действие за ${dur} ${durAcc}`,
+      hint: `Самое сложное — первые ${dur} ${durAcc}.`
+    };
+  }
+
+  // Stage 3: Context-aware subtask templates instead of 3 generic placeholders
+  function generateSmartSubtasks(taskTitle) {
+    const clean = (taskTitle || 'задачу').trim();
+    const low = clean.toLowerCase();
+    const now = Date.now();
+    let steps;
+
+    if (/курсов|диплом|реферат|эссе|стать|текст|доклад|глав/i.test(low)) {
+      steps = [
+        `Открыть документ по «${clean}» и набросать 3–5 заголовков разделов`,
+        'Написать 1 черновой абзац в самый понятный раздел без редактуры',
+        'Отметить 2 источника или тезиса, которые нужно добавить следующим шагом'
+      ];
+    } else if (/презентац|слайд|выступл|защит|питч/i.test(low)) {
+      steps = [
+        `Записать в заметках тезисы 3 ключевых слайдов для «${clean}»`,
+        'Собрать черновик титульного слайда и главной мысли без дизайна',
+        'Подобрать 1–2 цифры или иллюстрации для самого важного слайда'
+      ];
+    } else if (/код|баг|сайт|скрипт|приложен|фич|тест|git|api|проект/i.test(low)) {
+      steps = [
+        `Открыть проект и воспроизвести/описать входную точку для «${clean}»`,
+        'Сделать минимальный рабочий прототип или исправление в 1 файле',
+        'Проверить результат тестом и зафиксировать следующий коммит'
+      ];
+    } else if (/экзамен|зач[её]т|билет|конспект|учить|лекц|тест|подготов/i.test(low)) {
+      steps = [
+        `Выбрать 1 самую короткую тему или первый билет из «${clean}»`,
+        'Прочитать и выписать 3 ключевых определения своими словами',
+        'Пересказать тему вслух за 60 секунд без подглядывания'
+      ];
+    } else if (/уборк|комнат|разб|вещ|посуд|шкаф|стол|дом/i.test(low)) {
+      steps = [
+        `Убрать со стола/видимой поверхности 5 лишних предметов (${clean})`,
+        'Собрать мусор или вещи не на своих местах в один пакет/корзину',
+        'Протереть одну главную поверхность и остановиться'
+      ];
+    } else if (/позвон|написат|письм|сообщ|ответ|встреч|созвон/i.test(low)) {
+      steps = [
+        `Набросать 2–3 тезиса, что именно нужно сказать по «${clean}»`,
+        'Написать короткий черновик сообщения или открыть контакт',
+        'Отправить сообщение или нажать вызов без лишнего редактирования'
+      ];
+    } else if (/отч[её]т|таблиц|бюджет|смет|финанс|документ|справк/i.test(low)) {
+      steps = [
+        `Открыть файл/форму для «${clean}» и проверить, какие данные уже есть`,
+        'Заполнить первые 3 строки или первый блок цифр',
+        'Выписать список недостающих данных, если чего-то не хватает'
+      ];
+    } else if (/трениров|спорт|бег|зарядк|прогулк|йог/i.test(low)) {
+      steps = [
+        `Переодеться или подготовить место для «${clean}»`,
+        'Сделать 2 минуты лёгкой разминки без усилий',
+        'Выполнить первый короткий подход в комфортном темпе'
+      ];
+    } else {
+      steps = [
+        `Открыть всё нужное для «${clean}» и сформулировать первый микрошаг`,
+        'Сделать черновой первый кусок за 5 минут без оценки качества',
+        'Зафиксировать точку, с которой продолжишь в следующий раз'
+      ];
+    }
+
+    return steps.map((title, idx) => ({
+      id: `sub-${now}-${idx + 1}`,
+      title,
+      done: false
+    }));
+  }
+
+  // Stage 3: Optional BYOK LLM subtask generator (OpenAI-compatible / Gemini endpoint)
+  async function generateLlmSubtasks(taskTitle) {
+    const cfg = state.llmConfig || {};
+    if (!cfg.endpoint || !cfg.apiKey) return null;
+    const prompt = `Разбей задачу «${taskTitle}» на ровно 3 конкретных микрошага (каждый на 2–5 минут) для человека с прокрастинацией. Верни строго JSON-массив из 3 коротких строк на русском языке без пояснений.`;
+    const res = await fetch(cfg.endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${cfg.apiKey}`
+      },
+      body: JSON.stringify({
+        model: cfg.model || 'gpt-4o-mini',
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0.4
+      })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const rawText = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+    const match = rawText.match(/\[[\s\S]*\]/);
+    if (!match) throw new Error('Invalid JSON');
+    const arr = JSON.parse(match[0]);
+    if (!Array.isArray(arr) || !arr.length) throw new Error('Empty steps');
+    return arr.slice(0, 4).map((s, idx) => ({
+      id: `sub-ai-${Date.now()}-${idx}`,
+      title: safeStr(String(s).trim(), '', MAX_TITLE_LEN),
+      done: false
+    })).filter(s => s.title);
+  }
+
+  function getActiveTaskObj() {
+    if (state.activeTaskId) {
+      const byId = state.tasks.find(t => t.id === state.activeTaskId);
+      if (byId) return byId;
+    }
+    const title = (state.slots.task || state.activeTaskTitle || '').trim().toLowerCase();
+    if (!title) return null;
+    return state.tasks.find(t => t.title.toLowerCase() === title) || null;
+  }
+
+  function applySimplifyCurrentStep() {
+    const taskTitle = state.slots.task || state.activeTaskTitle || 'Текущая задача';
+    state.simplifyLevel = Math.min(2, (state.simplifyLevel || 0) + 1);
+    state.simplifiedStep = state.simplifyLevel === 1
+      ? `Открыть «${taskTitle}» и написать ровно 1 заголовок или первую фразу (2 минуты)`
+      : `Просто открыть «${taskTitle}» и посмотреть на него 60 секунд без давления`;
+    state.stepManuallyEdited = false;
+    addToolLog('simplify_step', { level: state.simplifyLevel, step: state.simplifiedStep });
+    showToast(state.simplifyLevel === 1 ? 'Шаг упрощён до 2 минут' : 'Минимальный шаг: 60 секунд');
+    render({ focusSelector: '#simplify-step-btn' });
+  }
+
+  // P2-3: Protect manually edited step from silent overwrite
+  function simplifyCurrentStep(triggerEl = null) {
+    if (state.stepManuallyEdited) {
+      openModal(`
+        <div class="flex items-start justify-between gap-3 mb-3.5">
+          <div>
+            <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Заменить твой шаг?</h3>
+            <p class="text-[12px] mt-1 text-muted">Ты редактировал формулировку вручную</p>
+          </div>
+          <button type="button" id="close-simp-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="glass-inset p-3 text-[13px] mb-4 text-primary">${escHtml(state.simplifiedStep)}</div>
+        <div class="flex flex-col gap-2">
+          <button type="button" id="confirm-simp-btn" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
+            <span class="text-[14px] font-semibold">Да, заменить на более простой</span>
+            <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span>
+          </button>
+          <button type="button" id="cancel-simp-btn" class="glass-tile w-full py-2.5 text-center text-[13.5px] font-medium radius-pill min-h-44 text-secondary">Оставить мой шаг</button>
+        </div>
+      `, null, triggerEl);
+      document.getElementById('close-simp-x').onclick = () => closeModal();
+      document.getElementById('cancel-simp-btn').onclick = () => closeModal();
+      document.getElementById('confirm-simp-btn').onclick = () => {
+        closeModal(true);
+        applySimplifyCurrentStep();
+      };
+      return;
+    }
+    applySimplifyCurrentStep();
+  }
+
+  function recordVictoryNow(silentReturn = false) {
+    flushWorkElapsed();
+    const taskTitle = state.slots.task || state.activeTaskTitle || 'Задача';
+    const elapsedSec = Math.max(0, Math.floor((Number(state.workAccumulatedMs) || 0) / 1000));
+    const focusMinutes = elapsedSec < 30 ? 0 : Math.max(1, Math.round(elapsedSec / 60));
+    const stepSummary = state.simplifiedStep || state.planSteps[0] || 'Сделан первый шаг по задаче';
+    const durationPhrase = focusMinutes > 0
+      ? `за ${focusMinutes} ${pluralizeRu(focusMinutes, 'минуту', 'минуты', 'минут')}`
+      : 'с короткого старта';
+    const defaultAnchor = `Ты сдвинул «${taskTitle}» ${durationPhrase} — начать всегда проще, чем кажется.`;
+
+    let matchedTask = getActiveTaskObj();
+    const taskReward = state.sessionReward || (matchedTask && matchedTask.reward) || '';
+
+    if (matchedTask) {
+      matchedTask.stepsDone = safeNonNegNum(matchedTask.stepsDone, 0) + 1;
+      matchedTask.lastTouchedAt = getLocalDateIso(0);
+      if (state.slots.meaning && !matchedTask.meaning) matchedTask.meaning = state.slots.meaning;
+      if (state.sessionReward && !matchedTask.reward) matchedTask.reward = state.sessionReward;
+    } else {
+      matchedTask = {
+        id: 'task-' + Date.now(),
+        title: taskTitle,
+        time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+        project: 'Личное',
+        completed: false,
+        createdAt: getLocalDateIso(0),
+        lastTouchedAt: getLocalDateIso(0),
+        stepsDone: 1,
+        meaning: state.slots.meaning || '',
+        reward: taskReward,
+        subtasks: []
+      };
+      state.tasks.unshift(matchedTask);
+      state.activeTaskId = matchedTask.id;
+    }
+
+    const insight = {
+      id: 'vic-' + Date.now(),
+      taskTitle,
+      accomplishedSummary: stepSummary,
+      facedDifficulties: '',
+      observedThoughts: '',
+      postWorkFeelings: '',
+      futureMotivationAnchor: defaultAnchor,
+      focusMinutes,
+      focusSeconds: elapsedSec,
+      startedHour: new Date().getHours(),
+      resistanceBefore: state.resistanceBeforeExplicit ? state.resistanceBefore : null,
+      resistanceAfter: null,
+      reward: taskReward
+    };
+
+    state.victorySaved = insight;
+    state.victoryTaskId = matchedTask.id;
+    state.victoriesArchive.unshift(insight);
+    if (state.victoriesArchive.length > MAX_VICTORIES) state.victoriesArchive.length = MAX_VICTORIES;
+    state.totalFocusMinutes = safeNonNegNum(state.totalFocusMinutes, 0) + focusMinutes;
+    state.victoryFeeling = null;
+    state.victoryReflectOpen = false;
+    state.victoryAnchorDraft = '';
+    state.victoryAnswers = { difficulties: '', thoughts: '', feelings: '' };
+
+    stopAllTimers(false);
+    addToolLog('save_step_victory', insight);
+
+    if (!silentReturn) {
+      state.focusView = 'victory';
+      showToast('Шаг засчитан!');
+      render();
+    }
+  }
+
+  /* ---- Accessible Modals ---- */
+  let modalEnterHandler = null;
+
+  function getFocusableInModal() {
+    const panel = document.getElementById('modal-panel');
+    if (!panel) return [];
+    return Array.from(panel.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+  }
+
+  function openModal(html, onEnterSubmit = null, triggerEl = null) {
+    const candidate = triggerEl || document.activeElement;
+    if (candidate && candidate !== document.body && candidate.offsetParent !== null) {
+      lastFocusedBeforeModal = candidate;
+    } else {
+      lastFocusedBeforeModal = document.getElementById('header-menu-btn');
+    }
+    modalEnterHandler = onEnterSubmit;
+    const panel = document.getElementById('modal-panel');
+    panel.innerHTML = html;
+    document.getElementById('modal-backdrop').classList.remove('hidden');
+    const focusables = getFocusableInModal();
+    const firstInput = focusables.find(el => el.tagName === 'INPUT' || el.tagName === 'TEXTAREA');
+    if (firstInput) firstInput.focus();
+    else if (focusables[0]) focusables[0].focus();
+    else panel.focus();
+  }
+
+  function closeModal(skipFocusRestore = false) {
+    const backdrop = document.getElementById('modal-backdrop');
+    if (backdrop.classList.contains('hidden')) return;
+    backdrop.classList.add('hidden');
+    modalEnterHandler = null;
+    if (!skipFocusRestore && lastFocusedBeforeModal && document.contains(lastFocusedBeforeModal) && lastFocusedBeforeModal.offsetParent !== null && typeof lastFocusedBeforeModal.focus === 'function') {
+      lastFocusedBeforeModal.focus();
+    }
+    lastFocusedBeforeModal = null;
+  }
+
+  document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+    if (e.target.id === 'modal-backdrop') closeModal();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const backdrop = document.getElementById('modal-backdrop');
+    const isModalOpen = !backdrop.classList.contains('hidden');
+    if (!isModalOpen) {
+      if (e.key === 'Escape') {
+        const dd = document.getElementById('header-dropdown');
+        if (dd && !dd.classList.contains('hidden')) closeDropdown(true);
+      }
+      return;
+    }
+    if (e.key === 'Escape') { e.preventDefault(); closeModal(); return; }
+    if (e.key === 'Tab') {
+      const focusables = getFocusableInModal();
+      if (!focusables.length) return;
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      return;
+    }
+    if (e.key === 'Enter' && modalEnterHandler) {
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || (tag === 'TEXTAREA' && (e.ctrlKey || e.metaKey))) {
+        e.preventDefault();
+        modalEnterHandler();
+      }
+    }
+  });
+
+  function openHelpModal(triggerEl = null) {
+    const items = tipsData.map(tip => `
+      <div class="glass-inset p-3.5 space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-[14px] font-semibold text-primary">${escHtml(tip.title)}</div>
+          <span class="glass-badge shrink-0">${escHtml(tip.tag)}</span>
+        </div>
+        <p class="text-[13px] leading-relaxed text-secondary">${escHtml(tip.body)}</p>
+      </div>
+    `).join('');
+    openModal(`
+      <div class="flex items-start justify-between gap-3 mb-3.5">
+        <div>
+          <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Как работает JANDY</h3>
+          <p class="text-[12px] mt-1 text-muted">Краткая памятка на 30 секунд</p>
+        </div>
+        <button type="button" id="close-help-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="space-y-2.5">${items}</div>
+    `, null, triggerEl);
+    document.getElementById('close-help-x').onclick = () => closeModal();
+  }
+
+  // P0-3: Reminder modal with .ics calendar export as reliable system push
+  function openReminderModal(triggerEl = null) {
+    const info = computeAlarmTarget(state.alarmTime);
+    const exportIcsAction = () => {
+      const inp = document.getElementById('modal-alarm-time');
+      const val = inp ? inp.value : state.alarmTime;
+      closeModal(true);
+      downloadReminderIcs(val || '18:00');
+    };
+    const tabAlarmAction = () => {
+      const inp = document.getElementById('modal-alarm-time');
+      const val = inp ? inp.value : state.alarmTime;
+      closeModal(true);
+      scheduleAlarmWait(val || '18:00');
+    };
+    openModal(`
+      <div class="flex items-start justify-between gap-3 mb-3.5">
+        <div>
+          <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Напомнить позже</h3>
+          <p class="text-[12px] mt-1 text-muted">Гарантированное уведомление даже при заблокированном экране</p>
+        </div>
+        <button type="button" id="close-alarm-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div class="glass-pill-input px-5 py-2.5 flex items-center justify-between gap-2">
+          <label for="modal-alarm-time" class="text-[13.5px] font-medium">Время старта</label>
+          <input id="modal-alarm-time" type="time" value="${escHtml(state.alarmTime)}" class="mono bg-transparent text-[16px] font-semibold outline-none text-right text-primary" />
+        </div>
+        <p class="text-[12px] px-1 text-secondary">Сработает ${info.isTomorrow ? 'завтра' : 'сегодня'}. Экспорт в календарь (.ics) создаёт системный будильник на iPhone, Android и ноутбуке — работает в фоне без сервера.</p>
+        <button type="button" id="export-ics-btn" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
+          <span class="text-[14px] font-semibold">Добавить в календарь (.ics)</span>
+          <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('bell', 18)}</span>
+        </button>
+        <button type="button" id="confirm-tab-alarm-btn" class="glass-tile w-full py-2.5 text-center text-[13px] font-medium radius-pill min-h-44 text-secondary">
+          Напомнить во вкладке (если экран открыт)
+        </button>
+      </div>
+    `, exportIcsAction, triggerEl);
+    document.getElementById('close-alarm-x').onclick = () => closeModal();
+    document.getElementById('export-ics-btn').onclick = exportIcsAction;
+    document.getElementById('confirm-tab-alarm-btn').onclick = tabAlarmAction;
+  }
+
+  function openPickForMeModal(triggerEl = null) {
+    const active = state.tasks.filter(t => !t.completed);
+    if (active.length < 2) return;
+    const shuffled = [...active].sort(() => Math.random() - 0.5);
+    let pair = [shuffled[0], shuffled[1]];
+
+    const renderPickerBody = () => {
+      const panel = document.getElementById('modal-panel');
+      if (!panel) return;
+      panel.innerHTML = `
+        <div class="flex items-start justify-between gap-3 mb-3.5">
+          <div>
+            <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Эта или та?</h3>
+            <p class="text-[12px] mt-1 text-muted">Выбери одну из двух — снимем усталость от выбора</p>
+          </div>
+          <button type="button" id="close-pick-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="space-y-2.5">
+          ${pair.map(t => `
+            <button type="button" data-pick-start="${escHtml(t.id)}" class="glass-tile w-full p-4 text-left flex items-center justify-between gap-3 active:scale-[0.98] min-h-64">
+              <div class="min-w-0">
+                <div class="text-[15px] font-semibold leading-snug">${escHtml(t.title)}</div>
+                <div class="text-[12px] mt-0.5 text-secondary">${escHtml(t.project)} · ${escHtml(t.time)}</div>
+              </div>
+              <span class="glass-badge shrink-0">5 мин ›</span>
+            </button>`).join('')}
+          <button type="button" id="pick-random-one-btn" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill min-h-54">
+            <span class="text-[14px] font-semibold">Выбрать случайно и начать</span>
+            <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('play', 18)}</span>
+          </button>
+          ${active.length > 2 ? `<button type="button" id="pick-reroll-btn" class="w-full py-2.5 text-[13px] font-medium cursor-pointer hover:opacity-80 text-secondary min-h-44">Показать другую пару</button>` : ''}
+        </div>`;
+      document.getElementById('close-pick-x').onclick = () => closeModal();
+      panel.querySelectorAll('[data-pick-start]').forEach(b => {
+        b.onclick = () => {
+          const t = state.tasks.find(x => x.id === b.getAttribute('data-pick-start'));
+          closeModal(true);
+          if (t) beginFastFocus(t, 300);
+        };
+      });
+      document.getElementById('pick-random-one-btn').onclick = () => {
+        const chosen = active[Math.floor(Math.random() * active.length)];
+        closeModal(true);
+        beginFastFocus(chosen, 300);
+      };
+      const reroll = document.getElementById('pick-reroll-btn');
+      if (reroll) {
+        reroll.onclick = () => {
+          const next = [...active].sort(() => Math.random() - 0.5);
+          pair = [next[0], next[1]];
+          renderPickerBody();
+        };
+      }
+    };
+    openModal('', null, triggerEl);
+    renderPickerBody();
+  }
+
+  function openImportConfirmModal(parsedObj) {
+    const preview = sanitizeLoadedState(parsedObj);
+    const taskWord = pluralizeRu(preview.tasks.length, 'задача', 'задачи', 'задач');
+    const vicWord = pluralizeRu(preview.victoriesArchive.length, 'победа', 'победы', 'побед');
+    openModal(`
+      <div class="flex items-start justify-between gap-3 mb-3.5">
+        <div>
+          <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Восстановить бэкап?</h3>
+          <p class="text-[12px] mt-1 text-muted">Текущие данные будут заменены файлом JSON</p>
+        </div>
+        <button type="button" id="close-import-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="glass-inset p-3.5 space-y-1.5 mb-4 text-[13.5px]">
+        <div>Найдено: <strong>${preview.tasks.length} ${taskWord}</strong> и <strong>${preview.victoriesArchive.length} ${vicWord}</strong></div>
+        <div class="text-secondary">В фокусе: ${preview.totalFocusMinutes} ${pluralizeRu(preview.totalFocusMinutes, 'минута', 'минуты', 'минут')}</div>
+      </div>
+      <div class="flex flex-col gap-2">
+        <button type="button" id="confirm-import-btn" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
+          <span class="text-[14px] font-semibold">Восстановить данные</span>
+          <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span>
+        </button>
+        <button type="button" id="cancel-import-btn" class="glass-tile w-full py-2.5 text-center text-[13.5px] font-medium radius-pill min-h-44 text-secondary">Отмена</button>
+      </div>
+    `, null, document.getElementById('header-menu-btn'));
+    document.getElementById('close-import-x').onclick = () => closeModal();
+    document.getElementById('cancel-import-btn').onclick = () => closeModal();
+    document.getElementById('confirm-import-btn').onclick = () => {
+      stopAllTimers(false);
+      stopGroundingTimer();
+      cancelVoiceInput();
+      state = preview;
+      closeModal(true);
+      restoreTimersAfterLoad();
+      syncThemeUi();
+      render();
+      showToast('Данные успешно восстановлены');
+    };
+  }
+
+  // P0-4: Explicit "Clear All Data" confirmation modal
+  function openClearAllModal(triggerEl = null) {
+    openModal(`
+      <div class="flex items-start justify-between gap-3 mb-3.5">
+        <div>
+          <h3 id="modal-title" class="text-[18px] font-semibold leading-tight text-red">Очистить все данные?</h3>
+          <p class="text-[12px] mt-1 text-muted">Будут удалены задачи, архив побед и настройки</p>
+        </div>
+        <button type="button" id="close-clear-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+      </div>
+      <p class="text-[13px] mb-4 text-secondary">Это действие нельзя отменить. Если хочешь сохранить копию, сначала сделай «Экспорт данных» в меню.</p>
+      <div class="flex flex-col gap-2">
+        <button type="button" id="confirm-clear-all-btn" class="glass-tile w-full pl-5 pr-3 py-2.5 flex items-center justify-between radius-pill min-h-48 text-red border-red-soft">
+          <span class="text-[14px] font-semibold">Да, начать с чистого листа</span>
+          <span class="shrink-0">${ic('trash', 16)}</span>
+        </button>
+        <button type="button" id="cancel-clear-all-btn" class="glass-tile w-full py-2.5 text-center text-[13.5px] font-medium radius-pill min-h-44 text-secondary">Отмена</button>
+      </div>
+    `, null, triggerEl);
+    document.getElementById('close-clear-x').onclick = () => closeModal();
+    document.getElementById('cancel-clear-all-btn').onclick = () => closeModal();
+    document.getElementById('confirm-clear-all-btn').onclick = () => {
+      stopAllTimers(false);
+      stopGroundingTimer();
+      cancelVoiceInput();
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        LEGACY_KEYS.forEach(k => localStorage.removeItem(k));
+      } catch (e) {}
+      clearStateInIdb();
+      const prevTheme = state.theme;
+      state = createDefaultState();
+      state.theme = prevTheme;
+      closeModal(true);
+      syncThemeUi();
+      render();
+      showToast('Все данные очищены');
+    };
+  }
+
+  /* ---- Stage 3: Encrypted AES-GCM Backup Modal ---- */
+  function bytesToBase64(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function base64ToBytes(b64) {
+    const bin = atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) arr[i] = bin.charCodeAt(i);
+    return arr;
+  }
+
+  async function deriveAesKey(password, saltBytes) {
+    const enc = new TextEncoder();
+    const baseKey = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: saltBytes, iterations: 120000, hash: 'SHA-256' },
+      baseKey,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt']
+    );
+  }
+
+  async function exportEncryptedBackup(password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveAesKey(password, salt);
+    const plain = new TextEncoder().encode(JSON.stringify(buildSerializableSnapshot()));
+    const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain);
+    const envelope = {
+      format: 'jandy-encrypted-v1',
+      alg: 'AES-256-GCM',
+      kdf: 'PBKDF2-SHA256-120000',
+      salt: bytesToBase64(salt),
+      iv: bytesToBase64(iv),
+      data: bytesToBase64(new Uint8Array(cipherBuf))
+    };
+    const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `jandy-encrypted-${getLocalDateIso(0)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function decryptEncryptedBackup(envelope, password) {
+    if (!envelope || envelope.format !== 'jandy-encrypted-v1' || !envelope.salt || !envelope.iv || !envelope.data) {
+      throw new Error('Неверный формат зашифрованного файла');
+    }
+    const salt = base64ToBytes(envelope.salt);
+    const iv = base64ToBytes(envelope.iv);
+    const cipher = base64ToBytes(envelope.data);
+    const key = await deriveAesKey(password, salt);
+    const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
+    return JSON.parse(new TextDecoder().decode(plainBuf));
+  }
+
+  function openEncryptedBackupModal(triggerEl = null) {
+    const hasCrypto = Boolean(window.crypto && window.crypto.subtle);
+    openModal(`
+      <div class="flex items-start justify-between gap-3 mb-3.5">
+        <div>
+          <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Зашифрованный бэкап</h3>
+          <p class="text-[12px] mt-1 text-muted">AES-256-GCM для безопасного хранения в облаке</p>
+        </div>
+        <button type="button" id="close-enc-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+      </div>
+      ${!hasCrypto
+        ? `<p class="text-[13px] text-amber">Web Crypto API доступен только по HTTPS или на localhost.</p>`
+        : `<div class="space-y-3">
+            <p class="text-[12.5px] text-secondary">Файл шифруется прямо на устройстве — его можно безопасно положить в iCloud Drive, Google Диск или переслать себе в Telegram.</p>
+            <div>
+              <label for="enc-pass-input" class="block text-[11.5px] mb-1.5 pl-1 text-secondary">Пароль для шифрования</label>
+              <input id="enc-pass-input" type="password" placeholder="Минимум 6 символов" class="w-full px-4 py-2.5 glass-inset text-primary" />
+            </div>
+            <button type="button" id="run-enc-export-btn" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
+              <span class="text-[14px] font-semibold">Скачать зашифрованный бэкап</span>
+              <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span>
+            </button>
+            <p class="text-[11.5px] text-muted px-1">Чтобы расшифровать такой файл, выбери его через обычный «Импорт данных» — JANDY сам запросит пароль.</p>
+          </div>`}
+    `, null, triggerEl);
+    document.getElementById('close-enc-x').onclick = () => closeModal();
+    const runBtn = document.getElementById('run-enc-export-btn');
+    if (runBtn) {
+      runBtn.onclick = async () => {
+        const pwd = (document.getElementById('enc-pass-input')?.value || '').trim();
+        if (pwd.length < 6) { showToast('Введите пароль не короче 6 символов'); return; }
+        try {
+          await exportEncryptedBackup(pwd);
+          closeModal(true);
+          showToast('Зашифрованный бэкап сохранён');
+        } catch (e) {
+          showToast('Не удалось зашифровать бэкап');
+        }
+      };
+    }
+  }
+
+  function openDecryptPasswordModal(envelope) {
+    const runDecrypt = async () => {
+      const pwd = (document.getElementById('dec-pass-input')?.value || '').trim();
+      if (!pwd) { showToast('Введите пароль'); return; }
+      try {
+        const parsed = await decryptEncryptedBackup(envelope, pwd);
+        closeModal(true);
+        openImportConfirmModal(parsed);
+      } catch (e) {
+        showToast('Неверный пароль или повреждённый файл');
+      }
+    };
+    openModal(`
+      <div class="flex items-start justify-between gap-3 mb-3.5">
+        <div>
+          <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Расшифровать бэкап</h3>
+          <p class="text-[12px] mt-1 text-muted">Файл защищён паролем (AES-256-GCM)</p>
+        </div>
+        <button type="button" id="close-dec-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="space-y-3">
+        <input id="dec-pass-input" type="password" placeholder="Введи пароль от бэкапа" aria-label="Пароль от бэкапа" class="w-full px-4 py-2.5 glass-inset text-primary" />
+        <button type="button" id="confirm-dec-btn" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
+          <span class="text-[14px] font-semibold">Расшифровать и проверить</span>
+          <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span>
+        </button>
+      </div>
+    `, runDecrypt, document.getElementById('header-menu-btn'));
+    document.getElementById('close-dec-x').onclick = () => closeModal();
+    document.getElementById('confirm-dec-btn').onclick = runDecrypt;
+  }
+
+  /* ---- Stage 3: Optional BYOK LLM Settings Modal ---- */
+  function openLlmSettingsModal(triggerEl = null) {
+    const cfg = state.llmConfig || { endpoint: '', apiKey: '', model: '' };
+    const saveCfg = () => {
+      state.llmConfig = {
+        endpoint: safeStr((document.getElementById('llm-endpoint-input')?.value || '').trim(), '', 300),
+        apiKey: safeStr((document.getElementById('llm-key-input')?.value || '').trim(), '', 300),
+        model: safeStr((document.getElementById('llm-model-input')?.value || '').trim(), '', 120)
+      };
+      saveState();
+      updateChrome();
+      closeModal(true);
+      showToast(state.llmConfig.apiKey ? 'Настройки AI-разбивки сохранены локально' : 'Используется локальная контекстная разбивка');
+    };
+    openModal(`
+      <div class="flex items-start justify-between gap-3 mb-3.5">
+        <div>
+          <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Умная разбивка задач</h3>
+          <p class="text-[12px] mt-1 text-muted">Опциональное подключение своей LLM (BYOK)</p>
+        </div>
+        <button type="button" id="close-llm-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="space-y-3">
+        <p class="text-[12.5px] text-secondary">По умолчанию JANDY работает 100% локально с контекстными шаблонами. При желании укажи OpenAI-совместимый API-ключ для AI-разбивки сложных задач.</p>
+        <div>
+          <label for="llm-endpoint-input" class="block text-[11px] mb-1 pl-1 text-secondary">API Endpoint (OpenAI-совместимый)</label>
+          <input id="llm-endpoint-input" type="text" value="${escHtml(cfg.endpoint)}" placeholder="https://api.openai.com/v1/chat/completions" class="w-full px-3.5 py-2.5 glass-inset text-primary" />
+        </div>
+        <div>
+          <label for="llm-model-input" class="block text-[11px] mb-1 pl-1 text-secondary">Модель</label>
+          <input id="llm-model-input" type="text" value="${escHtml(cfg.model)}" placeholder="gpt-4o-mini" class="w-full px-3.5 py-2.5 glass-inset text-primary" />
+        </div>
+        <div>
+          <label for="llm-key-input" class="block text-[11px] mb-1 pl-1 text-secondary">API-ключ (хранится только в твоём браузере)</label>
+          <input id="llm-key-input" type="password" value="${escHtml(cfg.apiKey)}" placeholder="sk-..." class="w-full px-3.5 py-2.5 glass-inset text-primary" />
+        </div>
+        <button type="button" id="save-llm-btn" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
+          <span class="text-[14px] font-semibold">Сохранить</span>
+          <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span>
+        </button>
+      </div>
+    `, saveCfg, triggerEl);
+    document.getElementById('close-llm-x').onclick = () => closeModal();
+    document.getElementById('save-llm-btn').onclick = saveCfg;
+  }
+
+  /* ---- P2-4: Custom Project Creation Modal ---- */
+  function openCreateProjectModal(triggerEl = null) {
+    const createProj = () => {
+      const inp = document.getElementById('new-project-name');
+      const name = safeStr((inp ? inp.value : '').trim(), '', MAX_PROJECT_LEN);
+      if (!name) { showToast('Введите название проекта'); return; }
+      const all = getAllProjects();
+      if (all.some(p => p.toLowerCase() === name.toLowerCase())) {
+        showToast('Такой проект уже есть');
+        return;
+      }
+      if (state.customProjects.length >= MAX_CUSTOM_PROJECTS) {
+        showToast(`Максимум ${MAX_CUSTOM_PROJECTS} своих проектов`);
+        return;
+      }
+      state.customProjects.push(name);
+      taskProjectFilter = name;
+      closeModal(true);
+      render();
+      showToast(`Проект «${name}» добавлен`);
+    };
+    openModal(`
+      <div class="flex items-start justify-between gap-3 mb-3.5">
+        <div>
+          <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Новый проект</h3>
+          <p class="text-[12px] mt-1 text-muted">Группируй дела по своим сферам</p>
+        </div>
+        <button type="button" id="close-proj-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="space-y-3">
+        <input id="new-project-name" type="text" placeholder="Например: Стартап, Здоровье, Дом" aria-label="Название проекта" class="w-full px-4 py-2.5 glass-inset text-primary" />
+        <button type="button" id="confirm-proj-btn" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
+          <span class="text-[14px] font-semibold">Создать проект</span>
+          <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('plus', 18, 2.2)}</span>
+        </button>
+      </div>
+    `, createProj, triggerEl);
+    document.getElementById('close-proj-x').onclick = () => closeModal();
+    document.getElementById('confirm-proj-btn').onclick = createProj;
+  }
+
+  /* ---- Edit Task Modal (P1-3 Undo Delete, P1-4 44px Buttons, P2-4 Custom Projects, Stage 3 Smart/LLM Subtasks) ---- */
+  function openEditTaskModal(taskId, triggerEl = null) {
+    const task = state.tasks.find(t => t.id === taskId);
+    if (!task) return;
+    let draftSubtasks = (task.subtasks || []).map(s => Object.assign({}, s));
+    const fld = 'w-full px-4 py-2.5 text-[16px] outline-none glass-inset text-primary';
+    const projects = getAllProjects();
+    const projOpts = projects.map(p => `<option value="${escHtml(p)}" ${task.project === p ? 'selected' : ''}>${escHtml(p)}</option>`).join('');
+    const hasLlm = Boolean(state.llmConfig && state.llmConfig.endpoint && state.llmConfig.apiKey);
+
+    const renderSubtasksList = () => {
+      const box = document.getElementById('edit-subtasks-list');
+      if (!box) return;
+      box.innerHTML = draftSubtasks.length
+        ? draftSubtasks.map((s, idx) => `
+          <div class="flex items-center gap-2">
+            <input data-sub-idx="${idx}" type="text" value="${escHtml(s.title)}" aria-label="Подшаг ${idx + 1}" class="flex-1 min-w-0 px-3 py-2 text-[14px] glass-inset text-primary radius-14" />
+            <button type="button" data-sub-del="${idx}" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-red" aria-label="Удалить подшаг">✕</button>
+          </div>`).join('')
+        : `<p class="text-[12px] text-muted">Подшагов пока нет (можно добавить до 4)</p>`;
+      box.querySelectorAll('[data-sub-idx]').forEach(inp => {
+        inp.oninput = () => { draftSubtasks[Number(inp.getAttribute('data-sub-idx'))].title = inp.value; };
+      });
+      box.querySelectorAll('[data-sub-del]').forEach(btn => {
+        btn.onclick = () => {
+          draftSubtasks.splice(Number(btn.getAttribute('data-sub-del')), 1);
+          renderSubtasksList();
+        };
+      });
+    };
+
+    const saveEdit = () => {
+      const title = safeStr(document.getElementById('edit-task-title').value.trim(), '', MAX_TITLE_LEN);
+      if (!title) { showToast('Введите название задачи'); return; }
+      task.title = title;
+      task.project = safeStr(document.getElementById('edit-task-project').value, 'Личное', MAX_PROJECT_LEN);
+      task.time = document.getElementById('edit-task-time').value || task.time;
+      task.meaning = safeStr(document.getElementById('edit-task-meaning').value.trim(), '', MAX_TEXT_LEN);
+      task.reward = safeStr(document.getElementById('edit-task-reward').value.trim(), '', MAX_TITLE_LEN);
+      task.subtasks = sanitizeSubtasks(draftSubtasks);
+      if (state.activeTaskId === task.id) {
+        state.activeTaskTitle = title;
+        if (state.slots.task) state.slots.task = title;
+        if (task.meaning) state.slots.meaning = task.meaning;
+        if (task.reward) state.sessionReward = task.reward;
+      }
+      closeModal(true);
+      render({ focusSelector: `[data-edit-task-id="${CSS.escape(taskId)}"]` });
+      showToast('Задача обновлена');
+    };
+
+    openModal(`
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div><h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Изменить задачу</h3><p class="text-[12px] mt-1 text-muted">Смысл, награда и подшаги</p></div>
+        <button type="button" id="close-edit-task-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="space-y-3">
+        <input id="edit-task-title" type="text" value="${escHtml(task.title)}" aria-label="Название задачи" class="${fld}" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label for="edit-task-project" class="block text-[11px] mb-1.5 pl-1 text-secondary">Проект</label><select id="edit-task-project" class="${fld}">${projOpts}</select></div>
+          <div><label for="edit-task-time" class="block text-[11px] mb-1.5 pl-1 text-secondary">Время</label><input id="edit-task-time" type="time" value="${escHtml(task.time)}" class="${fld}" /></div>
+        </div>
+        <div>
+          <label for="edit-task-meaning" class="block text-[11px] mb-1.5 pl-1 text-secondary">Зачем это важно (покажется в таймере)</label>
+          <input id="edit-task-meaning" type="text" value="${escHtml(task.meaning || '')}" placeholder="Например: освободить вечер без вины" class="${fld}" />
+        </div>
+        <div>
+          <label for="edit-task-reward" class="block text-[11px] mb-1.5 pl-1 text-secondary">Маленькая награда после фокуса (по желанию)</label>
+          <input id="edit-task-reward" type="text" value="${escHtml(task.reward || '')}" placeholder="Например: чай, прогулка, серия" class="${fld}" />
+        </div>
+        <div class="space-y-2 pt-0.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-[12px] font-medium text-secondary">Подшаги (до 4)</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" id="auto-subtasks-btn" class="glass-badge touch-badge-btn">${hasLlm ? 'AI / Умно на 3' : 'Разбить на 3'}</button>
+              <button type="button" id="add-subtask-btn" class="glass-badge touch-badge-btn">+ Шаг</button>
+            </div>
+          </div>
+          <div id="edit-subtasks-list" class="space-y-2"></div>
+        </div>
+        <div class="flex flex-col gap-2 pt-2">
+          <button type="button" id="save-edit-task-btn" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill"><span class="text-[14px] font-semibold">Сохранить</span><span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span></button>
+          <button type="button" id="delete-edit-task-btn" class="glass-tile w-full pl-5 pr-3 py-2.5 flex items-center justify-between text-left radius-pill min-h-44 text-red border-red-soft"><span class="text-[13.5px] font-medium">Удалить задачу</span><span class="shrink-0">${ic('trash', 16)}</span></button>
+        </div>
+      </div>
+    `, saveEdit, triggerEl);
+
+    renderSubtasksList();
+    document.getElementById('close-edit-task-x').onclick = () => closeModal();
+    document.getElementById('save-edit-task-btn').onclick = saveEdit;
+    document.getElementById('add-subtask-btn').onclick = () => {
+      if (draftSubtasks.length >= 4) { showToast('Максимум 4 подшага'); return; }
+      draftSubtasks.push({ id: `sub-${Date.now()}`, title: '', done: false });
+      renderSubtasksList();
+    };
+    document.getElementById('auto-subtasks-btn').onclick = async () => {
+      const curTitle = document.getElementById('edit-task-title').value.trim() || task.title;
+      if (hasLlm) {
+        const btn = document.getElementById('auto-subtasks-btn');
+        if (btn) btn.textContent = 'Думаю...';
+        try {
+          const aiSteps = await generateLlmSubtasks(curTitle);
+          if (aiSteps && aiSteps.length) {
+            draftSubtasks = aiSteps;
+            renderSubtasksList();
+            showToast('Подшаги созданы через AI');
+            if (btn) btn.textContent = 'AI / Умно на 3';
+            return;
+          }
+        } catch (e) {
+          showToast('AI недоступен — применил локальный шаблон');
+        }
+        if (btn) btn.textContent = 'AI / Умно на 3';
+      }
+      draftSubtasks = generateSmartSubtasks(curTitle);
+      renderSubtasksList();
+    };
+    // P1-3: 5-second Undo toast on task delete
+    document.getElementById('delete-edit-task-btn').onclick = () => {
+      const removedIndex = state.tasks.findIndex(t => t.id === taskId);
+      const removedTask = removedIndex >= 0 ? Object.assign({}, state.tasks[removedIndex]) : null;
+      const wasActiveId = state.activeTaskId === taskId;
+      state.tasks = state.tasks.filter(t => t.id !== taskId);
+      if (wasActiveId) state.activeTaskId = null;
+      closeModal(true);
+      render({ focusSelector: '#quick-add-task-input' });
+      if (removedTask) {
+        showToast('Задача удалена', () => {
+          const idx = Math.min(removedIndex, state.tasks.length);
+          state.tasks.splice(idx, 0, removedTask);
+          if (wasActiveId) state.activeTaskId = removedTask.id;
+          render();
+          showToast('Удаление отменено');
+        }, 5000);
+      }
+    };
+  }
+
+  function openToolLogModal(triggerEl = null) {
+    const items = state.toolLogs.length
+      ? state.toolLogs.map(log => `<div class="glass-inset p-3 text-[12px]"><div class="flex items-center justify-between mb-1.5 gap-2"><span class="mono font-semibold text-primary">@${escHtml(log.fnName)}</span><span class="glass-badge mono">${escHtml(log.time)}</span></div><pre class="mono text-[11px] whitespace-pre-wrap break-all text-secondary">${escHtml(JSON.stringify(log.payload, null, 2))}</pre></div>`).join('')
+      : `<p class="text-[13px] py-4 text-center text-muted">Вызовов инструментов пока нет.</p>`;
+    openModal(`<div class="flex items-start justify-between gap-3 mb-3"><div><h3 id="modal-title" class="text-[18px] font-semibold leading-tight">@Tool Лог</h3><p class="text-[12px] mt-1 text-muted">Журнал вызовов (макс. ${MAX_TOOL_LOGS})</p></div><button type="button" id="close-log-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button></div><div class="space-y-2">${items}</div>`, null, triggerEl);
+    document.getElementById('close-log-x').onclick = () => closeModal();
+  }
+
+  function openSlotDetailModal(slotKey, triggerEl = null) {
+    const slotIdx = interviewQuestions.findIndex(q => q.slot === slotKey);
+    if (slotIdx === -1) return;
+    const qObj = interviewQuestions[slotIdx];
+    const prevVal = state.slots[slotKey] || '';
+    const saveSlot = () => {
+      const updated = safeStr(document.getElementById('edit-slot-input').value.trim(), '', MAX_TEXT_LEN);
+      state.slots[slotKey] = updated;
+      if (slotKey === 'task') {
+        state.activeTaskTitle = updated;
+        state.activeTaskId = null;
+      }
+      addToolLog('update_task_detail', { field: slotKey, value: updated });
+      closeModal(true);
+      render({ focusSelector: `[data-slot-detail="${CSS.escape(slotKey)}"]` });
+    };
+    openModal(`
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div><h3 id="modal-title" class="text-[18px] font-semibold leading-tight">${escHtml(qObj.label)}</h3><div class="text-[12px] mt-1 text-muted">Изменить ответ</div></div>
+        <button type="button" id="close-slot-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+      </div>
+      <p class="text-[13px] mb-3 text-secondary">${escHtml(qObj.question)}</p>
+      <textarea id="edit-slot-input" rows="3" aria-label="${escHtml(qObj.label)}" class="w-full p-3.5 text-[16px] outline-none mb-3 glass-inset text-primary radius-20">${escHtml(prevVal)}</textarea>
+      <button type="button" id="save-slot-edit" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill"><span class="text-[14px] font-semibold">Сохранить</span><span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span></button>
+    `, saveSlot, triggerEl);
+    document.getElementById('close-slot-x').onclick = () => closeModal();
+    document.getElementById('save-slot-edit').onclick = saveSlot;
+  }
+
+  function exportBackupJson() {
+    try {
+      const payload = JSON.stringify(buildSerializableSnapshot(), null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `jandy-backup-${getLocalDateIso(0)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Бэкап JSON сохранён');
+    } catch (e) {
+      showToast('Не удалось экспортировать данные');
+    }
+  }
+
+  /* ---- Entry Actions (P1-3: Guard active/paused session before overwrite) ---- */
+  function startFocusNow(taskOrTitle, durationSec = 300, customStep = null, preserveContext = false, isManualStep = false) {
+    const isObj = taskOrTitle && typeof taskOrTitle === 'object';
+    let title = isObj ? taskOrTitle.title : String(taskOrTitle || '').trim();
+    let taskId = isObj ? taskOrTitle.id : null;
+
+    if (!title) {
+      const firstActive = state.tasks.find(t => !t.completed);
+      if (firstActive) {
+        title = firstActive.title;
+        taskId = firstActive.id;
+      } else {
+        title = 'Короткий шаг к задаче';
+      }
+    }
+
+    const matched = taskId
+      ? state.tasks.find(t => t.id === taskId)
+      : state.tasks.find(t => t.title.toLowerCase() === title.toLowerCase());
+    if (matched && !taskId) taskId = matched.id;
+
+    const keptMeaning = preserveContext ? state.slots.meaning : (matched && matched.meaning ? matched.meaning : '');
+    const keptResources = preserveContext ? state.slots.resources : '';
+    const keptLimits = preserveContext ? state.slots.limits : '';
+    const keptResBefore = preserveContext ? state.resistanceBefore : 7;
+    const keptResExplicit = preserveContext ? state.resistanceBeforeExplicit : false;
+    const keptReward = preserveContext ? (state.sessionReward || (matched && matched.reward) || '') : ((matched && matched.reward) || '');
+
+    const firstUndoneSub = matched && Array.isArray(matched.subtasks) ? matched.subtasks.find(s => !s.done) : null;
+    const durMin = Math.max(1, Math.round(durationSec / 60));
+    const stepText = customStep
+      || (firstUndoneSub ? firstUndoneSub.title : `Открыть «${title}» и поработать первые ${durMin} мин без отвлечений`);
+
+    resetSessionState({
+      navTab: 'dialog',
+      focusView: 'active',
+      activeTaskId: taskId,
+      activeTaskTitle: title,
+      slots: { task: title, meaning: keptMeaning, resources: keptResources, limits: keptLimits },
+      sessionReward: keptReward,
+      resistanceBefore: keptResBefore,
+      resistanceBeforeExplicit: keptResExplicit,
+      planSteps: [stepText],
+      simplifiedStep: customStep || (firstUndoneSub ? firstUndoneSub.title : ''),
+      simplifyLevel: customStep ? 1 : 0,
+      stepManuallyEdited: Boolean(isManualStep)
+    });
+    startDirectWorkTimer(durationSec, false);
+    render();
+  }
+
+  function beginFastFocus(taskOrTitle, durationSec = 300, customStep = null, preserveContext = false, isManualStep = false) {
+    const hasRunningOrPaused = Boolean(state.workRunning || state.pausedMode === 'work');
+    const elapsedSec = Math.floor(getCurrentElapsedMs() / 1000);
+    if (hasRunningOrPaused && elapsedSec >= 1) {
+      const curTitle = state.slots.task || state.activeTaskTitle || 'Текущая задача';
+      const elapsedLbl = elapsedSec >= 60
+        ? `${Math.round(elapsedSec / 60)} мин`
+        : `${elapsedSec} сек`;
+      openModal(`
+        <div class="flex items-start justify-between gap-3 mb-3.5">
+          <div>
+            <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Сохранить прошлый подход?</h3>
+            <p class="text-[12px] mt-1 text-muted">Идёт фокус по задаче «${escHtml(curTitle)}» (${escHtml(elapsedLbl)})</p>
+          </div>
+          <button type="button" id="close-switch-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="flex flex-col gap-2">
+          <button type="button" id="switch-save-btn" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
+            <span class="text-[14px] font-semibold">Сохранить минуты и начать новую</span>
+            <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span>
+          </button>
+          <button type="button" id="switch-discard-btn" class="glass-tile w-full py-2.5 text-center text-[13.5px] font-medium radius-pill min-h-44 text-amber">Переключиться без сохранения</button>
+          <button type="button" id="switch-cancel-btn" class="glass-tile w-full py-2.5 text-center text-[13.5px] font-medium radius-pill min-h-44 text-secondary">Вернуться к текущей задаче</button>
+        </div>
+      `, null);
+      document.getElementById('close-switch-x').onclick = () => closeModal();
+      document.getElementById('switch-cancel-btn').onclick = () => {
+        closeModal(true);
+        state.navTab = 'dialog';
+        state.focusView = 'active';
+        render();
+      };
+      document.getElementById('switch-save-btn').onclick = () => {
+        closeModal(true);
+        recordVictoryNow(true);
+        startFocusNow(taskOrTitle, durationSec, customStep, preserveContext, isManualStep);
+        showToast('Прошлый подход сохранён в архиве');
+      };
+      document.getElementById('switch-discard-btn').onclick = () => {
+        closeModal(true);
+        startFocusNow(taskOrTitle, durationSec, customStep, preserveContext, isManualStep);
+      };
+      return;
+    }
+    startFocusNow(taskOrTitle, durationSec, customStep, preserveContext, isManualStep);
+  }
+
+  function openHardToStartFlow(taskOrTitle) {
+    const isObj = taskOrTitle && typeof taskOrTitle === 'object';
+    const title = isObj ? taskOrTitle.title : String(taskOrTitle || '').trim();
+    const taskId = isObj ? taskOrTitle.id : null;
+    stopGroundingTimer();
+    cancelVoiceInput();
+    state.navTab = 'dialog';
+    state.focusView = 'hard';
+    state.hardCustomStep = '';
+    state.hardEditOpen = false;
+    if (title) {
+      state.activeTaskTitle = title;
+      state.activeTaskId = taskId;
+      state.slots.task = title;
+      const matched = taskId ? state.tasks.find(t => t.id === taskId) : state.tasks.find(t => t.title.toLowerCase() === title.toLowerCase());
+      if (matched) {
+        if (matched.meaning) state.slots.meaning = matched.meaning;
+        if (matched.reward) state.sessionReward = matched.reward;
+      }
+    }
+    state.hardBarrierKey = null;
+    state.resistanceBeforeExplicit = false;
+    render();
+  }
+
+  /* ---- Icons & SVG Waves (Zero inline style attributes in SVG) ---- */
+  let curveSeq = 0;
+  const ICONS = {
+    task: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
+    meaning: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>',
+    resources: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+    limits: '<path d="M12 3L2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    sound: '<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+    soundOff: '<path d="M11 5L6 9H3v6h3l5 4z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>',
+    moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    layers: '<path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>',
+    phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/>',
+    back: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
+    up: '<path d="M7 17L17 7M8 7h9v9"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    check: '<polyline points="20 6 9 17 4 12"/>',
+    play: '<polygon points="7 4 20 12 7 20 7 4" fill="currentColor"/>',
+    pause: '<rect x="6" y="4" width="4" height="16" fill="currentColor"/><rect x="14" y="4" width="4" height="16" fill="currentColor"/>',
+    star: '<path d="M12 2c.7 7 3 9.3 10 10-7 .7-9.3 3-10 10-.7-7-3-9.3-10-10 7-.7 9.3-3 10-10z" fill="currentColor"/>',
+    mic: '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4"/>',
+    send: '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>',
+    bolt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>',
+    trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+    bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+    shuffle: '<polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>',
+    search: '<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>'
+  };
+  function ic(name, size = 16, sw = 1.8) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+  }
+
+  const CURVES = {
+    arc: [0.78, 0.6, 0.38, 0.22, 0.38, 0.6, 0.78],
+    progress: [0.85, 0.78, 0.66, 0.52, 0.38, 0.26, 0.16],
+    peak: [0.8, 0.74, 0.55, 0.2, 0.55, 0.74, 0.8]
+  };
+
+  function computeWavePoint(shape, ratio, maxSpan = 0.695) {
+    const ys = CURVES[shape] || CURVES.arc;
+    const W = 320, H = 96, x0 = 6, x1 = 314;
+    const pts = ys.map((y, i) => [x0 + (x1 - x0) * i / (ys.length - 1), 26 + y * 28]);
+    const segs = [];
+    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      segs.push([p1, c1, c2, p2]);
+      d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+    }
+    const rawR = Math.max(0, Math.min(1, Number(ratio) || 0));
+    const r = 0.065 + rawR * maxSpan;
+    const pos = r * segs.length;
+    const segIdx = Math.min(segs.length - 1, Math.floor(pos));
+    const t = pos - segIdx;
+    const [P1, C1, C2, P2] = segs[segIdx];
+    const mt = 1 - t;
+    const sx = mt*mt*mt*P1[0] + 3*mt*mt*t*C1[0] + 3*mt*t*t*C2[0] + t*t*t*P2[0];
+    const by = mt*mt*mt*P1[1] + 3*mt*mt*t*C1[1] + 3*mt*t*t*C2[1] + t*t*t*P2[1];
+    const ddx = 3*mt*mt*(C1[0]-P1[0]) + 6*mt*t*(C2[0]-C1[0]) + 3*t*t*(P2[0]-C2[0]);
+    const ddy = 3*mt*mt*(C1[1]-P1[1]) + 6*mt*t*(C2[1]-C1[1]) + 3*t*t*(P2[1]-C2[1]);
+    const angle = Math.max(-13, Math.min(13, Math.atan2(ddy, ddx) * 180 / Math.PI));
+    return { W, H, x0, x1, d, sx, by, angle };
+  }
+
+  function curveSvgRatio(shape, accent, ratio, isLiveStage4 = false, showLighthouse = true) {
+    const c = accent === 'var(--accent-primary)' ? 'var(--curve-default)' : accent;
+    const id = 'cg' + (++curveSeq);
+    const rawProgress = Math.max(0, Math.min(1, Number(ratio) || 0));
+    const { W, H, x0, x1, d, sx, by, angle } = computeWavePoint(shape, rawProgress, showLighthouse ? 0.695 : 0.84);
+
+    const lampColor = rawProgress >= 0.999 ? 'var(--accent-green)' : 'var(--lighthouse-lamp)';
+    const lighthouseDefs = showLighthouse ? `
+        <linearGradient id="${id}_beam" x1="1" y1="0.5" x2="0" y2="0.5">
+          <stop offset="0%" stop-color="${lampColor}" stop-opacity="0.42"/>
+          <stop offset="45%" stop-color="${lampColor}" stop-opacity="0.14"/>
+          <stop offset="100%" stop-color="${lampColor}" stop-opacity="0"/>
+        </linearGradient>
+        <clipPath id="${id}_lh"><path d="M286.8,49 L290,23 L298,23 L301.2,49 Z"/></clipPath>
+    ` : '';
+
+    const lighthouseScene = showLighthouse ? `
+      <g data-role="lighthouse">
+        <polygon class="lighthouse-beam" points="291,16 132,2 132,38 291,20" fill="url(#${id}_beam)"/>
+        <circle class="lighthouse-beam" cx="294" cy="18" r="10" fill="${lampColor}" fill-opacity="0.18"/>
+        <path d="M266,57 Q274,50 282,49.5 L286,47.5 Q294,45.5 303,48 L314,51.5 L314,58.5 Q292,60.5 266,57 Z" fill="var(--lighthouse-rock)" stroke="${c}" stroke-opacity="0.32" stroke-width="0.9"/>
+        <path d="M286.8,49 L290,23 L298,23 L301.2,49 Z" fill="var(--ship-hull)" stroke="var(--ship-cabin)" stroke-width="0.9" stroke-linejoin="round"/>
+        <g clip-path="url(#${id}_lh)">
+          <rect x="285" y="28" width="18" height="4.8" fill="var(--lighthouse-stripe)"/>
+          <rect x="285" y="37.5" width="18" height="4.8" fill="var(--lighthouse-stripe)"/>
+        </g>
+        <rect x="290.2" y="15.5" width="7.6" height="6.2" rx="0.6" fill="${lampColor}" stroke="var(--ship-hull)" stroke-width="1"/>
+        <path d="M289,15.8 Q294,10 299,15.8 Z" fill="var(--lighthouse-stripe)" stroke="var(--ship-hull)" stroke-width="0.8"/>
+      </g>
+    ` : '';
+
+    const ship = `
+      <g data-role="ship" transform="translate(${sx.toFixed(1)}, ${by.toFixed(1)}) rotate(${angle.toFixed(1)})">
+        <g class="ship-sail-bob">
+          <line x1="5.5" y1="-16.5" x2="5.5" y2="-24.5" stroke="var(--ship-hull)" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M5.8,-24.2 Q9.2,-23.4 12.2,-24.3 L11.1,-22.6 L12.2,-21.2 Q9.2,-21.9 5.8,-21.4 Z" fill="${c}"/>
+          <path d="M-1.5,-15.8 L9.5,-15.8 L10.3,-11.2 L-2.2,-11.2 Z" fill="var(--ship-cabin)" stroke="var(--ship-hull)" stroke-width="1.15" stroke-linejoin="round"/>
+          <path d="M-4.8,-11.2 L12.4,-11.2 L11.8,-6.2 L-5.2,-6.2 Z" fill="var(--ship-cabin)" stroke="var(--ship-hull)" stroke-width="1.15" stroke-linejoin="round"/>
+          <path d="M-8.8,-7.2 Q-4.5,-11.2 1.2,-6.4 L14.5,-6.4 Q15.4,-1.2 11.4,0.8 L-4.5,0.8 Q-8.4,-1.2 -8.8,-7.2 Z" fill="var(--ship-hull)"/>
+        </g>
+      </g>
+    `;
+
+    const wakeTrail = `
+      <g opacity="0.55" stroke="${c}" fill="none" stroke-linecap="round">
+        <path d="M${(sx - 11).toFixed(1)},${(by + 1.4).toFixed(1)} Q${(sx - 18).toFixed(1)},${(by + 3.2).toFixed(1)} ${(sx - 26).toFixed(1)},${(by + 2.2).toFixed(1)}" stroke-width="1.2" stroke-dasharray="3 2.5"/>
+      </g>
+    `;
+
+    return `<svg class="curve-svg-el" ${isLiveStage4 ? 'data-live="stage4"' : ''} viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <defs>
+        <linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${c}" stop-opacity="0.28"/>
+          <stop offset="100%" stop-color="${c}" stop-opacity="0.02"/>
+        </linearGradient>
+        ${lighthouseDefs}
+      </defs>
+      <path d="${d} L${x1},${H} L${x0},${H} Z" fill="url(#${id})"/>
+      ${lighthouseScene}
+      ${ship}
+      <path d="${d}" fill="none" stroke="${c}" stroke-width="2.1" stroke-linecap="round"/>
+      ${wakeTrail}
+    </svg>`;
+  }
+
+  function orb(content, toneClass = 'text-primary') {
+    return `<div class="glass-orb orb-44 flex items-center justify-center shrink-0 mono text-[12px] font-semibold ${toneClass}">${content}</div>`;
+  }
+
+  function pillCta(id, label, sub, glyph, primary = true, extraClass = '') {
+    return `<button type="button" id="${id}" class="glass-tile ${primary ? 'glass-tile-active cta-primary' : ''} w-full pl-5 pr-2 py-2 flex items-center justify-between gap-3 text-left active:scale-[0.98] transition-transform radius-pill min-h-54 ${extraClass}"><span class="min-w-0"><span class="block text-[14.5px] font-semibold leading-tight text-primary">${escHtml(label)}</span>${sub ? `<span class="block text-[11.5px] mt-0.5 leading-tight text-muted">${escHtml(sub)}</span>` : ''}</span><span class="glass-orb orb-44 ${primary ? 'glass-orb-primary' : ''} flex items-center justify-center shrink-0">${glyph}</span></button>`;
+  }
+
+  function bentoTile({ attrs = '', label, icon, value = '', valueHtml = null, badge = '', badgeHtml = null, active = false, interactive = true }) {
+    const tag = interactive ? 'button' : 'div';
+    const typeAttr = interactive ? 'type="button"' : '';
+    const baseCls = interactive ? `glass-tile ${active ? 'glass-tile-active' : ''} active:scale-[0.98]` : 'glass-static';
+    const renderedVal = valueHtml != null ? valueHtml : escHtml(value);
+    const renderedBadge = badgeHtml != null ? badgeHtml : escHtml(badge);
+    return `<${tag} ${typeAttr} ${attrs} class="${baseCls} p-3.5 text-left flex flex-col justify-between w-full min-w-0 min-h-92">
+      <div class="flex items-start justify-between gap-2 w-full">
+        <span class="text-[12px] leading-tight min-w-0 text-secondary">${escHtml(label)}</span>
+        <span class="shrink-0 text-secondary">${ic(icon, 16)}</span>
+      </div>
+      <div class="flex flex-col items-start gap-1.5 w-full mt-2.5">
+        <span class="text-[15px] font-semibold leading-tight w-full text-primary line-clamp-2">${renderedVal}</span>
+        ${renderedBadge ? `<span class="glass-badge">${renderedBadge}</span>` : ''}
+      </div>
+    </${tag}>`;
+  }
+
+  /* ---- Views: Focus Tab ---- */
+  function renderFocusHome(anim) {
+    const activeTasks = state.tasks.filter(t => !t.completed);
+
+    // P2-2: Uses SESSION_RETURN_PHRASE fixed once per session
+    const returnBanner = !state.returnBannerDismissed ? `
+      <div class="glass-static p-3.5 flex items-start justify-between gap-2.5 border-green">
+        <p class="text-[13px] leading-relaxed text-primary">${escHtml(SESSION_RETURN_PHRASE)}</p>
+        <button type="button" id="dismiss-return-banner" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Скрыть приветствие">✕</button>
+      </div>` : '';
+
+    const missedAlarmBanner = state.alarmMissed ? `
+      <div class="glass-tile glass-tile-active p-3.5 space-y-2.5 border-amber">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[10.5px] font-semibold uppercase tracking-wider text-amber">Напоминание на ${escHtml(state.alarmMissed.time)} уже прошло</div>
+            <div class="text-[14px] font-medium mt-0.5">${escHtml(state.alarmMissed.task)} — начать сейчас или перенести?</div>
+          </div>
+          <button type="button" id="dismiss-missed-alarm" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть напоминание">✕</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="missed-alarm-start-btn" class="glass-badge glass-chip flex-1 text-center font-medium">Начать сейчас</button>
+          <button type="button" id="missed-alarm-reschedule-btn" class="glass-badge glass-chip flex-1 text-center font-medium">Перенести</button>
+        </div>
+      </div>` : '';
+
+    let alarmBanner = '';
+    if (state.alarmWaiting && state.alarmTargetAt) {
+      const remSec = Math.max(0, Math.ceil((state.alarmTargetAt - Date.now()) / 1000));
+      const alarmTask = state.slots.task || state.activeTaskTitle || 'Запланированная задача';
+      alarmBanner = `
+        <div class="glass-tile glass-tile-active p-3.5 space-y-2.5 border-amber">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 text-amber">${ic('bell', 18)}</span>
+              <div class="min-w-0">
+                <div class="text-[10.5px] font-semibold uppercase tracking-wider text-amber">Напоминание · ${escHtml(state.alarmTime)}</div>
+                <div class="text-[13.5px] font-medium truncate">${escHtml(alarmTask)}</div>
+              </div>
+            </div>
+            <div id="home-alarm-wait-clock" class="mono text-[18px] font-semibold shrink-0">${formatHHMMSS(remSec)}</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="home-start-now-btn" class="glass-badge glass-chip flex-1 text-center font-medium text-primary">Начать сейчас</button>
+            <button type="button" id="home-cancel-alarm-btn" class="glass-badge glass-chip px-3.5 text-red">Отменить</button>
+          </div>
+        </div>`;
+    }
+
+    const voiceWave = state.voiceActive
+      ? `<div class="flex items-center gap-1 px-1.5 h-5" aria-label="Запись голоса"><span class="w-1 h-3 rounded-full wave-bar"></span><span class="w-1 h-5 rounded-full wave-bar wave-bar-d1"></span><span class="w-1 h-4 rounded-full wave-bar wave-bar-d2"></span></div>`
+      : '';
+    const micHtml = SpeechRec
+      ? `<button id="home-mic-btn" type="button" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer ${state.voiceActive ? 'text-red bg-red-soft' : 'text-secondary'}" title="Надиктовать задачу" aria-label="Надиктовать задачу" aria-pressed="${state.voiceActive}">${ic('mic', 18)}</button>`
+      : '';
+    // P1-5: Voice privacy disclosure near microphone
+    const voiceHint = SpeechRec
+      ? `<p class="voice-privacy-hint">Диктовка использует облачный сервис браузера и требует интернета.</p>`
+      : '';
+
+    // P0-4: Optional demo button when user starts from clean slate
+    const emptyOnboardingHtml = (state.tasks.length === 0 && state.victoriesArchive.length === 0)
+      ? `<div class="glass-static p-3.5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[13.5px] font-medium text-primary">Чистый лист — 0 лишних данных</div>
+            <div class="text-[12px] text-secondary mt-0.5">Хочешь посмотреть, как выглядят задачи и статистика?</div>
+          </div>
+          <button type="button" id="home-load-demo-btn" class="glass-badge touch-badge-btn shrink-0">Демо</button>
+        </div>`
+      : '';
+
+    const quickTasksHtml = activeTasks.length
+      ? `<div class="space-y-2 pt-0.5">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">Начать из списка в 1 касание</span>
+            <span class="text-[11px] text-muted">${activeTasks.length} ${pluralizeRu(activeTasks.length, 'дело', 'дела', 'дел')}</span>
+          </div>
+          ${activeTasks.slice(0, 3).map(t => {
+            const stepsBadge = t.stepsDone > 0 ? ` · ${t.stepsDone} ${pluralizeRu(t.stepsDone, 'шаг', 'шага', 'шагов')}` : '';
+            return `<button type="button" data-quick-focus-id="${escHtml(t.id)}" class="glass-tile w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left active:scale-[0.98] radius-22 min-h-54">
+              <div class="min-w-0">
+                <div class="text-[14px] font-medium truncate">${escHtml(t.title)}</div>
+                <div class="text-[11.5px] mt-0.5 text-secondary">${escHtml(t.project)} · ${escHtml(t.time)}${stepsBadge}</div>
+              </div>
+              <span class="glass-badge shrink-0">5 мин ›</span>
+            </button>`;
+          }).join('')}
+        </div>`
+      : '';
+
+    return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
+      ${returnBanner}
+      ${missedAlarmBanner}
+      ${alarmBanner}
+      ${renderIosPwaHintCard(true)}
+      <section class="glass-hero home-banner">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-[17px] font-semibold leading-snug tracking-tight text-primary">Что нужно сделать прямо сейчас?</h2>
+        </div>
+        <div class="home-banner-svg">
+          ${curveSvgRatio('progress', 'var(--accent-primary)', 0.28, false, true)}
+        </div>
+      </section>
+
+      <div class="space-y-1.5">
+        <div class="glass-pill-input p-1 pl-4 flex items-center gap-1.5">
+          <input id="home-task-input" type="text" value="${escHtml(state.homeDraftTask)}" placeholder="Какую задачу сдвинем?" aria-label="Какую задачу сдвинем?" class="flex-1 min-w-0 bg-transparent py-2.5 text-[16px] outline-none text-primary" />
+          ${voiceWave}
+          ${micHtml}
+        </div>
+        ${voiceHint}
+      </div>
+
+      <div class="space-y-2.5">
+        ${pillCta('quick-start-5m-btn', 'Начать на 5 минут', 'Сразу к делу без лишних вопросов', ic('play', 18))}
+        ${pillCta('hard-start-btn', 'Тяжело начать', 'Выбрать барьер → шаг на 2 минуты', ic('bolt', 18, 2), false)}
+      </div>
+
+      ${emptyOnboardingHtml}
+      ${quickTasksHtml}
+    </div>`;
+  }
+
+  /* ---- Hard-to-Start View (P1-4 44px Buttons, P2-1 Date.now() Grounding Without Flicker) ---- */
+  function renderHardToStart(anim) {
+    const taskTitle = state.slots.task || state.activeTaskTitle || state.homeDraftTask || (state.tasks.find(t => !t.completed)?.title) || 'Текущая задача';
+    const keys = ['tired', 'anxiety', 'overload', 'distracted'];
+    const selectedKey = state.hardBarrierKey;
+    const planData = selectedKey ? buildStepForBarrier(taskTitle, selectedKey, 2) : null;
+    const displayedStep = state.hardCustomStep.trim() || (planData ? planData.step : '');
+
+    const resQuickOptions = [
+      { val: 4, label: 'Терпимо 4/10' },
+      { val: 7, label: 'Тяжело 7/10' },
+      { val: 9, label: 'Невыносимо 9/10' }
+    ];
+    const resQuickRow = `
+      <div class="space-y-1.5">
+        <div class="text-[11.5px] px-1 text-muted">Насколько тяжело сейчас (по желанию — сравним после)</div>
+        <div class="grid grid-cols-3 gap-2">
+          ${resQuickOptions.map(opt => {
+            const active = state.resistanceBeforeExplicit && state.resistanceBefore === opt.val;
+            return `<button type="button" data-res-quick="${opt.val}" aria-pressed="${active}" class="duration-pill res-quick-pill text-center ${active ? 'active' : ''}">${opt.label}</button>`;
+          }).join('')}
+        </div>
+      </div>`;
+
+    const cards = keys.map(k => {
+      const m = BREAKDOWN_META[k];
+      const isSel = selectedKey === k;
+      return `<button type="button" data-hard-barrier="${k}" aria-pressed="${isSel}" class="glass-tile ${isSel ? 'glass-tile-active' : ''} w-full px-4 py-3 text-left flex items-center justify-between gap-3 active:scale-[0.98] min-h-58">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 ${isSel ? 'text-amber' : 'text-secondary'}">${ic(m.icon, 18)}</span>
+          <div class="min-w-0">
+            <div class="text-[14.5px] font-semibold leading-tight">${escHtml(m.label)}</div>
+            <div class="text-[12px] mt-0.5 leading-snug text-secondary">${escHtml(m.sub)}</div>
+          </div>
+        </div>
+        <span class="glass-badge shrink-0">${isSel ? 'Выбрано' : '›'}</span>
+      </button>`;
+    }).join('');
+
+    let revealBlock = '';
+    if (planData) {
+      const cbtCard = selectedKey === 'anxiety' ? `
+        <div class="glass-static p-3.5 space-y-2 border-amber">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10.5px] font-semibold uppercase tracking-wider text-amber">КПТ-мысль на 15 секунд</span>
+            <button id="next-cbt-btn" type="button" class="glass-badge touch-badge-btn">Другая мысль</button>
+          </div>
+          <p class="text-[13.5px] leading-relaxed text-primary">${escHtml(CBT_REFRAMES[state.cbtReframeIndex % CBT_REFRAMES.length])}</p>
+        </div>` : '';
+
+      const gSnap = getGroundingSnapshot();
+      const gCue = gSnap.done
+        ? 'Пауза завершена. Плечи опущены — можно попробовать 2 минуты.'
+        : (gSnap.active
+          ? (gSnap.phaseInhale ? 'Медленный вдох носом (4 сек)...' : 'Спокойный длинный выдох (6 сек)...')
+          : 'Вдох 4 сек → спокойный выдох 6 сек');
+      const gBtnLabel = gSnap.done ? 'Повторить паузу дыхания' : (gSnap.active ? 'Остановить паузу' : 'Сделать паузу дыхания');
+      const gBadge = gSnap.done ? 'Готово' : (gSnap.active ? 'Идёт' : 'Старт');
+
+      const groundingCard = planData.ctx.needsGrounding ? `
+        <div class="glass-static p-3.5 space-y-2" id="s2-grounding-card">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-green">Пауза дыхания · 30 сек (по желанию)</div>
+              <div id="s2-grounding-cue" class="text-[12.5px] mt-0.5 text-secondary">${escHtml(gCue)}</div>
+            </div>
+            <span id="s2-grounding-clock" class="glass-badge mono shrink-0">${formatMMSS(gSnap.remSec)}</span>
+          </div>
+          <div class="s2-grounding-track" aria-hidden="true"><div id="s2-grounding-progress" class="s2-grounding-fill" data-width-pct="${gSnap.pct}"></div></div>
+          <button id="s2-grounding-btn" type="button" class="glass-tile w-full px-4 py-2 text-[13px] font-medium flex items-center justify-between gap-2 active:scale-[0.98] radius-pill min-h-44">
+            <span id="s2-grounding-btn-label">${escHtml(gBtnLabel)}</span>
+            <span class="glass-badge shrink-0" id="s2-grounding-badge">${escHtml(gBadge)}</span>
+          </button>
+        </div>` : '';
+
+      const stepEditor = state.hardEditOpen
+        ? `<div class="space-y-2">
+            <textarea id="hard-step-textarea" rows="2" aria-label="Уточнить план Если — То" class="w-full p-3 text-[15px] glass-inset text-primary radius-16">${escHtml(displayedStep)}</textarea>
+            <button id="save-hard-step-btn" type="button" class="glass-badge glass-chip w-full text-center font-medium">Сохранить формулировку</button>
+          </div>`
+        : `<p class="text-[15.5px] font-semibold leading-snug text-primary">${escHtml(displayedStep)}</p>`;
+
+      revealBlock = `
+        <div id="hard-step-reveal" class="glass-hero p-4 space-y-3 animate-question border-green">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-green">${escHtml(planData.tag)}</div>
+            <button id="toggle-hard-edit-btn" type="button" class="glass-badge touch-badge-btn">${state.hardEditOpen ? 'Скрыть' : 'Уточнить шаг'}</button>
+          </div>
+          ${stepEditor}
+          <p class="text-[12.5px] leading-relaxed text-secondary">${escHtml(planData.hint)}</p>
+          ${pillCta('try-2min-btn', 'Попробовать 2 минуты', `Задача: ${taskTitle}`, ic('play', 18))}
+        </div>
+        ${cbtCard}
+        ${groundingCard}
+        ${getLatestAnchorCard()}
+        <div class="text-center pt-0.5">
+          <button id="open-deep-btn" type="button" class="text-[13px] font-medium px-4 py-2.5 cursor-pointer hover:opacity-80 text-secondary min-h-44">
+            Разобрать глубже (смысл, ресурсы, награда) ›
+          </button>
+        </div>`;
+    }
+
+    return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" id="hard-back-btn" class="glass-badge glass-chip flex items-center gap-1.5">${ic('back', 15)} <span>Назад</span></button>
+        <span class="text-[12px] truncate text-muted">${escHtml(taskTitle)}</span>
+      </div>
+
+      <div class="px-1">
+        <h2 class="text-[19px] font-semibold leading-tight">Что останавливает прямо сейчас?</h2>
+        <p class="text-[12.5px] mt-1 text-secondary">Выбери одно — подберём шаг на 2 минуты</p>
+      </div>
+
+      ${resQuickRow}
+      <div class="space-y-2">${cards}</div>
+      ${revealBlock}
+    </div>`;
+  }
+
+  /* ---- Active Focus View ---- */
+  function renderActiveFocus(anim) {
+    const taskTitle = state.slots.task || state.activeTaskTitle || 'Текущая задача';
+    const activeTask = getActiveTaskObj();
+    const meaningText = (state.slots.meaning || (activeTask && activeTask.meaning) || '').trim();
+    const step1 = state.simplifiedStep || state.planSteps[0] || `Поработать над задачей «${taskTitle}»`;
+    const isPaused = state.pausedMode === 'work';
+    const isDone = state.workCompletedTimer && !state.workRunning;
+    const accent = isDone ? 'var(--accent-green)' : (isPaused ? 'var(--accent-amber)' : 'var(--accent-green)');
+    const accentTextClass = isDone ? 'text-green' : (isPaused ? 'text-amber' : 'text-green');
+    const ratio = getWorkProgressRatio();
+    lastStage4CurveKey = `${accent}|${Math.round(ratio * 100)}`;
+
+    const durationRow = (!state.workRunning) ? `
+      <div class="flex items-center justify-center gap-2 flex-wrap">
+        ${WORK_PRESETS.map(sec => {
+          const mins = Math.round(sec / 60);
+          const active = state.workTargetSeconds === sec;
+          return `<button type="button" data-work-preset="${sec}" aria-pressed="${active}" class="duration-pill ${active ? 'active' : ''}">${mins} мин</button>`;
+        }).join('')}
+      </div>` : '';
+
+    const soundPopover = state.soundPanelOpen ? `
+      <div class="glass-inset p-3 flex items-center justify-between gap-2 flex-wrap animate-question">
+        <button type="button" id="toggle-sound-btn" aria-pressed="${state.soundEnabled}" class="glass-badge glass-chip flex-1 justify-between">
+          <span>Поющая чаша</span>
+          <strong>${state.soundEnabled ? 'Вкл' : 'Выкл'}</strong>
+        </button>
+        <button type="button" id="toggle-tick-btn" aria-pressed="${state.tickEnabled}" class="glass-badge glass-chip flex-1 justify-between">
+          <span>Тиканье</span>
+          <strong>${state.tickEnabled ? 'Вкл' : 'Выкл'}</strong>
+        </button>
+      </div>` : '';
+
+    const doneBanner = isDone ? `
+      <div class="glass-inset p-3 text-center text-[13px] font-medium bg-green-soft text-green">
+        Время вышло — отличный темп! Отметь шаг сделанным или добавь +5 минут.
+      </div>` : '';
+
+    const stepCardBody = state.activeStepEditOpen
+      ? `<div class="space-y-2">
+          <input id="active-step-input" type="text" value="${escHtml(step1)}" aria-label="Редактировать текущий шаг" class="w-full px-3.5 py-2.5 glass-inset text-[15px] text-primary" />
+          <button type="button" id="save-active-step-btn" class="glass-badge glass-chip w-full text-center font-medium">Сохранить шаг</button>
+        </div>`
+      : `<div class="glass-inset p-3.5 flex items-start justify-between gap-2">
+          <div class="text-[14.5px] font-medium leading-snug min-w-0">${escHtml(step1)}</div>
+          <button id="edit-active-step-btn" type="button" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" title="Редактировать шаг" aria-label="Редактировать шаг">${ic('edit', 15)}</button>
+        </div>`;
+
+    const subtasks = activeTask && Array.isArray(activeTask.subtasks) && activeTask.subtasks.length ? activeTask.subtasks : [];
+    const subtasksHtml = subtasks.length ? `
+      <div class="glass-static p-3.5 space-y-1.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider px-1 text-muted">Подшаги задачи</div>
+        ${subtasks.map(s => `
+          <button type="button" data-toggle-subtask="${escHtml(s.id)}" role="checkbox" aria-checked="${s.done}" class="w-full flex items-center gap-2 py-1.5 px-1 text-left cursor-pointer min-h-44">
+            <span class="glass-checkbox-circle shrink-0 ${s.done ? 'is-done' : ''}">${s.done ? ic('check', 13, 3) : ''}</span>
+            <span class="text-[13.5px] leading-snug ${s.done ? 'line-through text-muted' : 'text-primary'}">${escHtml(s.title)}</span>
+          </button>`).join('')}
+      </div>` : '';
+
+    return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
+      <section class="glass-hero p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[11px] font-semibold uppercase tracking-wider ${accentTextClass}">${isDone ? 'Таймер завершён' : (isPaused ? 'На паузе' : 'В фокусе')}</div>
+            <h2 class="text-[18px] font-semibold leading-tight truncate mt-0.5">${escHtml(taskTitle)}</h2>
+            ${meaningText ? `<p class="text-[12px] mt-0.5 leading-snug text-secondary">Зачем: ${escHtml(meaningText)}</p>` : ''}
+          </div>
+          <button id="sound-toggle-corner-btn" type="button" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer ${state.soundEnabled ? 'text-primary' : 'text-muted'}" title="Настройки звука" aria-label="Настройки звука" aria-expanded="${state.soundPanelOpen}">
+            ${ic(state.soundEnabled ? 'sound' : 'soundOff', 18)}
+          </button>
+        </div>
+
+        ${soundPopover}
+
+        <div id="stage4-curve-wrap">${curveSvgRatio('arc', accent, ratio, true, true)}</div>
+
+        <div id="work-session-clock" class="mono text-[38px] font-semibold tracking-tight text-center leading-none">${formatMMSS(state.workRemainingSeconds)}</div>
+
+        ${doneBanner}
+        ${durationRow}
+
+        <div class="flex items-center justify-center gap-2">
+          <button type="button" id="toggle-work-pause-btn" class="glass-badge glass-chip flex items-center gap-1.5 px-4">
+            ${ic(state.workRunning ? 'pause' : 'play', 14)}
+            <span>${state.workRunning ? 'Пауза' : (isPaused ? 'Продолжить' : 'Запустить')}</span>
+          </button>
+          <button type="button" id="extend-5m-btn" class="glass-badge glass-chip flex items-center gap-1 px-4">
+            ${ic('plus', 14, 2.2)}
+            <span>5 мин</span>
+          </button>
+        </div>
+
+        ${stepCardBody}
+      </section>
+
+      ${subtasksHtml}
+
+      ${pillCta('step-done-btn', 'Шаг сделан!', 'Засчитать подход в 1 касание', ic('check', 22, 2.4), true, 'border-green')}
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" id="simplify-step-btn" class="glass-tile p-3.5 text-left flex flex-col justify-between active:scale-[0.98] min-h-76">
+          <span class="text-[12px] text-secondary">Тяжеловато?</span>
+          <span class="text-[14.5px] font-semibold mt-1">Упростить шаг</span>
+        </button>
+        <button type="button" id="cant-continue-btn" class="glass-tile p-3.5 text-left flex flex-col justify-between active:scale-[0.98] min-h-76">
+          <span class="text-[12px] text-secondary">Не идёт?</span>
+          <span class="text-[14.5px] font-semibold mt-1">Застрял</span>
+        </button>
+      </div>
+
+      <div class="flex items-center justify-center gap-4 pt-0.5">
+        <button id="remind-later-btn" type="button" class="text-[12.5px] font-medium px-3 py-2 cursor-pointer hover:opacity-80 text-muted min-h-44">Напомнить позже</button>
+        <button id="exit-focus-home-btn" type="button" class="text-[12.5px] font-medium px-3 py-2 cursor-pointer hover:opacity-80 text-muted min-h-44">На главный экран</button>
+      </div>
+    </div>`;
+  }
+
+  /* ---- Stuck View ---- */
+  function renderStuckView(anim) {
+    const keys = ['tired', 'anxiety', 'overload', 'distracted'];
+    const selected = state.breakdownState ? BREAKDOWN_META[state.breakdownState] : null;
+    const cards = keys.map(k => {
+      const m = BREAKDOWN_META[k];
+      const active = k === state.breakdownState;
+      return `<button type="button" data-breakdown="${k}" aria-pressed="${active}" class="glass-tile ${active ? 'glass-tile-active' : ''} w-full px-4 py-3 text-left flex items-center justify-between gap-3 active:scale-[0.98] min-h-56">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 ${active ? 'text-amber' : 'text-secondary'}">${ic(m.icon, 18)}</span>
+          <span class="text-[14.5px] font-semibold">${escHtml(m.label)}</span>
+        </div>
+        <span class="glass-badge shrink-0">${active ? 'Выбрано' : '2 мин'}</span>
+      </button>`;
+    }).join('');
+
+    return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
+      <div class="flex items-center justify-between">
+        <button type="button" id="stuck-back-btn" class="glass-badge glass-chip flex items-center gap-1.5">${ic('back', 15)} <span>К таймеру</span></button>
+      </div>
+
+      <section class="glass-hero p-4 space-y-2.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-amber">Без критики и спешки</div>
+        <h2 class="text-[19px] font-semibold leading-tight">Не пошло? Уменьшим шаг</h2>
+        <p class="text-[13px] text-secondary">Выбери, что сейчас мешает — сделаем шаг совсем крошечным.</p>
+        ${selected ? `<div class="glass-inset p-3.5 space-y-1 bg-green-soft"><div class="text-[10.5px] font-semibold uppercase tracking-wider text-green">Шаг на 2 минуты</div><div class="text-[14px] font-medium leading-snug">${escHtml(selected.micro)}</div></div>` : ''}
+      </section>
+
+      ${getLatestAnchorCard()}
+      <div class="space-y-2">${cards}</div>
+      ${selected ? pillCta('restart-micro-btn', 'Попробовать 2 минуты', 'Запустить короткий таймер работы', ic('play', 18)) : ''}
+    </div>`;
+  }
+
+  /* ---- Victory View ---- */
+  function renderVictoryView(anim) {
+    const v = state.victorySaved || {
+      taskTitle: state.slots.task || state.activeTaskTitle || 'Задача',
+      focusMinutes: 0,
+      focusSeconds: 0,
+      resistanceBefore: null,
+      resistanceAfter: null,
+      reward: '',
+      futureMotivationAnchor: 'Маленький шаг работает лучше долгого планирования.'
+    };
+    const linkedTask = state.victoryTaskId ? state.tasks.find(t => t.id === state.victoryTaskId) : null;
+    const isWholeDone = Boolean(linkedTask && linkedTask.completed);
+    const stepsCount = linkedTask ? safeNonNegNum(linkedTask.stepsDone, 1) : 1;
+
+    const feelings = [
+      { id: 'easier', label: 'Было легче, чем казалось', resAfter: 2 },
+      { id: 'expected', label: 'Как ожидал', resAfter: 5 },
+      { id: 'hard_done', label: 'Тяжеловато, но справился', resAfter: 7 }
+    ];
+
+    const contrastHtml = (v.resistanceBefore != null && v.resistanceAfter != null) ? `
+      <div class="glass-inset p-3 text-[13px] font-medium ${v.resistanceAfter < v.resistanceBefore ? 'bg-green-soft text-green' : 'bg-inset-soft text-primary'}">
+        До старта казалось ${v.resistanceBefore}/10 → по факту оказалось ${v.resistanceAfter}/10
+      </div>` : '';
+
+    const rewardHtml = v.reward ? `
+      <div class="glass-inset p-3 text-[13px] text-primary">
+        <span class="text-amber font-semibold">Награда за фокус:</span> ${escHtml(v.reward)}
+      </div>` : '';
+
+    const feelingBtns = feelings.map(f => {
+      const active = state.victoryFeeling === f.id;
+      return `<button type="button" data-victory-feeling="${f.id}" data-res-after="${f.resAfter}" aria-pressed="${active}" class="glass-tile ${active ? 'glass-tile-active' : ''} w-full px-4 py-3 text-left flex items-center justify-between gap-2 active:scale-[0.98] min-h-50 radius-20">
+        <span class="text-[14px] font-medium">${escHtml(f.label)}</span>
+        <span class="glass-badge shrink-0">${active ? '✓' : 'Выбрать'}</span>
+      </button>`;
+    }).join('');
+
+    const optionalBlock = state.victoryReflectOpen ? `
+      <div class="glass-static p-4 space-y-3 animate-question">
+        <div>
+          <label for="victory-anchor-input" class="block text-[12px] font-medium mb-1.5 text-secondary">Личная заметка на будущее (якорь)</label>
+          <input id="victory-anchor-input" type="text" value="${escHtml(state.victoryAnchorDraft || v.futureMotivationAnchor)}" placeholder="Что помогло начать?" class="w-full px-3.5 py-2.5 glass-inset text-[16px] text-primary" />
+        </div>
+        <div>
+          <div class="flex items-center justify-between">
+            <label for="res-after-slider" class="text-[12px] text-secondary">Насколько тяжело было на самом деле?</label>
+            <span id="res-after-val" class="glass-badge mono">${state.resistanceAfter}/10</span>
+          </div>
+          <input id="res-after-slider" type="range" min="1" max="10" value="${state.resistanceAfter}" aria-valuetext="${state.resistanceAfter} из 10" class="jandy-range" />
+        </div>
+        <div class="space-y-2">
+          <input id="v-diff-input" type="text" value="${escHtml(state.victoryAnswers.difficulties)}" placeholder="Трудности (по желанию)" class="w-full px-3.5 py-2.5 glass-inset text-[15px] text-primary" />
+          <input id="v-thought-input" type="text" value="${escHtml(state.victoryAnswers.thoughts)}" placeholder="Мысли в процессе (по желанию)" class="w-full px-3.5 py-2.5 glass-inset text-[15px] text-primary" />
+        </div>
+        <button type="button" id="save-victory-note-btn" class="glass-tile glass-tile-active w-full py-2.5 text-center text-[13.5px] font-semibold radius-pill min-h-44">Сохранить заметку</button>
+      </div>` : '';
+
+    return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
+      <section class="glass-hero p-4 space-y-2.5 border-green">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-green">Подход засчитан</div>
+            <h2 class="text-[20px] font-semibold leading-tight mt-0.5">Отлично! Задача сдвинулась</h2>
+          </div>
+          ${orb(ic('check', 20, 2.4), 'text-green')}
+        </div>
+        ${curveSvgRatio('peak', 'var(--accent-green)', 1, false, true)}
+        <div class="flex flex-wrap gap-2">
+          <span class="glass-badge glass-badge-wrap bg-green-soft text-green">✓ ${escHtml(v.taskTitle)}</span>
+          <span class="glass-badge mono">${formatFocusShortLabel(v.focusMinutes, v.focusSeconds)} фокуса</span>
+          <span class="glass-badge">${stepsCount} ${pluralizeRu(stepsCount, 'подход', 'подхода', 'подходов')}</span>
+        </div>
+        ${contrastHtml}
+        ${rewardHtml}
+      </section>
+
+      ${linkedTask ? `
+      <button type="button" id="toggle-victory-task-done" aria-pressed="${isWholeDone}" class="glass-tile ${isWholeDone ? 'glass-tile-active' : ''} w-full px-4 py-3 text-left flex items-center justify-between gap-3 active:scale-[0.98] min-h-54 radius-22">
+        <div class="min-w-0">
+          <div class="text-[14px] font-semibold">${isWholeDone ? 'Вся задача отмечена выполненной' : 'Отметить всю задачу выполненной'}</div>
+          <div class="text-[12px] mt-0.5 text-secondary">${isWholeDone ? 'Нажми ещё раз, если нужно вернуть в список' : 'Оставь выключенным, если ещё вернёшься к ней'}</div>
+        </div>
+        <span class="glass-checkbox-circle shrink-0 ${isWholeDone ? 'is-done-green' : ''}">${isWholeDone ? ic('check', 13, 3) : ''}</span>
+      </button>` : ''}
+
+      <div class="space-y-2">
+        <div class="text-[12px] font-medium px-1 text-secondary">Как ощущался этот шаг?</div>
+        ${feelingBtns}
+      </div>
+
+      <button id="toggle-victory-reflect-btn" type="button" class="glass-static w-full px-4 py-3 text-left flex items-center justify-between gap-2 cursor-pointer min-h-48" aria-expanded="${state.victoryReflectOpen}">
+        <span class="text-[13.5px] font-medium text-secondary">Записать мысль на будущее (по желанию)</span>
+        <span class="glass-badge">${state.victoryReflectOpen ? '▴' : '▾'}</span>
+      </button>
+      ${optionalBlock}
+      ${renderIosPwaHintCard(false)}
+
+      <div class="space-y-2 pt-0.5">
+        ${!isWholeDone ? pillCta('continue-next-step-btn', 'Сделать ещё 1 шаг (+5 мин)', 'Использовать набранный импульс по этой задаче', ic('play', 18)) : ''}
+        ${pillCta('goto-home-done', 'К следующей задаче', 'Вернуться на главный экран «Фокус»', ic('plus', 20, 2.2), isWholeDone)}
+        ${pillCta('goto-counter-done', 'Открыть Прогресс', 'Посмотреть архив побед и паттерны', ic('up', 20, 2.2), false)}
+      </div>
+    </div>`;
+  }
+
+  /* ---- Deep Breakdown View ---- */
+  function renderDeepBreakdown(anim) {
+    const currentIdx = Math.min(state.interviewStep, interviewQuestions.length - 1);
+    const filledCount = interviewQuestions.filter(q => state.slots[q.slot].trim() !== '').length;
+    const allFilled = filledCount === interviewQuestions.length;
+    const qObj = interviewQuestions[currentIdx];
+    const currentDraft = state.s1DraftsBySlot[qObj.slot] || '';
+
+    const slotIcons = { task: 'task', meaning: 'meaning', resources: 'resources', limits: 'limits' };
+    const slotTiles = interviewQuestions.map((q, i) => {
+      const val = state.slots[q.slot].trim();
+      return bentoTile({
+        attrs: `data-slot-detail="${q.slot}"`,
+        label: q.label,
+        icon: slotIcons[q.slot],
+        valueHtml: val ? escHtml(val) : '<span class="text-muted font-medium">Не заполнено</span>',
+        badgeHtml: val ? 'Изменить' : `Шаг ${i + 1}`,
+        active: !allFilled && i === currentIdx
+      });
+    }).join('');
+
+    const dots = interviewQuestions.map((q, i) => {
+      const cls = i === currentIdx && !allFilled ? 'active' : (state.slots[q.slot].trim() ? 'done' : '');
+      return `<button type="button" data-s1-step="${i}" class="glass-dot mono text-[12px] font-semibold ${cls}" aria-label="Деталь ${i + 1}">${i + 1}</button>`;
+    }).join('');
+
+    const micHtml = SpeechRec
+      ? `<button type="button" id="s1-mic-btn" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer ${state.voiceActive ? 'text-red bg-red-soft' : 'text-secondary'}" title="Голосовой ввод" aria-label="Голосовой ввод" aria-pressed="${state.voiceActive}">${ic('mic', 18)}</button>`
+      : '';
+    const voiceHint = SpeechRec
+      ? `<p class="voice-privacy-hint">Диктовка использует облачный сервис браузера и требует интернета.</p>`
+      : '';
+
+    const inputBlock = allFilled
+      ? pillCta('deep-start-focus-btn', 'Начать на 5 минут по плану', 'Смысл и ресурсы перенесутся в таймер', ic('play', 18))
+      : `
+        <div class="flex flex-wrap gap-2">${qObj.chips.map(c => `<button type="button" data-chip="${escHtml(c)}" class="glass-badge glass-chip">+ ${escHtml(c)}</button>`).join('')}</div>
+        <div class="space-y-1.5">
+          <div class="glass-pill-input p-1 pl-4 flex items-center gap-1.5">
+            <input id="s1-input" type="text" value="${escHtml(currentDraft)}" placeholder="Ответь своими словами..." aria-label="${escHtml(qObj.label)}" class="flex-1 min-w-0 bg-transparent py-2.5 text-[16px] outline-none text-primary" />
+            ${micHtml}
+            <button type="button" id="s1-send-btn" class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer" title="Сохранить" aria-label="Сохранить ответ">${ic('send', 18, 2)}</button>
+          </div>
+          ${voiceHint}
+        </div>`;
+
+    return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
+      <div class="flex items-center justify-between">
+        <button type="button" id="deep-back-btn" class="glass-badge glass-chip flex items-center gap-1.5">${ic('back', 15)} <span>Назад</span></button>
+        <span class="glass-badge">Детали задачи · ${filledCount}/4</span>
+      </div>
+
+      <section class="glass-hero p-4 space-y-3">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-muted">${allFilled ? 'Все детали собраны' : `Вопрос ${currentIdx + 1} из 4 · ${escHtml(qObj.label)}`}</div>
+        <p class="text-[17px] font-semibold leading-snug">${allFilled ? 'Контекст собран — смысл и ресурсы помогут удержать фокус.' : escHtml(qObj.question)}</p>
+        <div class="flex items-center justify-between gap-2">${dots}</div>
+      </section>
+
+      ${inputBlock}
+
+      <div class="glass-static px-4 py-3 space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <label for="res-before-slider" class="text-[12px] font-medium text-secondary">Сопротивление до старта</label>
+          <span id="res-before-val" class="glass-badge mono">${state.resistanceBefore}/10</span>
+        </div>
+        <input id="res-before-slider" type="range" min="1" max="10" value="${state.resistanceBefore}" aria-valuetext="${state.resistanceBefore} из 10" class="jandy-range" />
+      </div>
+
+      <div class="glass-static px-4 py-3 space-y-1.5">
+        <label for="deep-reward-input" class="block text-[12px] font-medium text-secondary">Маленькая награда после фокуса (по желанию)</label>
+        <input id="deep-reward-input" type="text" value="${escHtml(state.sessionReward)}" placeholder="Например: кофе, 10 мин отдыха" class="w-full px-3.5 py-2.5 glass-inset text-[15px] text-primary" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">${slotTiles}</div>
+    </div>`;
+  }
+
+  function renderDialogTab(anim) {
+    if (state.focusView === 'hard') return renderHardToStart(anim);
+    if (state.focusView === 'active') return renderActiveFocus(anim);
+    if (state.focusView === 'stuck') return renderStuckView(anim);
+    if (state.focusView === 'victory') return renderVictoryView(anim);
+    if (state.focusView === 'deep') return renderDeepBreakdown(anim);
+    return renderFocusHome(anim);
+  }
+
+  /* ---- Tab: Tasks (P2-4: Search, Status Filters, Project Filters, Custom Projects) ---- */
+  function renderTasksTab(anim) {
+    const activeTasks = state.tasks.filter(t => !t.completed);
+    const activeCount = activeTasks.length;
+    const doneCount = state.tasks.length - activeCount;
+    const allProjects = getAllProjects();
+
+    const q = taskSearchQuery.trim().toLowerCase();
+    const filteredTasks = state.tasks.filter(t => {
+      if (taskStatusFilter === 'active' && t.completed) return false;
+      if (taskStatusFilter === 'completed' && !t.completed) return false;
+      if (taskProjectFilter !== 'all' && t.project !== taskProjectFilter) return false;
+      if (q) {
+        const hay = `${t.title} ${t.project} ${t.meaning || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const pickForMeBtn = activeCount >= 3
+      ? `<button type="button" id="pick-for-me-btn" class="glass-badge glass-chip flex items-center gap-1.5 font-medium">${ic('shuffle', 14)} <span>Выбрать за меня</span></button>`
+      : '';
+
+    const statusFiltersHtml = `
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button type="button" data-status-filter="active" aria-pressed="${taskStatusFilter === 'active'}" class="filter-pill ${taskStatusFilter === 'active' ? 'active' : ''}">Активные (${activeCount})</button>
+        <button type="button" data-status-filter="completed" aria-pressed="${taskStatusFilter === 'completed'}" class="filter-pill ${taskStatusFilter === 'completed' ? 'active' : ''}">Выполненные (${doneCount})</button>
+        <button type="button" data-status-filter="all" aria-pressed="${taskStatusFilter === 'all'}" class="filter-pill ${taskStatusFilter === 'all' ? 'active' : ''}">Все (${state.tasks.length})</button>
+      </div>`;
+
+    const projectFiltersHtml = `
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button type="button" data-project-filter="all" aria-pressed="${taskProjectFilter === 'all'}" class="filter-pill ${taskProjectFilter === 'all' ? 'active' : ''}">Все проекты</button>
+        ${allProjects.map(p => `<button type="button" data-project-filter="${escHtml(p)}" aria-pressed="${taskProjectFilter === p}" class="filter-pill ${taskProjectFilter === p ? 'active' : ''}">${escHtml(p)}</button>`).join('')}
+        <button type="button" id="add-project-btn" class="filter-pill">+ Проект</button>
+      </div>`;
+
+    const list = filteredTasks.length
+      ? filteredTasks.map(task => {
+        const waitDays = !task.completed ? daysSinceIso(task.lastTouchedAt || task.createdAt) : 0;
+        const staleBadge = (!task.completed && waitDays >= 3)
+          ? `<button type="button" data-stale-task-id="${escHtml(task.id)}" class="glass-badge glass-chip text-left bg-amber-soft text-amber border-amber">Ждёт ${waitDays} ${pluralizeRu(waitDays, 'день', 'дня', 'дней')} · разбить на 2 мин?</button>`
+          : '';
+        const stepsMeta = task.stepsDone > 0
+          ? ` · ${task.stepsDone} ${pluralizeRu(task.stepsDone, 'шаг', 'шага', 'шагов')}`
+          : '';
+        const subCount = Array.isArray(task.subtasks) && task.subtasks.length
+          ? ` · подшаги ${task.subtasks.filter(s => s.done).length}/${task.subtasks.length}`
+          : '';
+        return `
+        <div class="glass-static p-3.5 space-y-2.5 radius-22">
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-toggle-task="${escHtml(task.id)}" role="checkbox" aria-checked="${task.completed}" aria-label="Отметить «${escHtml(task.title)}» выполненной" class="glass-checkbox ${task.completed ? 'checked' : ''}">
+              <span class="glass-checkbox-circle">${task.completed ? ic('check', 13, 3) : ''}</span>
+            </button>
+            <div class="flex-1 min-w-0 text-[15px] font-medium leading-snug word-break-wrap ${task.completed ? 'line-through text-muted' : 'text-primary'}">${escHtml(task.title)}</div>
+          </div>
+          <div class="flex items-center justify-between gap-2 flex-wrap pl-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[12px] text-secondary">${escHtml(formatTaskDateLabel(task))} · ${escHtml(task.time)}${stepsMeta}${subCount}</span>
+              <span class="glass-badge">${escHtml(task.project)}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${!task.completed ? `<button type="button" data-start-task-id="${escHtml(task.id)}" class="glass-badge glass-chip font-medium">В Фокус ›</button>` : ''}
+              <button type="button" data-edit-task-id="${escHtml(task.id)}" class="glass-orb w-11 h-11 flex items-center justify-center cursor-pointer hover:opacity-80 text-secondary" title="Изменить" aria-label="Изменить «${escHtml(task.title)}»">${ic('edit', 16)}</button>
+            </div>
+          </div>
+          ${staleBadge ? `<div class="pl-1">${staleBadge}</div>` : ''}
+        </div>`;
+      }).join('')
+      : `<div class="glass-static p-5 text-[13px] text-center space-y-2.5 text-muted">
+          <div>${state.tasks.length === 0 ? 'Список пуст — добавь первую задачу сверху.' : 'По выбранным фильтрам задач нет.'}</div>
+          ${state.tasks.length === 0 ? `<button type="button" id="tasks-load-demo-btn" class="glass-badge touch-badge-btn">Загрузить демо-пример</button>` : ''}
+        </div>`;
+
+    return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
+      ${renderIosPwaHintCard(true)}
+      <div class="glass-pill-input p-1 pl-4 flex items-center gap-1.5">
+        <input id="quick-add-task-input" type="text" placeholder="+ Добавить дело..." aria-label="Добавить дело" class="flex-1 min-w-0 bg-transparent py-2.5 text-[16px] outline-none text-primary" />
+        <button type="button" id="quick-add-task-btn" class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer" title="Добавить задачу" aria-label="Добавить задачу">${ic('plus', 20, 2.4)}</button>
+      </div>
+
+      ${state.tasks.length > 0 ? `
+      <div class="glass-inset px-3.5 py-1.5 flex items-center gap-2 radius-pill">
+        <span class="text-muted shrink-0">${ic('search', 16)}</span>
+        <input id="tasks-search-input" type="search" value="${escHtml(taskSearchQuery)}" placeholder="Поиск по задачам и проектам..." aria-label="Поиск по задачам" class="flex-1 min-w-0 bg-transparent py-2 text-[15px] outline-none text-primary" />
+      </div>
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          ${statusFiltersHtml}
+          ${pickForMeBtn}
+        </div>
+        ${projectFiltersHtml}
+      </div>` : ''}
+
+      <div class="space-y-2.5">${list}</div>
+    </div>`;
+  }
+
+  /* ---- Tab: Progress (P0-4: Delete Single Victory with Undo) ---- */
+  function renderCounterTab(anim) {
+    const completedCount = state.tasks.filter(t => t.completed).length;
+    const totalTasks = state.tasks.length;
+    const victoriesCount = state.victoriesArchive.length;
+    const pct = totalTasks ? Math.round((completedCount / totalTasks) * 100) : 0;
+    const acc = pct === 100 && totalTasks > 0 ? 'var(--accent-green)' : 'var(--accent-primary)';
+    const accTextClass = pct === 100 && totalTasks > 0 ? 'text-green' : 'text-primary';
+    const topTrigger = getTopBreakdownTrigger();
+    const contrastStats = getExpectancyContrastStats();
+    const bestHour = getBestStartHourLabel();
+
+    const contrastCard = contrastStats ? `
+      <div class="glass-static p-4 space-y-1.5 ${contrastStats.improved ? 'border-green' : ''}">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] uppercase tracking-wider font-semibold text-green">Ожидание vs Реальность</span>
+          <span class="glass-badge mono">${contrastStats.count} ${pluralizeRu(contrastStats.count, 'замер', 'замера', 'замеров')}</span>
+        </div>
+        <div class="text-[15px] font-semibold">До старта: ${contrastStats.avgBefore}/10 → в процессе: ${contrastStats.avgAfter}/10</div>
+        <div class="text-[12.5px] text-secondary">${contrastStats.improved ? `В среднем дело оказывается легче на ${contrastStats.diff.replace('-', '')} балла, чем пугал мозг.` : 'Продолжай отмечать ощущения после старта — мозг учится на фактах.'}</div>
+      </div>` : '';
+
+    const patternsCard = (bestHour || topTrigger) ? `
+      <div class="glass-static p-4 space-y-2">
+        <div class="text-[11px] uppercase tracking-wider font-semibold text-muted">Сводка паттернов</div>
+        ${bestHour ? `<div class="flex items-center justify-between gap-2 text-[13.5px]"><span class="text-secondary">Лучшее время старта</span><strong>${escHtml(bestHour)}</strong></div>` : ''}
+        ${topTrigger ? `<div class="flex items-center justify-between gap-2 text-[13.5px]"><span class="text-secondary">Частый барьер</span><strong class="text-amber">${escHtml(topTrigger.meta.short)} (${topTrigger.count}×)</strong></div><div class="text-[12px] text-secondary">${escHtml(topTrigger.meta.prevention)}</div>` : ''}
+      </div>` : `
+      <div class="glass-static p-3.5 space-y-1">
+        <div class="text-[11px] uppercase tracking-wider font-semibold text-muted">Паттерны старта</div>
+        <div class="text-[12.5px] text-secondary">Когда отметишь причину паузы в «Тяжело начать» или «Застрял», здесь появится подсказка.</div>
+      </div>`;
+
+    const victoriesHtml = victoriesCount
+      ? state.victoriesArchive.map((v, idx) => {
+          const durLabel = formatFocusShortLabel(v.focusMinutes, v.focusSeconds);
+          const resRow = (v.resistanceBefore != null && v.resistanceAfter != null)
+            ? `<div class="text-[12px] mono text-secondary">Тяжесть: ${v.resistanceBefore}/10 → ${v.resistanceAfter}/10</div>`
+            : '';
+          return `<div class="glass-static p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[14.5px] font-semibold min-w-0 word-break-wrap">${escHtml(v.taskTitle)}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="glass-badge mono">${escHtml(durLabel)}</span>
+                <button type="button" data-delete-victory-idx="${idx}" class="glass-orb w-11 h-11 flex items-center justify-center cursor-pointer text-red" title="Удалить запись" aria-label="Удалить победу «${escHtml(v.taskTitle)}»">${ic('trash', 15)}</button>
+              </div>
+            </div>
+            ${v.postWorkFeelings ? `<div class="text-[12px] text-green">${escHtml(v.postWorkFeelings)}</div>` : ''}
+            ${resRow}
+            <div class="glass-inset p-3 text-[12.5px] italic">«${escHtml(v.futureMotivationAnchor)}»</div>
+          </div>`;
+        }).join('')
+      : `<div class="glass-static p-5 text-[13px] text-center text-muted">Пока нет сохранённых побед — заверши первый 2- или 5-минутный шаг.</div>`;
+
+    const tasksTotalWord = pluralizeRu(totalTasks, 'задачи', 'задач', 'задач');
+    const focusTotalMin = safeNonNegNum(state.totalFocusMinutes, 0);
+
+    return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
+      <section class="glass-hero p-4 space-y-3">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h2 class="text-[19px] font-semibold leading-tight">Твой прогресс</h2>
+            <p class="text-[12px] mt-0.5 text-muted">Выполнено ${completedCount} из ${totalTasks} ${tasksTotalWord}</p>
+          </div>
+          ${orb(pct + '%', accTextClass)}
+        </div>
+        ${curveSvgRatio('peak', acc, totalTasks ? completedCount / totalTasks : 0, false, true)}
+        <div class="progress-track">
+          <div class="progress-fill ${pct === 100 && totalTasks > 0 ? 'is-complete' : ''}" data-width-pct="${pct}"></div>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        ${bentoTile({ label: 'Победы', icon: 'star', value: String(victoriesCount), badge: pluralizeRu(victoriesCount, 'запись', 'записи', 'записей'), interactive: false })}
+        ${bentoTile({ label: 'В фокусе', icon: 'clock', value: `${focusTotalMin} мин`, badge: `${completedCount}/${totalTasks} ${pluralizeRu(totalTasks, 'задача', 'задачи', 'задач')}`, interactive: false })}
+      </div>
+
+      ${contrastCard}
+      ${patternsCard}
+
+      <div class="flex items-center justify-between px-1 pt-0.5">
+        <span class="text-[12px] font-semibold uppercase tracking-wider text-secondary">Архив побед и якоря</span>
+        <span class="glass-badge mono">${victoriesCount}</span>
+      </div>
+      <div class="space-y-2.5">${victoriesHtml}</div>
+    </div>`;
+  }
+
+  /* ---- P2-4: Desktop Sidebar (Tasks alongside Focus on >= 900px) ---- */
+  function renderDesktopSidebar() {
+    const ws = document.getElementById('app-workspace');
+    const sidebar = document.getElementById('desktop-tasks-sidebar');
+    if (!ws || !sidebar) return;
+
+    const showSidebar = state.navTab === 'dialog';
+    ws.classList.toggle('has-sidebar', showSidebar);
+    sidebar.classList.toggle('hidden', !showSidebar);
+    if (!showSidebar) return;
+
+    const activeTasks = state.tasks.filter(t => !t.completed);
+    sidebar.innerHTML = `
+      <div class="flex items-center justify-between px-1">
+        <h2 class="text-[13px] font-semibold uppercase tracking-wider text-secondary">Список дел</h2>
+        <span class="glass-badge mono">${activeTasks.length}</span>
+      </div>
+      <div class="glass-pill-input p-1 pl-3.5 flex items-center gap-1.5">
+        <input id="sidebar-add-task-input" type="text" placeholder="+ Быстро добавить..." aria-label="Быстро добавить задачу" class="flex-1 min-w-0 bg-transparent py-2 text-[14px] outline-none text-primary" />
+        <button type="button" id="sidebar-add-task-btn" class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer" title="Добавить" aria-label="Добавить задачу">${ic('plus', 18, 2.2)}</button>
+      </div>
+      <div class="space-y-2">
+        ${activeTasks.length
+          ? activeTasks.slice(0, 12).map(t => {
+              const isCurrent = state.activeTaskId === t.id && state.focusView === 'active';
+              return `<div class="glass-static p-3 flex items-center justify-between gap-2 radius-20 ${isCurrent ? 'border-green' : ''}">
+                <button type="button" data-sidebar-focus-id="${escHtml(t.id)}" class="flex-1 min-w-0 text-left cursor-pointer min-h-44 flex flex-col justify-center">
+                  <div class="text-[13.5px] font-medium truncate text-primary">${escHtml(t.title)}</div>
+                  <div class="text-[11px] text-secondary">${escHtml(t.project)} · ${escHtml(t.time)}</div>
+                </button>
+                <button type="button" data-sidebar-edit-id="${escHtml(t.id)}" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Изменить «${escHtml(t.title)}»">${ic('edit', 14)}</button>
+              </div>`;
+            }).join('')
+          : `<p class="text-[12.5px] text-muted px-1">Активных дел пока нет — добавь задачу выше или начни прямо в центре.</p>`}
+      </div>
+    `;
+
+    const addInp = document.getElementById('sidebar-add-task-input');
+    const addBtn = document.getElementById('sidebar-add-task-btn');
+    const addFromSidebar = () => {
+      const title = safeStr((addInp ? addInp.value : '').trim(), '', MAX_TITLE_LEN);
+      if (!title) return;
+      const today = getLocalDateIso(0);
+      state.tasks.unshift({
+        id: 'task-' + Date.now(),
+        title,
+        time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+        project: 'Личное',
+        completed: false,
+        createdAt: today,
+        lastTouchedAt: today,
+        stepsDone: 0,
+        meaning: '',
+        reward: '',
+        subtasks: []
+      });
+      render({ focusSelector: '#sidebar-add-task-input' });
+      showToast('Дело добавлено');
+    };
+    if (addBtn && addInp) {
+      addBtn.onclick = addFromSidebar;
+      addInp.onkeydown = (e) => { if (e.key === 'Enter') addFromSidebar(); };
+    }
+    sidebar.querySelectorAll('[data-sidebar-focus-id]').forEach(btn => {
+      btn.onclick = () => {
+        const t = state.tasks.find(x => x.id === btn.getAttribute('data-sidebar-focus-id'));
+        if (t) beginFastFocus(t, 300);
+      };
+    });
+    sidebar.querySelectorAll('[data-sidebar-edit-id]').forEach(btn => {
+      btn.onclick = () => openEditTaskModal(btn.getAttribute('data-sidebar-edit-id'), btn);
+    });
+  }
+
+  /* ---- Chrome & Render ---- */
+  function syncThemeUi() {
+    document.documentElement.classList.toggle('dark', state.theme === 'dark');
+    document.documentElement.classList.toggle('light', state.theme === 'light');
+    const themeLbl = document.getElementById('theme-label');
+    if (themeLbl) themeLbl.textContent = state.theme === 'dark' ? 'Тёмная' : 'Светлая';
+    const metaTheme = document.getElementById('meta-theme-color');
+    if (metaTheme) metaTheme.setAttribute('content', state.theme === 'dark' ? '#0a0a0b' : '#f7f9f7');
+    const slot = document.getElementById('header-logo-slot');
+    if (slot) slot.innerHTML = state.theme === 'dark' ? LOGO_DARK_SVG : LOGO_LIGHT_SVG;
+  }
+
+  function updateChrome() {
+    const activeTask = state.slots.task || state.activeTaskTitle;
+    const focusSub = (state.focusView !== 'home' && activeTask) ? activeTask : 'Маленький шаг к задаче';
+    const titles = {
+      dialog: ['Фокус', focusSub],
+      tasks: ['Задачи', 'Список дел'],
+      counter: ['Прогресс', 'Победы и минуты фокуса']
+    };
+    const [t, sub] = titles[state.navTab] || titles.dialog;
+    document.getElementById('header-title').textContent = t;
+    document.getElementById('header-subtitle').textContent = sub;
+
+    const menuSoundLbl = document.getElementById('menu-sound-label');
+    if (menuSoundLbl) menuSoundLbl.textContent = state.soundEnabled ? 'Вкл' : 'Выкл';
+
+    const llmBadge = document.getElementById('llm-status-badge');
+    if (llmBadge) {
+      const hasLlm = Boolean(state.llmConfig && state.llmConfig.endpoint && state.llmConfig.apiKey);
+      llmBadge.textContent = hasLlm ? 'AI вкл' : 'Локально';
+    }
+
+    const devSection = document.getElementById('dev-menu-section');
+    if (devSection) devSection.classList.toggle('hidden', !state.devMode);
+    const toolCnt = document.getElementById('tool-log-count');
+    if (toolCnt) toolCnt.textContent = String(state.toolLogs.length);
+
+    const bottomNav = document.getElementById('bottom-nav');
+    if (bottomNav) {
+      const hideNav = state.navTab === 'dialog' && state.focusView === 'active' && (state.workRunning || state.pausedMode === 'work');
+      bottomNav.classList.toggle('hidden', hideNav);
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      const active = btn.getAttribute('data-nav') === state.navTab;
+      btn.classList.toggle('active-nav', active);
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+    updateTopTimerPill();
+  }
+
+  function computeAnimKey() {
+    return `${state.navTab}|${state.focusView}|${state.interviewStep}|${Boolean(state.victorySaved)}`;
+  }
+
+  function applyDynamicWidths(container) {
+    container.querySelectorAll('[data-width-pct]').forEach(el => {
+      const pct = clampInt(el.getAttribute('data-width-pct'), 0, 100, 0);
+      el.style.width = `${pct}%`;
+    });
+  }
+
+  function render(opts = {}) {
+    updateChrome();
+    const main = document.getElementById('main-content');
+    const viewChanged = (prevNavTab !== null && prevNavTab !== state.navTab) || (prevFocusView !== null && prevFocusView !== state.focusView);
+    prevNavTab = state.navTab;
+    prevFocusView = state.focusView;
+
+    const animKey = computeAnimKey();
+    const anim = animKey !== lastAnimKey ? 'animate-question' : '';
+    lastAnimKey = animKey;
+
+    if (state.navTab === 'counter') main.innerHTML = renderCounterTab(anim);
+    else if (state.navTab === 'tasks') main.innerHTML = renderTasksTab(anim);
+    else main.innerHTML = renderDialogTab(anim);
+
+    applyDynamicWidths(main);
+    renderDesktopSidebar();
+
+    if (viewChanged) window.scrollTo({ top: 0, behavior: 'auto' });
+
+    bindDynamicEvents();
+
+    if (opts && opts.scrollToSelector) {
+      const el = main.querySelector(opts.scrollToSelector);
+      if (el && typeof el.scrollIntoView === 'function') {
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+      }
+    }
+
+    if (opts && opts.focusSelector) {
+      const target = main.querySelector(opts.focusSelector) || document.querySelector(opts.focusSelector);
+      if (target && typeof target.focus === 'function') {
+        try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
+      }
+    }
+    saveState();
+  }
+
+  /* ---- Voice Helper ---- */
+  function toggleVoiceForInput(inputId, onTranscript) {
+    if (!SpeechRec) return;
+    if (state.voiceActive) {
+      cancelVoiceInput();
+      render({ focusSelector: '#' + inputId });
+      return;
+    }
+    cancelVoiceInput();
+    try {
+      const rec = new SpeechRec();
+      rec.lang = 'ru-RU';
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      rec.onresult = (e) => {
+        const transcript = Array.from(e.results).map(r => r[0].transcript).join(' ').trim();
+        onTranscript(transcript);
+        const inp = document.getElementById(inputId);
+        if (inp) inp.value = transcript;
+      };
+      rec.onerror = (e) => {
+        if (e.error === 'not-allowed') showToast('Нет доступа к микрофону');
+        else if (e.error !== 'aborted') showToast('Речь не распознана');
+        cancelVoiceInput();
+        render({ focusSelector: '#' + inputId });
+      };
+      rec.onend = () => {
+        activeRecognition = null;
+        if (state.voiceActive) {
+          state.voiceActive = false;
+          render({ focusSelector: '#' + inputId });
+        }
+      };
+      activeRecognition = rec;
+      state.voiceActive = true;
+      rec.start();
+      showToast('Слушаю...');
+      render();
+    } catch (e) {
+      cancelVoiceInput();
+      showToast('Голосовой ввод недоступен');
+      render();
+    }
+  }
+
+  function loadDemoExample() {
+    stopAllTimers(false);
+    stopGroundingTimer();
+    cancelVoiceInput();
+    state.tasks = createDemoTasks();
+    state.victoriesArchive = createDemoVictories();
+    state.totalFocusMinutes = 12;
+    render();
+    showToast('Демо-пример загружен');
+  }
+
+  /* ---- Bind Dynamic Events ---- */
+  function bindDynamicEvents() {
+    document.querySelectorAll('[data-dismiss-ios-hint]').forEach(btn => {
+      btn.onclick = () => {
+        state.iosPwaHintDismissed = true;
+        render();
+      };
+    });
+
+    const homeLoadDemo = document.getElementById('home-load-demo-btn');
+    if (homeLoadDemo) homeLoadDemo.onclick = loadDemoExample;
+    const tasksLoadDemo = document.getElementById('tasks-load-demo-btn');
+    if (tasksLoadDemo) tasksLoadDemo.onclick = loadDemoExample;
+
+    // Home screen
+    const dismissReturn = document.getElementById('dismiss-return-banner');
+    if (dismissReturn) dismissReturn.onclick = () => { state.returnBannerDismissed = true; render(); };
+
+    const dismissMissed = document.getElementById('dismiss-missed-alarm');
+    if (dismissMissed) dismissMissed.onclick = () => { state.alarmMissed = null; render(); };
+
+    const missedStart = document.getElementById('missed-alarm-start-btn');
+    if (missedStart) missedStart.onclick = () => {
+      const tTitle = state.alarmMissed ? state.alarmMissed.task : state.activeTaskTitle;
+      state.alarmMissed = null;
+      beginFastFocus(tTitle, 300);
+    };
+
+    const missedReschedule = document.getElementById('missed-alarm-reschedule-btn');
+    if (missedReschedule) missedReschedule.onclick = () => openReminderModal(missedReschedule);
+
+    const homeInput = document.getElementById('home-task-input');
+    if (homeInput) {
+      homeInput.oninput = () => { state.homeDraftTask = safeStr(homeInput.value, '', MAX_TITLE_LEN); };
+      homeInput.onkeydown = (e) => {
+        if (e.key === 'Enter') beginFastFocus(homeInput.value, 300);
+      };
+    }
+    const homeMic = document.getElementById('home-mic-btn');
+    if (homeMic) {
+      homeMic.onclick = () => toggleVoiceForInput('home-task-input', (t) => { state.homeDraftTask = safeStr(t, '', MAX_TITLE_LEN); });
+    }
+    const quick5m = document.getElementById('quick-start-5m-btn');
+    if (quick5m) quick5m.onclick = () => beginFastFocus(state.homeDraftTask, 300);
+
+    const hardBtn = document.getElementById('hard-start-btn');
+    if (hardBtn) hardBtn.onclick = () => openHardToStartFlow(state.homeDraftTask);
+
+    document.querySelectorAll('[data-quick-focus-id]').forEach(btn => {
+      btn.onclick = () => {
+        const t = state.tasks.find(x => x.id === btn.getAttribute('data-quick-focus-id'));
+        if (t) beginFastFocus(t, 300);
+      };
+    });
+
+    const homeStartNow = document.getElementById('home-start-now-btn');
+    if (homeStartNow) homeStartNow.onclick = () => {
+      state.alarmWaiting = false;
+      state.alarmTargetAt = null;
+      startDirectWorkTimer(300, false);
+      render();
+    };
+    const homeCancelAlarm = document.getElementById('home-cancel-alarm-btn');
+    if (homeCancelAlarm) homeCancelAlarm.onclick = () => {
+      stopAllTimers(false);
+      showToast('Напоминание отменено');
+      render();
+    };
+
+    // Hard-to-start screen
+    const hardBack = document.getElementById('hard-back-btn');
+    if (hardBack) hardBack.onclick = () => { stopGroundingTimer(); state.focusView = 'home'; render(); };
+
+    document.querySelectorAll('[data-res-quick]').forEach(btn => {
+      btn.onclick = () => {
+        const val = clampInt(btn.getAttribute('data-res-quick'), 1, 10, 7);
+        if (state.resistanceBeforeExplicit && state.resistanceBefore === val) {
+          state.resistanceBeforeExplicit = false;
+        } else {
+          state.resistanceBefore = val;
+          state.resistanceBeforeExplicit = true;
+        }
+        render();
+      };
+    });
+
+    document.querySelectorAll('[data-hard-barrier]').forEach(btn => {
+      btn.onclick = () => {
+        stopGroundingTimer();
+        const key = btn.getAttribute('data-hard-barrier');
+        state.hardBarrierKey = key;
+        state.hardCustomStep = '';
+        state.hardEditOpen = false;
+        state.slots.limits = BREAKDOWN_META[key] ? BREAKDOWN_META[key].label : '';
+        addToolLog('HardStart.selectBarrier', { barrier: key });
+        render({ scrollToSelector: '#hard-step-reveal' });
+      };
+    });
+
+    const nextCbtBtn = document.getElementById('next-cbt-btn');
+    if (nextCbtBtn) nextCbtBtn.onclick = () => {
+      state.cbtReframeIndex = (state.cbtReframeIndex + 1) % CBT_REFRAMES.length;
+      render({ focusSelector: '#next-cbt-btn' });
+    };
+
+    const toggleHardEdit = document.getElementById('toggle-hard-edit-btn');
+    if (toggleHardEdit) toggleHardEdit.onclick = () => {
+      state.hardEditOpen = !state.hardEditOpen;
+      render({ focusSelector: state.hardEditOpen ? '#hard-step-textarea' : '#toggle-hard-edit-btn' });
+    };
+
+    const saveHardStepBtn = document.getElementById('save-hard-step-btn');
+    if (saveHardStepBtn) saveHardStepBtn.onclick = () => {
+      const ta = document.getElementById('hard-step-textarea');
+      if (ta && ta.value.trim()) state.hardCustomStep = safeStr(ta.value.trim(), '', MAX_TEXT_LEN);
+      state.hardEditOpen = false;
+      showToast('План шага обновлён');
+      render({ focusSelector: '#try-2min-btn' });
+    };
+
+    const try2m = document.getElementById('try-2min-btn');
+    if (try2m) try2m.onclick = () => {
+      stopGroundingTimer();
+      const taskTitle = state.slots.task || state.activeTaskTitle || state.homeDraftTask || (state.tasks.find(t => !t.completed)?.title) || 'Текущая задача';
+      const planData = buildStepForBarrier(taskTitle, state.hardBarrierKey, 2);
+      const isManual = Boolean(state.hardCustomStep.trim());
+      const finalStep = state.hardCustomStep.trim() || planData.step;
+      if (state.hardBarrierKey && state.breakdownStats[state.hardBarrierKey] !== undefined) {
+        state.breakdownStats[state.hardBarrierKey] += 1;
+      }
+      beginFastFocus({ id: state.activeTaskId, title: taskTitle }, 120, finalStep, true, isManual);
+    };
+
+    const openDeep = document.getElementById('open-deep-btn');
+    if (openDeep) openDeep.onclick = () => {
+      stopGroundingTimer();
+      state.focusView = 'deep';
+      render();
+    };
+
+    // P2-1: Drift-free Date.now() Grounding button
+    const s2GroundingBtn = document.getElementById('s2-grounding-btn');
+    if (s2GroundingBtn) {
+      s2GroundingBtn.onclick = () => {
+        if (groundingEndsAt) {
+          stopGroundingTimer();
+          syncGroundingDom();
+          return;
+        }
+        startGroundingTimer();
+      };
+    }
+
+    // Active Focus screen
+    const soundCorner = document.getElementById('sound-toggle-corner-btn');
+    if (soundCorner) soundCorner.onclick = () => {
+      state.soundPanelOpen = !state.soundPanelOpen;
+      render({ focusSelector: '#sound-toggle-corner-btn' });
+    };
+    const soundBtn = document.getElementById('toggle-sound-btn');
+    if (soundBtn) soundBtn.onclick = () => { state.soundEnabled = !state.soundEnabled; render({ focusSelector: '#toggle-sound-btn' }); };
+    const tickBtn = document.getElementById('toggle-tick-btn');
+    if (tickBtn) tickBtn.onclick = () => { state.tickEnabled = !state.tickEnabled; render({ focusSelector: '#toggle-tick-btn' }); };
+
+    document.querySelectorAll('[data-work-preset]').forEach(btn => {
+      btn.onclick = () => {
+        const sec = Number(btn.getAttribute('data-work-preset'));
+        state.workTargetSeconds = sec;
+        state.workRemainingSeconds = sec;
+        state.workCompletedTimer = false;
+        state.workAccumulatedMs = 0;
+        state.workSeconds = 0;
+        state.pausedMode = null;
+        state.pausedRemainingMs = null;
+        render();
+      };
+    });
+
+    const toggleWorkPause = document.getElementById('toggle-work-pause-btn');
+    if (toggleWorkPause) toggleWorkPause.onclick = () => {
+      if (state.workRunning) { pauseActiveTimer(); render(); }
+      else if (state.pausedMode === 'work') { resumePausedTimer(); render(); }
+      else { startDirectWorkTimer(state.workRemainingSeconds > 0 ? state.workRemainingSeconds : state.workTargetSeconds, false); render(); }
+    };
+
+    const extend5m = document.getElementById('extend-5m-btn');
+    if (extend5m) extend5m.onclick = () => extendWorkTimer(300);
+
+    const editActiveStepBtn = document.getElementById('edit-active-step-btn');
+    if (editActiveStepBtn) editActiveStepBtn.onclick = () => {
+      state.activeStepEditOpen = true;
+      render({ focusSelector: '#active-step-input' });
+    };
+
+    const saveActiveStepBtn = document.getElementById('save-active-step-btn');
+    const activeStepInp = document.getElementById('active-step-input');
+    if (saveActiveStepBtn && activeStepInp) {
+      const saveStep = () => {
+        const val = safeStr(activeStepInp.value.trim(), '', MAX_TEXT_LEN);
+        if (val) {
+          state.simplifiedStep = val;
+          state.stepManuallyEdited = true;
+        }
+        state.activeStepEditOpen = false;
+        render({ focusSelector: '#edit-active-step-btn' });
+      };
+      saveActiveStepBtn.onclick = saveStep;
+      activeStepInp.onkeydown = (e) => { if (e.key === 'Enter') saveStep(); };
+    }
+
+    document.querySelectorAll('[data-toggle-subtask]').forEach(btn => {
+      btn.onclick = () => {
+        const activeTask = getActiveTaskObj();
+        if (!activeTask || !Array.isArray(activeTask.subtasks)) return;
+        const subId = btn.getAttribute('data-toggle-subtask');
+        const sub = activeTask.subtasks.find(s => s.id === subId);
+        if (sub) {
+          sub.done = !sub.done;
+          render({ focusSelector: `[data-toggle-subtask="${CSS.escape(subId)}"]` });
+        }
+      };
+    });
+
+    const stepDoneBtn = document.getElementById('step-done-btn');
+    if (stepDoneBtn) stepDoneBtn.onclick = () => recordVictoryNow(false);
+
+    const simplifyBtn = document.getElementById('simplify-step-btn');
+    if (simplifyBtn) simplifyBtn.onclick = () => simplifyCurrentStep(simplifyBtn);
+
+    const cantContBtn = document.getElementById('cant-continue-btn');
+    if (cantContBtn) cantContBtn.onclick = () => {
+      if (state.workRunning) pauseActiveTimer();
+      state.breakdownState = null;
+      state.focusView = 'stuck';
+      render();
+    };
+
+    const remindLaterBtn = document.getElementById('remind-later-btn');
+    if (remindLaterBtn) remindLaterBtn.onclick = () => openReminderModal(remindLaterBtn);
+
+    const exitHomeBtn = document.getElementById('exit-focus-home-btn');
+    if (exitHomeBtn) exitHomeBtn.onclick = () => {
+      state.focusView = 'home';
+      render();
+    };
+
+    // Stuck screen
+    const stuckBack = document.getElementById('stuck-back-btn');
+    if (stuckBack) stuckBack.onclick = () => { state.focusView = 'active'; render(); };
+
+    document.querySelectorAll('[data-breakdown]').forEach(btn => {
+      btn.onclick = () => {
+        state.breakdownState = btn.getAttribute('data-breakdown');
+        render();
+      };
+    });
+
+    const restartMicro = document.getElementById('restart-micro-btn');
+    if (restartMicro) restartMicro.onclick = () => {
+      const key = state.breakdownState;
+      if (key && state.breakdownStats[key] !== undefined) state.breakdownStats[key] += 1;
+      state.simplifiedStep = (key && BREAKDOWN_META[key]) ? BREAKDOWN_META[key].micro : 'Сделать 2-минутный микрошаг';
+      state.simplifyLevel = 1;
+      state.stepManuallyEdited = false;
+      state.breakdownState = null;
+      addToolLog('Stuck.restart2min', { barrier: key, step: state.simplifiedStep });
+      startDirectWorkTimer(120, false);
+      render();
+    };
+
+    // Victory screen
+    const toggleWholeDone = document.getElementById('toggle-victory-task-done');
+    if (toggleWholeDone) toggleWholeDone.onclick = () => {
+      const linked = state.victoryTaskId ? state.tasks.find(t => t.id === state.victoryTaskId) : null;
+      if (linked) {
+        linked.completed = !linked.completed;
+        showToast(linked.completed ? 'Вся задача отмечена выполненной!' : 'Задача возвращена в активные');
+        render({ focusSelector: '#toggle-victory-task-done' });
+      }
+    };
+
+    document.querySelectorAll('[data-victory-feeling]').forEach(btn => {
+      btn.onclick = () => {
+        const fid = btn.getAttribute('data-victory-feeling');
+        const resAfter = clampInt(btn.getAttribute('data-res-after'), 1, 10, 3);
+        state.victoryFeeling = fid;
+        state.resistanceAfter = resAfter;
+        const label = btn.querySelector('span').textContent;
+        if (state.victorySaved) {
+          state.victorySaved.postWorkFeelings = label;
+          state.victorySaved.resistanceAfter = resAfter;
+          if (state.victoriesArchive[0]) {
+            state.victoriesArchive[0].postWorkFeelings = label;
+            state.victoriesArchive[0].resistanceAfter = resAfter;
+          }
+        }
+        saveState();
+        render();
+      };
+    });
+
+    const toggleReflect = document.getElementById('toggle-victory-reflect-btn');
+    if (toggleReflect) toggleReflect.onclick = () => {
+      state.victoryReflectOpen = !state.victoryReflectOpen;
+      render();
+    };
+
+    const resAfterSlider = document.getElementById('res-after-slider');
+    if (resAfterSlider) resAfterSlider.oninput = (e) => {
+      state.resistanceAfter = clampInt(e.target.value, 1, 10, 3);
+      resAfterSlider.setAttribute('aria-valuetext', `${state.resistanceAfter} из 10`);
+      const lbl = document.getElementById('res-after-val');
+      if (lbl) lbl.textContent = `${state.resistanceAfter}/10`;
+    };
+
+    const saveNoteBtn = document.getElementById('save-victory-note-btn');
+    if (saveNoteBtn) saveNoteBtn.onclick = () => {
+      const anchorEl = document.getElementById('victory-anchor-input');
+      const diffEl = document.getElementById('v-diff-input');
+      const thoughtEl = document.getElementById('v-thought-input');
+      const anchor = safeStr(anchorEl ? anchorEl.value.trim() : '', '', MAX_TEXT_LEN);
+      state.victoryAnchorDraft = anchor;
+      state.victoryAnswers.difficulties = safeStr(diffEl ? diffEl.value.trim() : '', '', MAX_TEXT_LEN);
+      state.victoryAnswers.thoughts = safeStr(thoughtEl ? thoughtEl.value.trim() : '', '', MAX_TEXT_LEN);
+      if (state.victorySaved) {
+        if (anchor) state.victorySaved.futureMotivationAnchor = anchor;
+        state.victorySaved.facedDifficulties = state.victoryAnswers.difficulties;
+        state.victorySaved.observedThoughts = state.victoryAnswers.thoughts;
+        state.victorySaved.resistanceAfter = state.resistanceAfter;
+        if (state.victoriesArchive[0]) Object.assign(state.victoriesArchive[0], state.victorySaved);
+      }
+      state.victoryReflectOpen = false;
+      saveState();
+      showToast('Заметка сохранена');
+      render();
+    };
+
+    const continueNextStep = document.getElementById('continue-next-step-btn');
+    if (continueNextStep) continueNextStep.onclick = () => {
+      const linked = state.victoryTaskId ? state.tasks.find(t => t.id === state.victoryTaskId) : null;
+      if (linked) beginFastFocus(linked, 300);
+      else beginFastFocus(state.victorySaved ? state.victorySaved.taskTitle : state.activeTaskTitle, 300);
+    };
+
+    const gotoHomeDone = document.getElementById('goto-home-done');
+    if (gotoHomeDone) gotoHomeDone.onclick = () => {
+      resetSessionState({ navTab: 'dialog', focusView: 'home' });
+      render();
+    };
+    const gotoCounterDone = document.getElementById('goto-counter-done');
+    if (gotoCounterDone) gotoCounterDone.onclick = () => {
+      resetSessionState({ navTab: 'counter', focusView: 'home' });
+      render();
+    };
+
+    // Deep breakdown screen
+    const deepBack = document.getElementById('deep-back-btn');
+    if (deepBack) deepBack.onclick = () => { state.focusView = 'hard'; render(); };
+
+    document.querySelectorAll('[data-s1-step]').forEach(btn => {
+      btn.onclick = () => {
+        state.interviewStep = Number(btn.getAttribute('data-s1-step'));
+        render({ focusSelector: '#s1-input' });
+      };
+    });
+    document.querySelectorAll('[data-slot-detail]').forEach(btn => {
+      btn.onclick = () => openSlotDetailModal(btn.getAttribute('data-slot-detail'), btn);
+    });
+    document.querySelectorAll('[data-chip]').forEach(btn => {
+      btn.onclick = () => {
+        const input = document.getElementById('s1-input');
+        const chip = btn.getAttribute('data-chip');
+        const qObj = interviewQuestions[Math.min(state.interviewStep, interviewQuestions.length - 1)];
+        if (input && qObj) {
+          input.value = input.value ? `${input.value}, ${chip}` : chip;
+          state.s1DraftsBySlot[qObj.slot] = safeStr(input.value, '', MAX_TEXT_LEN);
+          input.focus();
+        }
+      };
+    });
+
+    const submitDeepAnswer = (text) => {
+      const val = safeStr(text.trim(), '', MAX_TEXT_LEN);
+      if (!val) return;
+      const idx = Math.min(state.interviewStep, interviewQuestions.length - 1);
+      const qObj = interviewQuestions[idx];
+      state.slots[qObj.slot] = val;
+      if (qObj.slot === 'task') state.activeTaskTitle = safeStr(val, '', MAX_TITLE_LEN);
+      state.s1DraftsBySlot[qObj.slot] = '';
+      const nextEmpty = interviewQuestions.findIndex(q => state.slots[q.slot].trim() === '');
+      if (nextEmpty !== -1) state.interviewStep = nextEmpty;
+      render({ focusSelector: nextEmpty !== -1 ? '#s1-input' : '#deep-start-focus-btn' });
+    };
+
+    const s1Input = document.getElementById('s1-input'), s1Send = document.getElementById('s1-send-btn');
+    if (s1Input && s1Send) {
+      s1Input.oninput = () => {
+        const qObj = interviewQuestions[Math.min(state.interviewStep, interviewQuestions.length - 1)];
+        if (qObj) state.s1DraftsBySlot[qObj.slot] = safeStr(s1Input.value, '', MAX_TEXT_LEN);
+      };
+      s1Send.onclick = () => submitDeepAnswer(s1Input.value);
+      s1Input.onkeydown = (e) => { if (e.key === 'Enter') submitDeepAnswer(s1Input.value); };
+    }
+    const s1Mic = document.getElementById('s1-mic-btn');
+    if (s1Mic) {
+      s1Mic.onclick = () => toggleVoiceForInput('s1-input', (t) => {
+        const qObj = interviewQuestions[Math.min(state.interviewStep, interviewQuestions.length - 1)];
+        if (qObj) state.s1DraftsBySlot[qObj.slot] = safeStr(t, '', MAX_TEXT_LEN);
+      });
+    }
+    const resBeforeSlider = document.getElementById('res-before-slider');
+    if (resBeforeSlider) resBeforeSlider.oninput = (e) => {
+      state.resistanceBefore = clampInt(e.target.value, 1, 10, 7);
+      state.resistanceBeforeExplicit = true;
+      resBeforeSlider.setAttribute('aria-valuetext', `${state.resistanceBefore} из 10`);
+      const lbl = document.getElementById('res-before-val');
+      if (lbl) lbl.textContent = `${state.resistanceBefore}/10`;
+      saveState();
+    };
+    const deepRewardInp = document.getElementById('deep-reward-input');
+    if (deepRewardInp) deepRewardInp.oninput = () => { state.sessionReward = safeStr(deepRewardInp.value, '', MAX_TITLE_LEN); saveState(); };
+
+    // P1-2: Pass durationMinutes = 5 so step text matches the 300s (5-minute) timer
+    const deepStartBtn = document.getElementById('deep-start-focus-btn');
+    if (deepStartBtn) deepStartBtn.onclick = () => {
+      const tTitle = state.slots.task || state.activeTaskTitle || 'Задача';
+      const planData = buildStepForBarrier(tTitle, null, 5);
+      beginFastFocus({ id: state.activeTaskId, title: tTitle }, 300, planData.step, true);
+    };
+
+    // Tasks tab (P2-4: Search, filters, custom projects)
+    const quickAddInput = document.getElementById('quick-add-task-input');
+    const quickAddBtn = document.getElementById('quick-add-task-btn');
+    const addQuickTask = () => {
+      const title = safeStr(quickAddInput ? quickAddInput.value.trim() : '', '', MAX_TITLE_LEN);
+      if (!title) { showToast('Напиши название дела'); return; }
+      if (state.tasks.length >= MAX_TASKS) { showToast(`Достигнут лимит ${MAX_TASKS} задач`); return; }
+      const today = getLocalDateIso(0);
+      const targetProj = taskProjectFilter !== 'all' ? taskProjectFilter : 'Личное';
+      state.tasks.unshift({
+        id: 'task-' + Date.now(),
+        title,
+        time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+        project: targetProj,
+        completed: false,
+        createdAt: today,
+        lastTouchedAt: today,
+        stepsDone: 0,
+        meaning: '',
+        reward: '',
+        subtasks: []
+      });
+      if (taskStatusFilter === 'completed') taskStatusFilter = 'active';
+      showToast('Дело добавлено');
+      render({ focusSelector: '#quick-add-task-input' });
+    };
+    if (quickAddBtn && quickAddInput) {
+      quickAddBtn.onclick = addQuickTask;
+      quickAddInput.onkeydown = (e) => { if (e.key === 'Enter') addQuickTask(); };
+    }
+
+    const searchInput = document.getElementById('tasks-search-input');
+    if (searchInput) {
+      searchInput.oninput = () => {
+        taskSearchQuery = searchInput.value;
+        const selStart = searchInput.selectionStart;
+        render();
+        const fresh = document.getElementById('tasks-search-input');
+        if (fresh) {
+          fresh.focus();
+          if (typeof selStart === 'number') fresh.setSelectionRange(selStart, selStart);
+        }
+      };
+    }
+
+    document.querySelectorAll('[data-status-filter]').forEach(btn => {
+      btn.onclick = () => {
+        taskStatusFilter = btn.getAttribute('data-status-filter') || 'active';
+        render();
+      };
+    });
+
+    document.querySelectorAll('[data-project-filter]').forEach(btn => {
+      btn.onclick = () => {
+        taskProjectFilter = btn.getAttribute('data-project-filter') || 'all';
+        render();
+      };
+    });
+
+    const addProjBtn = document.getElementById('add-project-btn');
+    if (addProjBtn) addProjBtn.onclick = () => openCreateProjectModal(addProjBtn);
+
+    const pickForMeBtn = document.getElementById('pick-for-me-btn');
+    if (pickForMeBtn) pickForMeBtn.onclick = () => openPickForMeModal(pickForMeBtn);
+
+    document.querySelectorAll('[data-toggle-task]').forEach(btn => {
+      btn.onclick = () => {
+        const id = btn.getAttribute('data-toggle-task');
+        const t = state.tasks.find(x => x.id === id);
+        if (t) {
+          t.completed = !t.completed;
+          t.lastTouchedAt = getLocalDateIso(0);
+          render({ focusSelector: `[data-toggle-task="${CSS.escape(id)}"]` });
+        }
+      };
+    });
+    document.querySelectorAll('[data-start-task-id]').forEach(btn => {
+      btn.onclick = () => {
+        const t = state.tasks.find(x => x.id === btn.getAttribute('data-start-task-id'));
+        if (t) beginFastFocus(t, 300);
+      };
+    });
+    document.querySelectorAll('[data-stale-task-id]').forEach(btn => {
+      btn.onclick = () => {
+        const t = state.tasks.find(x => x.id === btn.getAttribute('data-stale-task-id'));
+        if (t) openHardToStartFlow(t);
+      };
+    });
+    document.querySelectorAll('[data-edit-task-id]').forEach(btn => {
+      btn.onclick = () => openEditTaskModal(btn.getAttribute('data-edit-task-id'), btn);
+    });
+
+    // Progress tab: P0-4 Delete individual victory with 5-second Undo
+    document.querySelectorAll('[data-delete-victory-idx]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.getAttribute('data-delete-victory-idx'));
+        if (!Number.isInteger(idx) || idx < 0 || idx >= state.victoriesArchive.length) return;
+        const removed = Object.assign({}, state.victoriesArchive[idx]);
+        const removedMins = safeNonNegNum(removed.focusMinutes, 0);
+        state.victoriesArchive.splice(idx, 1);
+        state.totalFocusMinutes = Math.max(0, safeNonNegNum(state.totalFocusMinutes, 0) - removedMins);
+        render();
+        showToast('Запись удалена из архива', () => {
+          const insertIdx = Math.min(idx, state.victoriesArchive.length);
+          state.victoriesArchive.splice(insertIdx, 0, removed);
+          state.totalFocusMinutes = safeNonNegNum(state.totalFocusMinutes, 0) + removedMins;
+          render();
+          showToast('Запись восстановлена');
+        }, 5000);
+      };
+    });
+  }
+
+  /* ---- Global Chrome Controls & Dropdown Arrow Navigation ---- */
+  let logoClickCount = 0;
+  let logoClickTimer = null;
+  document.getElementById('header-logo-slot').onclick = () => {
+    logoClickCount += 1;
+    clearTimeout(logoClickTimer);
+    logoClickTimer = setTimeout(() => { logoClickCount = 0; }, 2200);
+    if (logoClickCount >= 5) {
+      logoClickCount = 0;
+      state.devMode = !state.devMode;
+      updateChrome();
+      saveState();
+      showToast(state.devMode ? 'Режим разработчика включён' : 'Режим разработчика выключен');
+    }
+  };
+
+  document.getElementById('top-timer-pill').onclick = () => {
+    if (state.alarmWaiting) {
+      state.navTab = 'dialog';
+      state.focusView = 'home';
+      render();
+      return;
+    }
+    if (state.workRunning || state.pausedMode === 'work') {
+      state.navTab = 'dialog';
+      state.focusView = 'active';
+      render();
+    }
+  };
+
+  document.getElementById('header-help-btn').onclick = (e) => {
+    openHelpModal(e.currentTarget);
+  };
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.onclick = () => {
+      cancelVoiceInput();
+      stopGroundingTimer();
+      state.navTab = btn.getAttribute('data-nav');
+      render();
+    };
+  });
+
+  const menuBtn = document.getElementById('header-menu-btn');
+  const dropdown = document.getElementById('header-dropdown');
+
+  function getVisibleMenuItems() {
+    return Array.from(dropdown.querySelectorAll('[role="menuitem"]')).filter(el => el.offsetParent !== null);
+  }
+
+  function closeDropdown(restoreFocus = false) {
+    dropdown.classList.add('hidden');
+    menuBtn.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) menuBtn.focus();
+  }
+
+  function openDropdown() {
+    dropdown.classList.remove('hidden');
+    menuBtn.setAttribute('aria-expanded', 'true');
+    const items = getVisibleMenuItems();
+    if (items[0]) items[0].focus();
+  }
+
+  menuBtn.onclick = (e) => {
+    e.stopPropagation();
+    if (dropdown.classList.contains('hidden')) openDropdown();
+    else closeDropdown();
+  };
+
+  dropdown.addEventListener('keydown', (e) => {
+    const items = getVisibleMenuItems();
+    if (!items.length) return;
+    const idx = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      items[(idx + 1) % items.length].focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      items[(idx - 1 + items.length) % items.length].focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      items[0].focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      items[items.length - 1].focus();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      closeDropdown(true);
+    } else if (e.key === 'Tab') {
+      closeDropdown(false);
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!dropdown.classList.contains('hidden') && !dropdown.contains(e.target) && e.target !== menuBtn) {
+      closeDropdown();
+    }
+  });
+
+  document.getElementById('toggle-theme-btn').onclick = (e) => {
+    e.stopPropagation();
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    syncThemeUi();
+    render();
+    closeDropdown();
+  };
+
+  document.getElementById('menu-sound-btn').onclick = (e) => {
+    e.stopPropagation();
+    state.soundEnabled = !state.soundEnabled;
+    updateChrome();
+    saveState();
+    showToast(state.soundEnabled ? 'Звук включён' : 'Звук выключен');
+    closeDropdown();
+  };
+
+  document.getElementById('menu-help-btn').onclick = () => {
+    closeDropdown();
+    openHelpModal(menuBtn);
+  };
+
+  document.getElementById('export-backup-btn').onclick = () => {
+    closeDropdown();
+    exportBackupJson();
+  };
+
+  const importInput = document.getElementById('import-backup-input');
+  document.getElementById('import-backup-btn').onclick = () => {
+    closeDropdown();
+    importInput.value = '';
+    importInput.click();
+  };
+
+  // P1-5: Check max file size before reading JSON + support encrypted backup
+  importInput.onchange = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (file.size > MAX_IMPORT_BYTES) {
+      showToast('Файл слишком большой (максимум 2 МБ)');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ''));
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          showToast('Неверный формат файла бэкапа');
+          return;
+        }
+        if (parsed.format === 'jandy-encrypted-v1') {
+          openDecryptPasswordModal(parsed);
+          return;
+        }
+        openImportConfirmModal(parsed);
+      } catch (err) {
+        showToast('Не удалось прочитать JSON-файл');
+      }
+    };
+    reader.onerror = () => showToast('Ошибка чтения файла');
+    reader.readAsText(file);
+  };
+
+  document.getElementById('encrypted-backup-btn').onclick = () => {
+    closeDropdown();
+    openEncryptedBackupModal(menuBtn);
+  };
+
+  function openDiagnosticsPrivacyModal(triggerEl = null) {
+    const logs = readErrorLogs().slice().reverse();
+    const logHtml = logs.length === 0
+      ? '<p class="text-[12.5px] text-muted">Ошибок не зафиксировано.</p>'
+      : logs.slice(0, 15).map((item) => `
+          <div class="error-log-item">
+            <div class="mono text-[10.5px] text-muted">${escHtml(item.ts)} · ${escHtml(item.kind)}</div>
+            <div class="text-primary mt-0.5">${escHtml(item.msg)}</div>
+            ${item.detail ? `<div class="mono text-[10.5px] text-secondary mt-0.5">${escHtml(item.detail)}</div>` : ''}
+          </div>
+        `).join('');
+
+    openModal(`
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Приватность и диагностика</h3>
+          <p class="text-[12px] mt-1 text-muted">Версия ${escHtml(APP_VERSION)} · 100% локально</p>
+        </div>
+        <button type="button" id="close-diag-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="space-y-3 text-[13px] leading-relaxed text-secondary">
+        <p>Все задачи, шаги и журнал ошибок хранятся только на твоём устройстве (<code class="mono">localStorage</code> и <code class="mono">IndexedDB</code>). Приложение не использует трекеры, Google Fonts и сторонние CDN.</p>
+        <p class="text-[12px] text-muted">Внешние запросы возможны только при твоём явном включении голосового ввода браузера или собственного LLM API-ключа. <a href="./privacy.html" class="underline text-primary">Полная политика приватности</a></p>
+        <div class="pt-1">
+          <div class="text-[12px] font-semibold text-primary mb-2">Локальный журнал ошибок (${logs.length}/${MAX_ERROR_LOGS})</div>
+          <div class="space-y-1.5 max-h-44 overflow-y-auto">${logHtml}</div>
+        </div>
+        <div class="flex items-center gap-2 pt-2">
+          <button type="button" id="copy-diag-btn" class="glass-pill-input flex-1 py-2.5 px-3 text-[13px] font-medium text-primary cursor-pointer min-h-44">Скопировать диагностику</button>
+          <button type="button" id="clear-diag-btn" class="glass-pill-input py-2.5 px-3 text-[13px] text-secondary cursor-pointer min-h-44">Очистить</button>
+        </div>
+      </div>
+    `, null, triggerEl);
+
+    const closeBtn = document.getElementById('close-diag-x');
+    if (closeBtn) closeBtn.onclick = closeModal;
+
+    const copyBtn = document.getElementById('copy-diag-btn');
+    if (copyBtn) {
+      copyBtn.onclick = async () => {
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        let persisted = 'unknown';
+        try {
+          if (navigator.storage && navigator.storage.persisted) {
+            persisted = String(await navigator.storage.persisted());
+          }
+        } catch (e) {}
+        const report = {
+          appVersion: APP_VERSION,
+          timestamp: new Date().toISOString(),
+          standalone: isStandalone,
+          swActive: Boolean(navigator.serviceWorker && navigator.serviceWorker.controller),
+          storagePersisted: persisted,
+          userAgent: navigator.userAgent,
+          errors: readErrorLogs()
+        };
+        const text = JSON.stringify(report, null, 2);
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            showToast('Диагностика скопирована');
+            return;
+          }
+        } catch (e) {}
+        showToast('Не удалось скопировать в буфер');
+      };
+    }
+
+    const clearBtn = document.getElementById('clear-diag-btn');
+    if (clearBtn) {
+      clearBtn.onclick = () => {
+        try { localStorage.removeItem(ERROR_LOG_KEY); } catch (e) {}
+        updateErrorLogBadge();
+        closeModal();
+        showToast('Журнал ошибок очищен');
+      };
+    }
+  }
+
+  document.getElementById('llm-settings-btn').onclick = () => {
+    closeDropdown();
+    openLlmSettingsModal(menuBtn);
+  };
+
+  const diagBtn = document.getElementById('diagnostics-privacy-btn');
+  if (diagBtn) {
+    diagBtn.onclick = () => {
+      closeDropdown();
+      openDiagnosticsPrivacyModal(menuBtn);
+    };
+  }
+
+  const swApplyBtn = document.getElementById('sw-update-apply-btn');
+  if (swApplyBtn) {
+    swApplyBtn.onclick = () => {
+      hideSwUpdateBanner();
+      if (pendingSwWorker) {
+        pendingSwWorker.postMessage({ type: 'SKIP_WAITING' });
+      } else if (swRegistration && swRegistration.waiting) {
+        swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+      }
+    };
+  }
+
+  const swDismissBtn = document.getElementById('sw-update-dismiss-btn');
+  if (swDismissBtn) {
+    swDismissBtn.onclick = () => hideSwUpdateBanner();
+  }
+
+  document.getElementById('load-demo-btn').onclick = () => {
+    closeDropdown();
+    loadDemoExample();
+  };
+
+  document.getElementById('clear-all-data-btn').onclick = () => {
+    closeDropdown();
+    openClearAllModal(menuBtn);
+  };
+
+  // Dev-only buttons
+  document.getElementById('open-tool-log-btn').onclick = () => {
+    closeDropdown();
+    openToolLogModal(menuBtn);
+  };
+
+  document.getElementById('demo-test-3s-btn').onclick = () => {
+    closeDropdown();
+    beginFastFocus(state.activeTaskTitle || 'Тестовый шаг', 3);
+    showToast('Тест таймера: 3 секунды');
+  };
+
+  /* ---- Bootstrap ---- */
+  registerServiceWorker();
+  requestPersistentStorage();
+  initInstallAndWebViewHints();
+  updateErrorLogBadge();
+  const loadedFromLocal = loadStateSync();
+  restoreTimersAfterLoad();
+  syncThemeUi();
+  render();
+
+  // P0-5: If localStorage was empty, check IndexedDB recovery asynchronously
+  if (!loadedFromLocal) {
+    loadStateFromIdb().then((idbState) => {
+      if (idbState && typeof idbState === 'object' && state.tasks.length === 0 && state.victoriesArchive.length === 0) {
+        const recovered = sanitizeLoadedState(idbState);
+        if (recovered.tasks.length > 0 || recovered.victoriesArchive.length > 0) {
+          state = recovered;
+          restoreTimersAfterLoad();
+          syncThemeUi();
+          render();
+          showToast('Данные восстановлены из IndexedDB');
+        }
+      }
+    });
+  }
+})();
