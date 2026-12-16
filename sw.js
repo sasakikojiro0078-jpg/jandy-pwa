@@ -1,12 +1,13 @@
 'use strict';
 
 const CACHE_PREFIX = 'jandy-app-shell-';
-const CACHE_NAME = 'jandy-app-shell-v7';
+const CACHE_NAME = 'jandy-app-shell-v8';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './privacy.html',
   './styles.css',
+  './ml-model.js',
   './app.js',
   './timer.worker.js',
   './manifest.webmanifest',

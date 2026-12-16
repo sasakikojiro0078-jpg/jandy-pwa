@@ -1624,73 +1624,84 @@
   }
 
   // Stage 3: Context-aware subtask templates instead of 3 generic placeholders
-  function generateSmartSubtasks(taskTitle) {
+  function generateSmartSubtasks(taskTitle, returnMeta = false) {
     const clean = (taskTitle || 'задачу').trim();
-    const low = clean.toLowerCase();
     const now = Date.now();
-    let steps;
+    const mlResult = (window.JandyML && typeof window.JandyML.classifyTask === 'function')
+      ? window.JandyML.classifyTask(clean)
+      : { category: 'general', label: 'Общая задача', confidence: 0 };
 
-    if (/курсов|диплом|реферат|эссе|стать|текст|доклад|глав/i.test(low)) {
-      steps = [
+    const TEMPLATES = {
+      writing: [
         `Открыть документ по «${clean}» и набросать 3–5 заголовков разделов`,
         'Написать 1 черновой абзац в самый понятный раздел без редактуры',
         'Отметить 2 источника или тезиса, которые нужно добавить следующим шагом'
-      ];
-    } else if (/презентац|слайд|выступл|защит|питч/i.test(low)) {
-      steps = [
+      ],
+      slides: [
         `Записать в заметках тезисы 3 ключевых слайдов для «${clean}»`,
         'Собрать черновик титульного слайда и главной мысли без дизайна',
         'Подобрать 1–2 цифры или иллюстрации для самого важного слайда'
-      ];
-    } else if (/код|баг|сайт|скрипт|приложен|фич|тест|git|api|проект/i.test(low)) {
-      steps = [
+      ],
+      coding: [
         `Открыть проект и воспроизвести/описать входную точку для «${clean}»`,
         'Сделать минимальный рабочий прототип или исправление в 1 файле',
         'Проверить результат тестом и зафиксировать следующий коммит'
-      ];
-    } else if (/экзамен|зач[её]т|билет|конспект|учить|лекц|тест|подготов/i.test(low)) {
-      steps = [
+      ],
+      study: [
         `Выбрать 1 самую короткую тему или первый билет из «${clean}»`,
         'Прочитать и выписать 3 ключевых определения своими словами',
         'Пересказать тему вслух за 60 секунд без подглядывания'
-      ];
-    } else if (/уборк|комнат|разб|вещ|посуд|шкаф|стол|дом/i.test(low)) {
-      steps = [
+      ],
+      chores: [
         `Убрать со стола/видимой поверхности 5 лишних предметов (${clean})`,
         'Собрать мусор или вещи не на своих местах в один пакет/корзину',
         'Протереть одну главную поверхность и остановиться'
-      ];
-    } else if (/позвон|написат|письм|сообщ|ответ|встреч|созвон/i.test(low)) {
-      steps = [
+      ],
+      comms: [
         `Набросать 2–3 тезиса, что именно нужно сказать по «${clean}»`,
         'Написать короткий черновик сообщения или открыть контакт',
         'Отправить сообщение или нажать вызов без лишнего редактирования'
-      ];
-    } else if (/отч[её]т|таблиц|бюджет|смет|финанс|документ|справк/i.test(low)) {
-      steps = [
+      ],
+      admin: [
         `Открыть файл/форму для «${clean}» и проверить, какие данные уже есть`,
         'Заполнить первые 3 строки или первый блок цифр',
         'Выписать список недостающих данных, если чего-то не хватает'
-      ];
-    } else if (/трениров|спорт|бег|зарядк|прогулк|йог/i.test(low)) {
-      steps = [
+      ],
+      health: [
         `Переодеться или подготовить место для «${clean}»`,
         'Сделать 2 минуты лёгкой разминки без усилий',
         'Выполнить первый короткий подход в комфортном темпе'
-      ];
-    } else {
-      steps = [
+      ],
+      planning: [
+        `Выписать на лист все мысли и пункты по «${clean}» за 3 минуты`,
+        'Выбрать 1 самый важный приоритет, который даст главный сдвиг',
+        'Определить первый микрошаг на 5 минут и убрать остальное на потом'
+      ],
+      general: [
         `Открыть всё нужное для «${clean}» и сформулировать первый микрошаг`,
         'Сделать черновой первый кусок за 5 минут без оценки качества',
         'Зафиксировать точку, с которой продолжишь в следующий раз'
-      ];
-    }
+      ]
+    };
 
-    return steps.map((title, idx) => ({
+    const steps = TEMPLATES[mlResult.category] || TEMPLATES.general;
+    const subtasks = steps.map((title, idx) => ({
       id: `sub-${now}-${idx + 1}`,
       title,
       done: false
     }));
+
+    addToolLog('ml_classify_subtasks', {
+      task: clean,
+      category: mlResult.category,
+      label: mlResult.label,
+      confidence: Math.round((mlResult.confidence || 0) * 100) + '%'
+    });
+
+    if (returnMeta) {
+      return { subtasks, meta: mlResult };
+    }
+    return subtasks;
   }
 
   // Stage 3: Optional BYOK LLM subtask generator (OpenAI-compatible / Gemini endpoint)
@@ -2460,8 +2471,14 @@
         }
         if (btn) btn.textContent = 'AI / Умно на 3';
       }
-      draftSubtasks = generateSmartSubtasks(curTitle);
+      const res = generateSmartSubtasks(curTitle, true);
+      draftSubtasks = res.subtasks;
       renderSubtasksList();
+      if (res.meta && res.meta.category !== 'general') {
+        showToast(`ML: ${res.meta.label} (${Math.round(res.meta.confidence * 100)}%)`);
+      } else {
+        showToast('Разбито на 3 базовых шага');
+      }
     };
     // P1-3: 5-second Undo toast on task delete
     document.getElementById('delete-edit-task-btn').onclick = () => {
