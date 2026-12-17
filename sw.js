@@ -1,7 +1,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'jandy-app-shell-';
-const CACHE_NAME = 'jandy-app-shell-v8';
+const CACHE_NAME = 'jandy-app-shell-v9';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
