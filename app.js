@@ -1861,13 +1861,13 @@
   ];
   let focusScenarioIndex = null;
 
-  function renderFocusScenarioPreview() {
+  function renderFocusScenarioPreview(animateSteps = false) {
     const scenario = LOCAL_SCENARIOS[focusScenarioIndex];
     if (!scenario) return '';
     const [title, , steps] = scenario;
     return `<section class="glass-static p-3.5 space-y-2" aria-labelledby="focus-scenario-heading">
       <h3 id="focus-scenario-heading" class="text-[14px] font-semibold text-primary" tabindex="-1">${escHtml(title)}: три шага</h3>
-      <ol class="space-y-2 pl-5 text-[13.5px] text-primary" aria-label="Три шага к задаче">
+      <ol class="space-y-2 pl-5 text-[13.5px] text-primary${animateSteps ? ' animate-question' : ''}" aria-label="Три шага к задаче">
         ${steps.map(step => `<li>${escHtml(step)}</li>`).join('')}
       </ol>
     </section>`;
@@ -1960,7 +1960,7 @@
       closeModal(true);
       const result = document.getElementById('home-breakdown-result');
       if (result) {
-        result.innerHTML = renderFocusScenarioPreview();
+        result.innerHTML = renderFocusScenarioPreview(true);
         result.querySelector('h3')?.focus();
       }
       const startLabel = document.getElementById('focus-start-caption');
