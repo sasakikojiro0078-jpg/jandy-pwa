@@ -203,6 +203,7 @@
       activeTaskId: null,
       activeTaskTitle: '',
       activeScenarioName: null,
+      timerOnlyFocus: false,
       interviewStep: 0,
       slots: { task: '', meaning: '', resources: '', limits: '' },
       s1DraftsBySlot: { task: '', meaning: '', resources: '', limits: '' },
@@ -489,6 +490,7 @@
     base.simplifyLevel = clampInt(parsed.simplifyLevel, 0, 2, 0);
     base.simplifiedStep = safeStr(parsed.simplifiedStep, '', MAX_TEXT_LEN);
     base.stepManuallyEdited = Boolean(parsed.stepManuallyEdited);
+    base.timerOnlyFocus = parsed.timerOnlyFocus === true;
     if (parsed.activeScenarioName === base.activeTaskTitle && getScenarioMicrosteps(parsed.activeScenarioName)) {
       base.activeScenarioName = parsed.activeScenarioName;
     } else if (!Object.prototype.hasOwnProperty.call(parsed, 'activeScenarioName')) {
@@ -912,6 +914,7 @@
     state.activeTaskId = null;
     state.activeTaskTitle = '';
     state.activeScenarioName = null;
+    state.timerOnlyFocus = false;
     state.homeDraftTask = '';
     state.slots = { task: '', meaning: '', resources: '', limits: '' };
     state.s1DraftsBySlot = { task: '', meaning: '', resources: '', limits: '' };
@@ -1472,7 +1475,7 @@
           task: state.slots.task || state.activeTaskTitle,
           elapsedSeconds: state.workSeconds
         });
-        notifyUserSignal('JANDY — Отличный темп!', 'Время вышло — отметь шаг сделанным или добавь +5 минут');
+        notifyUserSignal('JANDY — Отличный темп!', state.timerOnlyFocus ? 'Время вышло. Можно завершить подход или добавить 5 минут.' : 'Время вышло — отметь шаг сделанным или добавь +5 минут');
         render();
         return;
       }
@@ -1728,7 +1731,7 @@
     if (selected) return start(selected[0], selected);
 
     const close = '<button type="button" id="close-focus-start" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 text-secondary" aria-label="Закрыть">✕</button>';
-    const action = short ? 'Выбрать барьер' : 'Начать на 5 минут';
+    const action = short ? 'Начать на 2 минуты' : 'Начать на 5 минут';
     openModal(`
       <div class="flex items-center justify-between gap-3 mb-3.5">
         <h3 id="modal-title" class="text-[18px] font-semibold text-primary">С чего начнём? · ${short ? '2 минуты' : '5 минут'}</h3>
@@ -1751,7 +1754,7 @@
           return;
         }
         closeModal(true);
-        start(title);
+        beginTimerOnlyFocus(title, seconds);
       };
       openModal(`
         <div class="flex items-center justify-between gap-3 mb-3.5">
@@ -2001,7 +2004,7 @@
     const taskTitle = state.slots.task || state.activeTaskTitle || 'Задача';
     const elapsedSec = Math.max(0, Math.floor((Number(state.workAccumulatedMs) || 0) / 1000));
     const focusMinutes = elapsedSec < 30 ? 0 : Math.max(1, Math.round(elapsedSec / 60));
-    const stepSummary = state.simplifiedStep || state.planSteps[0] || 'Сделан первый шаг по задаче';
+    const stepSummary = state.timerOnlyFocus ? 'Подход завершён' : (state.simplifiedStep || state.planSteps[0] || 'Сделан первый шаг по задаче');
     const durationPhrase = focusMinutes > 0
       ? `за ${focusMinutes} ${pluralizeRu(focusMinutes, 'минуту', 'минуты', 'минут')}`
       : 'с короткого старта';
@@ -2064,7 +2067,7 @@
 
     if (!silentReturn) {
       state.focusView = 'victory';
-      showToast('Шаг засчитан!');
+      showToast(state.timerOnlyFocus ? 'Подход засчитан!' : 'Шаг засчитан!');
       render();
     }
   }
@@ -2769,7 +2772,7 @@
   }
 
   /* ---- Entry Actions (P1-3: Guard active/paused session before overwrite) ---- */
-  function startFocusNow(taskOrTitle, durationSec = 300, customStep = null, preserveContext = false, isManualStep = false, scenarioName = null) {
+  function startFocusNow(taskOrTitle, durationSec = 300, customStep = null, preserveContext = false, isManualStep = false, scenarioName = null, timerOnly = false) {
     const scenarioSteps = getScenarioMicrosteps(scenarioName);
     const isObj = taskOrTitle && typeof taskOrTitle === 'object';
     let title = isObj ? taskOrTitle.title : String(taskOrTitle || '').trim();
@@ -2799,8 +2802,8 @@
 
     const firstUndoneSub = matched && Array.isArray(matched.subtasks) ? matched.subtasks.find(s => !s.done) : null;
     const durMin = Math.max(1, Math.round(durationSec / 60));
-    const stepText = customStep
-      || (firstUndoneSub ? firstUndoneSub.title : `Открыть «${title}» и поработать первые ${durMin} мин без отвлечений`);
+    const stepText = timerOnly ? '' : (customStep
+      || (firstUndoneSub ? firstUndoneSub.title : `Открыть «${title}» и поработать первые ${durMin} мин без отвлечений`));
 
     resetSessionState({
       navTab: 'dialog',
@@ -2808,12 +2811,13 @@
       activeTaskId: taskId,
       activeTaskTitle: title,
       activeScenarioName: scenarioSteps ? scenarioName : null,
+      timerOnlyFocus: timerOnly,
       slots: { task: title, meaning: keptMeaning, resources: keptResources, limits: keptLimits },
       sessionReward: keptReward,
       resistanceBefore: keptResBefore,
       resistanceBeforeExplicit: keptResExplicit,
-      planSteps: [stepText],
-      simplifiedStep: customStep || (firstUndoneSub ? firstUndoneSub.title : ''),
+      planSteps: stepText ? [stepText] : [],
+      simplifiedStep: timerOnly ? '' : (customStep || (firstUndoneSub ? firstUndoneSub.title : '')),
       simplifyLevel: scenarioSteps ? (customStep === scenarioSteps[0] ? 1 : 0) : (customStep ? 1 : 0),
       stepManuallyEdited: Boolean(isManualStep)
     });
@@ -2823,6 +2827,10 @@
 
   function beginFastFocus(taskOrTitle, durationSec = 300, customStep = null, preserveContext = false, isManualStep = false, scenarioName = null) {
     confirmFocusSwitch(() => startFocusNow(taskOrTitle, durationSec, customStep, preserveContext, isManualStep, scenarioName));
+  }
+
+  function beginTimerOnlyFocus(taskOrTitle, seconds) {
+    confirmFocusSwitch(() => startFocusNow(taskOrTitle, seconds, null, false, false, null, true));
   }
 
   function confirmFocusSwitch(start) {
@@ -3291,6 +3299,7 @@
 
   /* ---- Active Focus View ---- */
   function renderActiveFocus(anim) {
+    const timerOnly = state.timerOnlyFocus;
     const taskTitle = state.slots.task || state.activeTaskTitle || 'Текущая задача';
     const activeTask = getActiveTaskObj();
     const meaningText = (state.slots.meaning || (activeTask && activeTask.meaning) || '').trim();
@@ -3325,7 +3334,7 @@
 
     const doneBanner = isDone ? `
       <div class="glass-inset p-3 text-center text-[13px] font-medium bg-green-soft text-green">
-        Время вышло — отличный темп! Отметь шаг сделанным или добавь +5 минут.
+        ${timerOnly ? 'Время вышло. Можно завершить подход или добавить 5 минут.' : 'Время вышло — отличный темп! Отметь шаг сделанным или добавь +5 минут.'}
       </div>` : '';
 
     const stepCardBody = state.activeStepEditOpen
@@ -3355,7 +3364,7 @@
           <div class="min-w-0">
             <div class="text-[11px] font-semibold uppercase tracking-wider ${accentTextClass}">${isDone ? 'Таймер завершён' : (isPaused ? 'На паузе' : 'В фокусе')}</div>
             <h2 class="text-[18px] font-semibold leading-tight truncate mt-0.5">${escHtml(taskTitle)}</h2>
-            ${meaningText ? `<p class="text-[12px] mt-0.5 leading-snug text-secondary">Зачем: ${escHtml(meaningText)}</p>` : ''}
+            ${!timerOnly && meaningText ? `<p class="text-[12px] mt-0.5 leading-snug text-secondary">Зачем: ${escHtml(meaningText)}</p>` : ''}
           </div>
           <button id="sound-toggle-corner-btn" type="button" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer ${state.soundEnabled ? 'text-primary' : 'text-muted'}" title="Настройки звука" aria-label="Настройки звука" aria-expanded="${state.soundPanelOpen}">
             ${ic(state.soundEnabled ? 'sound' : 'soundOff', 18)}
@@ -3382,14 +3391,14 @@
           </button>
         </div>
 
-        ${stepCardBody}
+        ${timerOnly ? '' : stepCardBody}
       </section>
 
-      ${subtasksHtml}
+      ${timerOnly ? '' : subtasksHtml}
 
-      ${pillCta('step-done-btn', 'Шаг сделан!', 'Засчитать подход в 1 касание', ic('check', 22, 2.4), true, 'border-green')}
+      ${pillCta('step-done-btn', timerOnly ? 'Завершить подход' : 'Шаг сделан!', 'Засчитать подход в 1 касание', ic('check', 22, 2.4), true, 'border-green')}
 
-      <div class="grid grid-cols-2 gap-2.5">
+      ${timerOnly ? '' : `<div class="grid grid-cols-2 gap-2.5">
         <button type="button" id="simplify-step-btn" class="glass-tile p-3.5 text-left flex flex-col justify-between active:scale-[0.98] min-h-76">
           <span class="text-[12px] text-secondary">Тяжеловато?</span>
           <span class="text-[14.5px] font-semibold mt-1">Упростить шаг</span>
@@ -3398,7 +3407,7 @@
           <span class="text-[12px] text-secondary">Не идёт?</span>
           <span class="text-[14.5px] font-semibold mt-1">Застрял</span>
         </button>
-      </div>
+      </div>`}
 
       <div class="flex items-center justify-center gap-4 pt-0.5">
         <button id="remind-later-btn" type="button" class="text-[12.5px] font-medium px-3 py-2 cursor-pointer hover:opacity-80 text-muted min-h-44">Напомнить позже</button>
@@ -3530,7 +3539,7 @@
       </button>` : ''}
 
       <div class="space-y-2">
-        <div class="text-[12px] font-medium px-1 text-secondary">Как ощущался этот шаг?</div>
+        <div class="text-[12px] font-medium px-1 text-secondary">${state.timerOnlyFocus ? 'Как ощущался этот подход?' : 'Как ощущался этот шаг?'}</div>
         ${feelingBtns}
       </div>
 
@@ -3542,7 +3551,7 @@
       ${renderIosPwaHintCard(false)}
 
       <div class="space-y-2 pt-0.5">
-        ${!isWholeDone ? pillCta('continue-next-step-btn', 'Сделать ещё 1 шаг (+5 мин)', 'Использовать набранный импульс по этой задаче', ic('play', 18)) : ''}
+        ${!isWholeDone ? pillCta('continue-next-step-btn', state.timerOnlyFocus ? 'Продолжить с таймером' : 'Сделать ещё 1 шаг (+5 мин)', 'Использовать набранный импульс по этой задаче', ic('play', 18)) : ''}
         ${pillCta('goto-home-done', 'К следующей задаче', 'Вернуться на главный экран «Фокус»', ic('plus', 20, 2.2), isWholeDone)}
         ${pillCta('goto-counter-done', 'Открыть Прогресс', 'Посмотреть архив побед и паттерны', ic('up', 20, 2.2), false)}
       </div>
@@ -4398,8 +4407,10 @@
     const continueNextStep = document.getElementById('continue-next-step-btn');
     if (continueNextStep) continueNextStep.onclick = () => {
       const linked = state.victoryTaskId ? state.tasks.find(t => t.id === state.victoryTaskId) : null;
-      if (linked) beginFastFocus(linked, 300);
-      else beginFastFocus(state.victorySaved ? state.victorySaved.taskTitle : state.activeTaskTitle, 300);
+      const title = state.victorySaved ? state.victorySaved.taskTitle : state.activeTaskTitle;
+      if (state.timerOnlyFocus) beginTimerOnlyFocus(linked || title, state.workTargetSeconds || 300);
+      else if (linked) beginFastFocus(linked, 300);
+      else beginFastFocus(title, 300);
     };
 
     const gotoHomeDone = document.getElementById('goto-home-done');
