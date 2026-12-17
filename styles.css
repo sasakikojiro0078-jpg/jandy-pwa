@@ -749,7 +749,7 @@ button.cta-primary, #home-scenario-btn, button[data-focus-scenario][aria-pressed
 }
 .cta-primary .glass-orb-primary,
 button.sage-confirm.cta-primary .glass-orb-primary,
-:is(#step-done-btn, #continue-next-step-btn, #restart-micro-btn, #try-2min-btn, #deep-start-focus-btn) .glass-orb-primary,
+:is(#step-done-btn, #continue-next-step-btn, #restart-micro-btn, #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary) .glass-orb-primary,
 #quick-start-5m-btn {
   background: var(--peach-fill);
   border-color: var(--peach-edge);
@@ -759,18 +759,18 @@ button.sage-confirm.cta-primary .glass-orb-primary,
 #quick-start-5m-btn .text-secondary { color: #543119; }
 .cta-primary:hover .glass-orb-primary,
 button.sage-confirm.cta-primary:hover .glass-orb-primary,
-:is(#step-done-btn, #continue-next-step-btn, #restart-micro-btn, #try-2min-btn, #deep-start-focus-btn):hover .glass-orb-primary,
+:is(#step-done-btn, #continue-next-step-btn, #restart-micro-btn, #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary):hover .glass-orb-primary,
 #quick-start-5m-btn:hover {
   background: var(--peach-hover);
 }
 /* Ordinary confirmation, completion, and continuation use sage and peach. */
 button.sage-confirm.cta-primary,
-:is(#step-done-btn, #continue-next-step-btn, #restart-micro-btn, #try-2min-btn, #deep-start-focus-btn) {
+:is(#step-done-btn, #continue-next-step-btn, #restart-micro-btn, #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary) {
   background: var(--sage-surface);
   border-color: var(--sage-edge);
 }
 button.sage-confirm.cta-primary:hover,
-:is(#step-done-btn, #continue-next-step-btn, #restart-micro-btn, #try-2min-btn, #deep-start-focus-btn):hover {
+:is(#step-done-btn, #continue-next-step-btn, #restart-micro-btn, #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary):hover {
   background: var(--sage-hover);
   border-color: var(--sage-edge);
 }
