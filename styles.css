@@ -1047,3 +1047,170 @@ html.light .maritime-progress-hero {
   html.light .maritime-feature-actions #quick-start-5m-btn:hover { background: var(--peach-hover, #ffca91); }
   .maritime-feature-actions .maritime-feature-brief:hover { text-decoration: underline; }
 }
+/* Daylight colors are local to the Focus scene, not the dynamic charts. */
+html.light .maritime-feature-frame {
+  background: #d8edf5;
+  border-color: #4d7680;
+  --focus-scene-sky-high: #b6dced;
+  --focus-scene-sky-middle: #dceff5;
+  --focus-scene-sky-low: #fff2d9;
+  --focus-scene-sea-high: #468f99;
+  --focus-scene-sea-low: #185764;
+  --focus-scene-sky-sparks: transparent;
+  --focus-scene-waves: #a9e1de;
+  --focus-scene-rock-top: #677774;
+  --focus-scene-rock-face: #394f51;
+  --focus-scene-hull-high: #e0f3f0;
+  --focus-scene-hull-mid: #76a9aa;
+  --focus-scene-tower-shadow: #9dafa5;
+  --focus-scene-tower-front: #fff2d6;
+  --focus-scene-tower-warm: #c6a07a;
+}
+html.light .maritime-feature-frame .maritime-feature-label { color: #164452; }
+
+/* Shared Focus action language, without changing selected states or chart artwork. */
+:root, html.dark {
+  --control-secondary: #15252e;
+  --control-secondary-hover: #203744;
+  --control-secondary-edge: #758b96;
+  --control-primary: #ffffff;
+  --control-primary-hover: #e7f3f7;
+  --control-primary-edge: #ffffff;
+  --control-primary-label: #13202b;
+  --control-primary-detail: #41515b;
+  --control-secondary-icon: #29414c;
+  --control-secondary-icon-ink: #dff9f6;
+  --control-primary-icon: #deebe8;
+  --control-primary-icon-ink: #14232d;
+}
+
+html.light {
+  --control-secondary: #e8eee2;
+  --control-secondary-hover: #dce9d9;
+  --control-secondary-edge: #637d62;
+  --control-primary: var(--peach-fill);
+  --control-primary-hover: var(--peach-hover);
+  --control-primary-edge: var(--peach-edge);
+  --control-primary-label: #321c0b;
+  --control-primary-detail: #543119;
+  --control-secondary-icon: #dce8d7;
+  --control-secondary-icon-ink: #244330;
+  --control-primary-icon: #fff1dd;
+  --control-primary-icon-ink: #4b2812;
+}
+
+/* Full actions take the home button shape. Navigation, filter/duration pills,
+   check circles, and utility icon buttons retain their existing geometry. */
+button:is(.glass-tile, .glass-chip, .touch-badge-btn, .menu-item-btn, .glass-static),
+#sw-update-banner button {
+  border-radius: 16px;
+  min-height: 44px;
+}
+button.menu-item-btn {
+  border: 1px solid var(--control-secondary-edge);
+  margin-bottom: .28rem;
+  font-weight: 600;
+  border-radius: 12px;
+}
+button:is(.glass-tile, .glass-chip, .touch-badge-btn, .menu-item-btn, .glass-static)
+  svg {
+  flex-shrink: 0;
+}
+
+/* Default actions adopt the dark blue or light sage Focus secondary surface.
+   Red/amber warnings and selected controls still use their semantic styles. */
+button:is(.glass-tile, .glass-chip, .touch-badge-btn, .menu-item-btn, .glass-static):not(:where(.cta-primary, .text-red, .text-amber, .border-red-soft, .maritime-feature-action,
+            [aria-pressed="true"], [aria-checked="true"], #sw-update-apply-btn)) {
+  background: var(--control-secondary);
+  border-color: var(--control-secondary-edge);
+  color: var(--text-primary);
+}
+button:is(.glass-tile, .glass-chip, .touch-badge-btn, .menu-item-btn, .glass-static).text-red {
+  color: var(--accent-red);
+}
+@media (hover: hover) {
+  button:is(.glass-tile, .glass-chip, .touch-badge-btn, .menu-item-btn, .glass-static):hover:not(:where(
+     .cta-primary, .text-red, .text-amber, .border-red-soft, .maritime-feature-action,
+     [aria-pressed="true"], [aria-checked="true"], #sw-update-apply-btn)) {
+    background: var(--control-secondary-hover);
+    border-color: var(--control-secondary-edge);
+    opacity: 1;
+  }
+}
+
+/* Main actions use the bright Focus start surface. The established light
+   sage/peach confirmation combinations keep their own palette, below. */
+button.cta-primary:not(:where(.maritime-feature-action, .text-red, .text-amber)),
+button:is(#save-victory-note-btn, #home-start-now-btn, #missed-alarm-start-btn, #sw-update-apply-btn) {
+  background: var(--control-primary);
+  color: var(--control-primary-label);
+  border-color: var(--control-primary-edge);
+  box-shadow: 0 0 14px rgba(179, 222, 232, .14);
+}
+button.cta-primary:not(.maritime-feature-action) :is(.text-primary, .text-secondary, .text-muted) {
+  color: var(--control-primary-label);
+}
+button.cta-primary:not(.maritime-feature-action) :is(.text-secondary, .text-muted) {
+  color: var(--control-primary-detail);
+}
+@media (hover: hover) {
+  button.cta-primary:not(:where(.maritime-feature-action, .text-red, .text-amber)):hover,
+  button:is(#save-victory-note-btn, #home-start-now-btn, #missed-alarm-start-btn, #sw-update-apply-btn):hover {
+    background: var(--control-primary-hover);
+    border-color: var(--control-primary-edge);
+  }
+}
+/* Preserve the established green completion rim as a status accent. */
+html.dark #step-done-btn { border-color: var(--accent-green); }
+
+button.glass-tile:not(.maritime-feature-action) > .glass-orb {
+  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  background: var(--control-secondary-icon);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--control-secondary-icon-ink);
+}
+button.cta-primary:not(.maritime-feature-action) > .glass-orb {
+  background: var(--control-primary-icon);
+  border-color: transparent;
+  color: var(--control-primary-icon-ink);
+  box-shadow: none;
+}
+
+/* Light theme: confirmation actions are sage with peach markers by design. */
+html.light button:is(.sage-confirm, #step-done-btn, #continue-next-step-btn, #restart-micro-btn,
+                  #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary) {
+  background: var(--sage-surface);
+  border-color: var(--sage-edge);
+  color: var(--text-primary);
+}
+html.light button:is(.sage-confirm, #step-done-btn, #continue-next-step-btn, #restart-micro-btn,
+                  #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary) :is(.text-primary, .text-secondary, .text-muted) {
+  color: var(--text-primary);
+}
+html.light button:is(.sage-confirm, #step-done-btn, #continue-next-step-btn, #restart-micro-btn,
+                  #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary) :is(.text-secondary, .text-muted) {
+  color: var(--text-secondary);
+}
+html.light button:is(.sage-confirm, #step-done-btn, #continue-next-step-btn, #restart-micro-btn,
+                  #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary) > .glass-orb {
+  background: var(--peach-fill);
+  border-color: var(--peach-edge);
+  color: #321c0b;
+}
+@media (hover: hover) {
+  html.light button:is(.sage-confirm, #step-done-btn, #continue-next-step-btn, #restart-micro-btn,
+                    #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary):hover {
+    background: var(--sage-hover);
+    border-color: var(--sage-edge);
+  }
+}
+
+html.dark button[data-focus-scenario][aria-pressed="true"] {
+  background: var(--glass-bg-strong);
+  border-color: var(--scenario-edge);
+  color: var(--text-primary);
+}
