@@ -1,13 +1,13 @@
 /* ---- Theme Tokens (WCAG 2.1 AA >= 4.5:1 text, SC 1.4.11 >= 3.0:1 UI borders) ---- */
 :root, html.dark {
   color-scheme: dark;
-  --bg-app: #0a0a0b;
-  --bg-surface: #141416;
-  --bg-elevated: #1e1e22;
-  --border-subtle: #6c6c75;
-  --text-primary: #fafafa;
-  --text-secondary: #d4d4dc;
-  --text-muted: #b4b4be;
+  --bg-app: #0a0d11;
+  --bg-surface: #15212a;
+  --bg-elevated: #20313d;
+  --border-subtle: #566a75;
+  --text-primary: #f3f8fa;
+  --text-secondary: #c0d0d6;
+  --text-muted: #a5bac3;
   --accent-primary: #ffffff;
   --curve-default: var(--accent-primary);
   --ship-hull: #f4f4f5;
@@ -16,39 +16,49 @@
   --lighthouse-lamp: #fbbf24;
   --lighthouse-completed: var(--accent-green);
   --lighthouse-rock: #27272a;
-  --accent-on-primary: #09090b;
-  --accent-soft: rgba(255, 255, 255, 0.14);
+  --accent-on-primary: #13202b;
+  --accent-soft: rgba(158, 233, 204, 0.17);
   --accent-green: #4ade80;
   --accent-green-soft: rgba(74, 222, 128, 0.16);
   --accent-amber: #fbbf24;
   --accent-amber-soft: rgba(251, 191, 36, 0.18);
   --accent-red: #fca5a5;
   --accent-red-soft: rgba(252, 165, 165, 0.18);
-  --glass-bg: linear-gradient(150deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.04) 100%);
-  --glass-bg-strong: linear-gradient(150deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.08) 100%);
-  --glass-static-bg: rgba(255,255,255,0.05);
-  --glass-inset-bg: rgba(255,255,255,0.075);
-  --glass-border: rgba(255,255,255,0.44);
-  --glass-static-border: rgba(255,255,255,0.40);
-  --glass-highlight-top: rgba(255,255,255,0.48);
-  --glass-highlight-bottom: rgba(255,255,255,0.12);
-  --glass-shadow: 0 18px 40px rgba(0,0,0,0.45);
-  --glass-bar-bg: rgba(10,10,11,0.88);
-  --glass-modal-bg: rgba(20,20,22,0.97);
-  --glass-orb-bg: rgba(255,255,255,0.11);
-  --glass-ambient-1: rgba(255,255,255,0.35);
-  --glass-ambient-2: rgba(255,255,255,0.12);
-  --glass-dot-bg: rgba(255,255,255,0.06);
-  --glass-dot-border: rgba(255,255,255,0.46);
-  --bottom-glow: radial-gradient(ellipse 120% 58% at 50% 94%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.1) 32%, rgba(255, 255, 255, 0.03) 58%, transparent 82%);
+  --glass-bg: linear-gradient(145deg, #182630 0%, #131d25 100%);
+  --glass-bg-strong: linear-gradient(145deg, #263943 0%, #1b2a33 100%);
+  --glass-static-bg: #131e26;
+  --glass-inset-bg: #0f1920;
+  --glass-border: #758b96;
+  --glass-static-border: #3b535d;
+  --glass-highlight-top: rgba(217, 243, 246, 0.16);
+  --glass-highlight-bottom: rgba(0, 0, 0, 0.22);
+  --glass-shadow: 0 7px 20px rgba(0, 0, 0, 0.22);
+  --glass-bar-bg: rgba(10, 17, 23, 0.96);
+  --glass-modal-bg: #14212b;
+  --glass-orb-bg: #253944;
+  --glass-ambient-1: rgba(118, 177, 186, 0.17);
+  --glass-ambient-2: rgba(118, 177, 186, 0.075);
+  --glass-dot-bg: #20323c;
+  --glass-dot-border: #758b96;
+  --bottom-glow: radial-gradient(ellipse 116% 54% at 54% 96%, rgba(64, 115, 127, 0.14), transparent 72%);
   --focus-ring: #ffffff;
+  --divider: #2e444f;
+  --current-bg: #1a3439;
+  --current-fg: #bdffe7;
+  --current-edge: #799b97;
+  --scenario-bg: #26353e;
+  --scenario-hover: #2d414d;
+  --scenario-edge: #deeff2;
+  --action-bg: #f8fcff;
+  --action-hover: #e5f0f5;
+  --action-secondary: #415d69;
 }
 
 html.light {
   color-scheme: light;
-  --bg-app: #f7f9f7;
-  --bg-surface: #ffffff;
-  --bg-elevated: #edf2ee;
+  --bg-app: #fbf8f2;
+  --bg-surface: #fffdf8;
+  --bg-elevated: #eeeee5;
   --border-subtle: rgba(45, 68, 53, 0.62);
   --text-primary: #1b2820;
   --text-secondary: #34473b;
@@ -77,26 +87,28 @@ html.light {
   --accent-amber-soft: #ffead3;
   --accent-red: #a62424;
   --accent-red-soft: rgba(166, 36, 36, 0.12);
-  --glass-bg: linear-gradient(155deg, rgba(255,255,255,0.97) 0%, rgba(255,255,255,0.88) 100%);
-  --glass-bg-strong: linear-gradient(150deg, rgba(255,255,255,0.98) 0%, rgba(235,243,237,0.95) 100%);
-  --glass-static-bg: rgba(255,255,255,0.82);
-  --glass-inset-bg: rgba(55,94,70,0.07);
+  --glass-bg: linear-gradient(155deg, #fffdf8 0%, #f7f4ed 100%);
+  --glass-bg-strong: linear-gradient(150deg, #fffdf8 0%, #e8eee2 100%);
+  --glass-static-bg: #fffcf6;
+  --glass-inset-bg: #f3f3ea;
   --glass-border: rgba(45,68,53,0.64);
   --glass-static-border: rgba(45,68,53,0.60);
-  --glass-highlight-top: rgba(255,255,255,0.98);
-  --glass-highlight-bottom: rgba(45,68,53,0.16);
-  --glass-shadow: 0 12px 30px rgba(27,40,32,0.07), 0 2px 8px rgba(55,94,70,0.05);
-  --glass-bar-bg: rgba(247,249,247,0.92);
-  --glass-modal-bg: rgba(252,254,252,0.98);
+  --glass-highlight-top: rgba(255, 255, 255, 0.86);
+  --glass-highlight-bottom: rgba(45, 68, 53, 0.07);
+  --glass-shadow: 0 7px 20px rgba(43, 47, 28, 0.085);
+  --glass-bar-bg: rgba(251, 248, 242, 0.96);
+  --glass-modal-bg: #fffdf8;
   --glass-orb-bg: rgba(255,255,255,0.92);
-  --glass-ambient-1: rgba(55,94,70,0.22);
-  --glass-ambient-2: rgba(154,191,166,0.28);
+  --glass-ambient-1: rgba(82, 129, 101, 0.16);
+  --glass-ambient-2: rgba(141, 183, 151, 0.18);
   --glass-dot-bg: rgba(255,255,255,0.92);
   --glass-dot-border: rgba(45,68,53,0.66);
-  --bottom-glow:
-    radial-gradient(ellipse 130% 42% at 50% -6%, rgba(168, 202, 178, 0.28) 0%, rgba(215, 232, 220, 0.14) 42%, transparent 74%),
-    radial-gradient(ellipse 120% 52% at 50% 98%, rgba(55, 94, 70, 0.16) 0%, rgba(122, 166, 138, 0.08) 44%, transparent 78%);
+  --bottom-glow: radial-gradient(ellipse 122% 52% at 52% 97%, rgba(123, 157, 124, 0.14), transparent 76%);
   --focus-ring: #703406;
+  --divider: #c8d3c7;
+  --current-bg: #e4eee1;
+  --current-fg: #274f39;
+  --current-edge: #68876f;
 }
 
 /* ---- Base Reset (Zero CDN Dependency) ---- */
@@ -111,7 +123,7 @@ svg { display: block; }
 
 /* Focus Accessibility */
 :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-:where(html.light) input::placeholder, :where(html.light) textarea::placeholder { color: var(--text-muted); opacity: 1; }
+input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1; }
 .glass-inset:focus, .glass-inset:focus-visible, .glass-inset:focus-within {
   border-color: var(--accent-primary);
   box-shadow: 0 0 0 2px var(--accent-soft);
@@ -126,8 +138,8 @@ html.light .glass-pill-input:focus-within {
 }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: #050506;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg-app);
   color: var(--text-primary);
   min-height: 100vh;
   min-height: 100dvh;
@@ -135,7 +147,7 @@ body {
   justify-content: center;
   align-items: stretch;
 }
-html.light body { background: linear-gradient(180deg, #e7efe8 0%, #eef3ee 48%, #e4ece5 100%); }
+html.light body { background: linear-gradient(180deg, #eeefe6 0%, #f7f2e8 58%, #e8eee1 100%); }
 
 .app-shell {
   width: 100%;
@@ -266,7 +278,18 @@ html.light body { background: linear-gradient(180deg, #e7efe8 0%, #eef3ee 48%, #
 .top-timer-icon-ring.tone-amber { border-color: var(--accent-amber); color: var(--accent-amber); }
 .top-timer-icon-ring.tone-green { border-color: var(--accent-green); color: var(--accent-green); }
 
-.bottom-nav-fade { background: linear-gradient(to top, var(--bg-app) 45%, transparent 100%); }
+.bottom-nav-fade {
+  background: var(--glass-bar-bg);
+  border-top: 1px solid var(--divider);
+}
+#bottom-nav .nav-pill-container {
+  border-radius: 16px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  gap: .25rem;
+}
 
 .menu-item-btn {
   width: 100%;
@@ -529,19 +552,18 @@ html.light .modal-backdrop { background-color: rgba(27, 40, 32, 0.34); }
   color: var(--text-primary);
 }
 
-.glass-hero { border-radius: 30px; }
-.glass-tile { border-radius: 24px; transition: transform .16s ease, border-color .16s ease, background .16s ease; }
+.glass-hero { border-radius: 24px; }
+.glass-tile { border-radius: 18px; transition: transform .16s ease, border-color .16s ease, background .16s ease; }
 button.glass-tile { cursor: pointer; }
-button.glass-tile:hover { border-color: var(--glass-highlight-top); }
-:where(html.light) button.glass-tile:hover { border-color: var(--focus-ring); }
+button.glass-tile:hover { border-color: var(--focus-ring); }
 .glass-tile-active { background: var(--glass-bg-strong); border-color: var(--accent-primary); }
-.glass-modal-panel { border-radius: 30px; background-color: var(--glass-modal-bg); background-image: var(--glass-bg); -webkit-backdrop-filter: blur(28px) saturate(120%); backdrop-filter: blur(28px) saturate(120%); }
+.glass-modal-panel { border-radius: 24px; background-color: var(--glass-modal-bg); background-image: var(--glass-bg); -webkit-backdrop-filter: blur(28px) saturate(120%); backdrop-filter: blur(28px) saturate(120%); }
 #header-dropdown { background: var(--glass-modal-bg); box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55), inset 0 1px 1px var(--glass-highlight-top); }
 html.light #header-dropdown { background: rgba(255, 255, 255, 0.98); box-shadow: 0 18px 40px rgba(27, 40, 32, 0.16), inset 0 1px 1px rgba(255, 255, 255, 0.98); }
-.glass-header { background: var(--glass-bar-bg); -webkit-backdrop-filter: blur(24px) saturate(115%); backdrop-filter: blur(24px) saturate(115%); border-bottom: 1px solid var(--glass-border); }
+.glass-header { background: var(--glass-bar-bg); -webkit-backdrop-filter: blur(24px) saturate(115%); backdrop-filter: blur(24px) saturate(115%); border-bottom: 1px solid var(--divider); }
 
-.nav-btn { border-radius: 9999px; border: 1px solid transparent; transition: all .18s ease; cursor: pointer; min-height: 46px; color: var(--text-muted); }
-.nav-btn.active-nav { color: var(--accent-primary); background: var(--glass-bg-strong); border-color: var(--glass-border); box-shadow: inset 0 1px 1px var(--glass-highlight-top); }
+.nav-btn { border-radius: 12px; border: 1px solid transparent; transition: all .18s ease; cursor: pointer; min-height: 46px; color: var(--text-muted); }
+.nav-btn.active-nav { color: var(--current-fg); background: var(--current-bg); border-color: var(--current-edge); }
 
 /* 44x44px Touch Target for Task Checkbox */
 .glass-checkbox {
@@ -703,7 +725,7 @@ html.light .app-shell {
   border-right-color: var(--border-subtle);
   box-shadow: 0 0 44px rgba(31, 51, 38, 0.06);
 }
-html.light .glass-header { border-bottom-color: var(--glass-border); }
+html.light .glass-header { border-bottom-color: var(--divider); }
 html.light #top-timer-pill {
   border-color: var(--glass-border);
   box-shadow: 0 4px 14px rgba(55, 94, 70, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.98);
@@ -729,11 +751,6 @@ html.light .glass-dot.active {
   box-shadow: 0 4px 14px rgba(55, 94, 70, 0.28);
 }
 html.light .glass-dot.done { background: rgba(55, 94, 70, 0.14); color: #244230; border-color: var(--glass-border); }
-html.light .nav-btn.active-nav {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.96) 0%, rgba(232, 242, 235, 0.94) 100%);
-  border-color: var(--glass-border);
-  box-shadow: 0 4px 12px rgba(55, 94, 70, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.95);
-}
 
 /* Dark confirmation markers use white; cards keep their dark glass surfaces. */
 html.dark [aria-checked="true"] > .glass-checkbox-circle {
@@ -755,23 +772,23 @@ html.dark #step-done-btn { border-color: var(--accent-green); }
 
 /* Give the dark Focus actions the same hierarchy without using the light palette. */
 html.dark #home-scenario-btn {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.84);
+  background: var(--scenario-bg);
+  border-color: var(--scenario-edge);
   box-shadow: var(--glass-shadow), inset 0 1px 1px var(--glass-highlight-top), 0 0 14px rgba(255, 255, 255, 0.15);
 }
 html.dark #quick-start-5m-btn {
-  background: var(--accent-primary);
+  background: var(--action-bg);
   border-color: var(--accent-primary);
   color: var(--accent-on-primary);
   box-shadow: var(--glass-shadow), 0 0 14px rgba(255, 255, 255, 0.16);
 }
-html.dark #quick-start-5m-btn .text-secondary { color: #484850; }
+html.dark #quick-start-5m-btn .text-secondary { color: var(--action-secondary); }
 @media (hover: hover) {
   html.dark #home-scenario-btn:hover {
-    background: rgba(255, 255, 255, 0.20);
-    border-color: rgba(255, 255, 255, 0.94);
+    background: var(--scenario-hover);
+    border-color: #ffffff;
   }
-  html.dark #quick-start-5m-btn:hover { background: #ededf1; }
+  html.dark #quick-start-5m-btn:hover { background: var(--action-hover); }
 }
 
 /* Warm action surfaces belong to the light theme. */
@@ -915,4 +932,286 @@ html.light .sw-update-cta {
   font-size: .72rem;
   font-weight: 600;
   color: var(--text-muted);
+}
+
+/* Site-wide interface polish, separate from the chart artwork. */
+#header-title { font-size: .88rem; font-weight: 760; letter-spacing: .11em; }
+#header-subtitle { color: var(--text-muted); }
+h2 { letter-spacing: -.022em; }
+button.glass-static { border-color: var(--glass-border); }
+.glass-inset:focus-visible { outline-offset: 1px; }
+.glass-pill-input input:focus-visible { outline-offset: 0; }
+@media (max-width: 480px) {
+  .app-shell { border-inline: 0; }
+}
+
+/* Focus artwork and entry cards, scoped to the approved maritime layout. */
+.maritime-feature-title {
+  color: var(--text-primary);
+  font-size: clamp(2rem, 8vw, 2.3rem);
+  font-weight: 750;
+  letter-spacing: -.045em;
+  line-height: 1.04;
+  margin: .4rem 0 .5rem;
+}
+.maritime-feature-intro {
+  color: var(--text-secondary);
+  font-size: .875rem;
+  margin: 0 0 1rem;
+}
+.maritime-feature-frame {
+  background: #132530;
+  border: 1px solid #526b76;
+  border-radius: 25px;
+  position: relative;
+  overflow: hidden;
+}
+.maritime-feature-scene { width: 100%; height: auto; display: block; }
+.maritime-feature-label {
+  position: absolute;
+  top: 13px;
+  left: 15px;
+  z-index: 1;
+  font-size: .625rem;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  color: #b6f0dc;
+}
+.maritime-feature-actions { display: grid; gap: 8px; }
+.maritime-feature-eyebrow {
+  color: var(--text-secondary);
+  font-size: .6875rem;
+  font-weight: 750;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  margin: 3px 0 0;
+}
+/* Keep the polite live region exposed before a scenario is selected, without a grid gap. */
+.maritime-feature-actions #home-breakdown-result:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+.maritime-feature-actions .maritime-feature-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 57px;
+  border-radius: 16px;
+  padding: 8px 12px;
+  text-align: left;
+}
+.maritime-feature-action-copy { min-width: 0; }
+.maritime-feature-action-title { display: block; font-size: .9375rem; font-weight: 700; line-height: 1.3; }
+.maritime-feature-action-hint { display: block; margin-top: 3px; font-size: .75rem; color: var(--text-secondary); line-height: 1.3; }
+.maritime-feature-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 33px;
+  width: 33px;
+  height: 33px;
+  border-radius: 9px;
+  background: var(--glass-orb-bg);
+}
+.maritime-feature-chevron { margin-left: auto; font-size: 1.375rem; line-height: 1; }
+.maritime-feature-actions .maritime-feature-brief {
+  min-height: 44px;
+  font-size: .8125rem;
+  color: var(--text-secondary);
+  text-align: center;
+  border-radius: 12px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+html.dark .maritime-feature-actions #home-scenario-btn { background: #15252e; border-color: #66818f; color: #f3f8fa; }
+html.dark .maritime-feature-picker .maritime-feature-icon { color: #dff9f6; background: #29414c; }
+html.dark .maritime-feature-actions #quick-start-5m-btn {
+  background: #fff;
+  border-color: #fff;
+  color: #13202b;
+  box-shadow: 0 0 16px #d3eef92b;
+}
+html.dark .maritime-feature-start .maritime-feature-action-hint { color: #41515b; }
+html.dark .maritime-feature-start .maritime-feature-icon { color: #14232d; background: #deebe8; }
+html.light .maritime-feature-actions #quick-start-5m-btn { background: var(--peach-fill, #ffbc79); border-color: var(--peach-edge, #954a13); color: #321c0b; }
+html.light .maritime-feature-start .maritime-feature-action-hint { color: #543119; }
+.maritime-progress-hero {
+  background: linear-gradient(151deg, #142932, #111922 83%);
+  border-color: #526b76;
+  border-radius: 25px;
+}
+html.light .maritime-progress-hero {
+  background: linear-gradient(151deg, #f8fbf7, #e7eee8 83%);
+  border-color: var(--glass-border);
+}
+@media (hover: hover) {
+  html.dark .maritime-feature-actions #home-scenario-btn:hover { background: #203744; }
+  html.dark .maritime-feature-actions #quick-start-5m-btn:hover { background: #e7f3f7; }
+  html.light .maritime-feature-actions #quick-start-5m-btn:hover { background: var(--peach-hover, #ffca91); }
+  .maritime-feature-actions .maritime-feature-brief:hover { text-decoration: underline; }
+}
+/* Daylight colors are local to the Focus scene, not the dynamic charts. */
+html.light .maritime-feature-frame {
+  background: #d8edf5;
+  border-color: #4d7680;
+  --focus-scene-sky-high: #b6dced;
+  --focus-scene-sky-middle: #dceff5;
+  --focus-scene-sky-low: #fff2d9;
+  --focus-scene-sea-high: #468f99;
+  --focus-scene-sea-low: #185764;
+  --focus-scene-sky-sparks: transparent;
+  --focus-scene-waves: #a9e1de;
+  --focus-scene-rock-top: #677774;
+  --focus-scene-rock-face: #394f51;
+  --focus-scene-hull-high: #e0f3f0;
+  --focus-scene-hull-mid: #76a9aa;
+  --focus-scene-tower-shadow: #9dafa5;
+  --focus-scene-tower-front: #fff2d6;
+  --focus-scene-tower-warm: #c6a07a;
+}
+html.light .maritime-feature-frame .maritime-feature-label { color: #164452; }
+
+/* Shared Focus action language, without changing selected states or chart artwork. */
+:root, html.dark {
+  --control-secondary: #15252e;
+  --control-secondary-hover: #203744;
+  --control-secondary-edge: #758b96;
+  --control-primary: #ffffff;
+  --control-primary-hover: #e7f3f7;
+  --control-primary-edge: #ffffff;
+  --control-primary-label: #13202b;
+  --control-primary-detail: #41515b;
+  --control-secondary-icon: #29414c;
+  --control-secondary-icon-ink: #dff9f6;
+  --control-primary-icon: #deebe8;
+  --control-primary-icon-ink: #14232d;
+}
+
+html.light {
+  --control-secondary: #e8eee2;
+  --control-secondary-hover: #dce9d9;
+  --control-secondary-edge: #637d62;
+  --control-primary: var(--peach-fill);
+  --control-primary-hover: var(--peach-hover);
+  --control-primary-edge: var(--peach-edge);
+  --control-primary-label: #321c0b;
+  --control-primary-detail: #543119;
+  --control-secondary-icon: #dce8d7;
+  --control-secondary-icon-ink: #244330;
+  --control-primary-icon: #fff1dd;
+  --control-primary-icon-ink: #4b2812;
+}
+
+/* Full actions take the home button shape. Navigation, filter/duration pills,
+   check circles, and utility icon buttons retain their existing geometry. */
+button:is(.glass-tile, .glass-chip, .touch-badge-btn, .menu-item-btn, .glass-static),
+#sw-update-banner button {
+  border-radius: 16px;
+  min-height: 44px;
+}
+button.menu-item-btn {
+  border: 1px solid var(--control-secondary-edge);
+  margin-bottom: .28rem;
+  font-weight: 600;
+  border-radius: 12px;
+}
+button:is(.glass-tile, .glass-chip, .touch-badge-btn, .menu-item-btn, .glass-static)
+  svg {
+  flex-shrink: 0;
+}
+
+/* Default actions adopt the dark blue or light sage Focus secondary surface.
+   Red/amber warnings and selected controls still use their semantic styles. */
+button:is(.glass-tile, .glass-chip, .touch-badge-btn, .menu-item-btn, .glass-static):not(:where(.cta-primary, .text-red, .text-amber, .border-red-soft, .maritime-feature-action,
+            [aria-pressed="true"], [aria-checked="true"], #sw-update-apply-btn)) {
+  background: var(--control-secondary);
+  border-color: var(--control-secondary-edge);
+  color: var(--text-primary);
+}
+button:is(.glass-tile, .glass-chip, .touch-badge-btn, .menu-item-btn, .glass-static).text-red {
+  color: var(--accent-red);
+}
+@media (hover: hover) {
+  button:is(.glass-tile, .glass-chip, .touch-badge-btn, .menu-item-btn, .glass-static):hover:not(:where(
+     .cta-primary, .text-red, .text-amber, .border-red-soft, .maritime-feature-action,
+     [aria-pressed="true"], [aria-checked="true"], #sw-update-apply-btn)) {
+    background: var(--control-secondary-hover);
+    border-color: var(--control-secondary-edge);
+    opacity: 1;
+  }
+}
+
+/* Main actions use the bright Focus start surface. The established light
+   sage/peach confirmation combinations keep their own palette, below. */
+button.cta-primary:not(:where(.maritime-feature-action, .text-red, .text-amber)),
+button:is(#save-victory-note-btn, #home-start-now-btn, #missed-alarm-start-btn, #sw-update-apply-btn) {
+  background: var(--control-primary);
+  color: var(--control-primary-label);
+  border-color: var(--control-primary-edge);
+  box-shadow: 0 0 14px rgba(179, 222, 232, .14);
+}
+button.cta-primary:not(.maritime-feature-action) :is(.text-primary, .text-secondary, .text-muted) {
+  color: var(--control-primary-label);
+}
+button.cta-primary:not(.maritime-feature-action) :is(.text-secondary, .text-muted) {
+  color: var(--control-primary-detail);
+}
+@media (hover: hover) {
+  button.cta-primary:not(:where(.maritime-feature-action, .text-red, .text-amber)):hover,
+  button:is(#save-victory-note-btn, #home-start-now-btn, #missed-alarm-start-btn, #sw-update-apply-btn):hover {
+    background: var(--control-primary-hover);
+    border-color: var(--control-primary-edge);
+  }
+}
+/* Preserve the established green completion rim as a status accent. */
+html.dark #step-done-btn { border-color: var(--accent-green); }
+
+button.glass-tile:not(.maritime-feature-action) > .glass-orb {
+  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  background: var(--control-secondary-icon);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--control-secondary-icon-ink);
+}
+button.cta-primary:not(.maritime-feature-action) > .glass-orb {
+  background: var(--control-primary-icon);
+  border-color: transparent;
+  color: var(--control-primary-icon-ink);
+  box-shadow: none;
+}
+
+/* Light theme: confirmation actions are sage with peach markers by design. */
+html.light button:is(.sage-confirm, #step-done-btn, #continue-next-step-btn, #restart-micro-btn,
+                  #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary) {
+  background: var(--sage-surface);
+  border-color: var(--sage-edge);
+  color: var(--text-primary);
+}
+html.light button:is(.sage-confirm, #step-done-btn, #continue-next-step-btn, #restart-micro-btn,
+                  #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary) :is(.text-primary, .text-secondary, .text-muted) {
+  color: var(--text-primary);
+}
+html.light button:is(.sage-confirm, #step-done-btn, #continue-next-step-btn, #restart-micro-btn,
+                  #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary) :is(.text-secondary, .text-muted) {
+  color: var(--text-secondary);
+}
+html.light button:is(.sage-confirm, #step-done-btn, #continue-next-step-btn, #restart-micro-btn,
+                  #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary) > .glass-orb {
+  background: var(--peach-fill);
+  border-color: var(--peach-edge);
+  color: #321c0b;
+}
+@media (hover: hover) {
+  html.light button:is(.sage-confirm, #step-done-btn, #continue-next-step-btn, #restart-micro-btn,
+                    #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary):hover {
+    background: var(--sage-hover);
+    border-color: var(--sage-edge);
+  }
+}
+
+html.dark button[data-focus-scenario][aria-pressed="true"] {
+  background: var(--glass-bg-strong);
+  border-color: var(--scenario-edge);
+  color: var(--text-primary);
 }
