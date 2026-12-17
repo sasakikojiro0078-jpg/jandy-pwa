@@ -1,7 +1,11 @@
 'use strict';
 
 const CACHE_PREFIX = 'jandy-app-shell-';
-const CACHE_NAME = 'jandy-app-shell-v33';
+const CACHE_NAME = 'jandy-app-shell-v34';
+const RELEASE = {
+  version: '2.1.2',
+  summary: 'Улучшили читаемость, установку и подсказки об обновлении.'
+};
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -31,8 +35,10 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
+  if (event.data?.type === 'SKIP_WAITING') {
+    event.waitUntil(self.skipWaiting());
+  } else if (event.data?.type === 'GET_RELEASE' && event.ports[0]) {
+    event.ports[0].postMessage(RELEASE);
   }
 });
 
