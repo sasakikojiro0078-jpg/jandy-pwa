@@ -30,9 +30,12 @@
   ];
   const BASE_PROJECTS = ['Учёба', 'Работа', 'Личное'];
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-  const IS_IOS_SAFARI = /iP(hone|ad|od)/i.test(navigator.userAgent || '')
-    && /Version\/[\d.]+.*Safari\//i.test(navigator.userAgent || '')
-    && !/CriOS|FxiOS|EdgiOS|FBAN|FBAV|Instagram|Telegram|VKClient|GSA\/|Line\/|Musical_ly|BytedanceWebview|Twitter/i.test(navigator.userAgent || '');
+  const APP_USER_AGENT = navigator.userAgent || '';
+  const IS_APPLE_MOBILE = /iP(hone|ad|od)/i.test(APP_USER_AGENT)
+    || (/Macintosh/i.test(APP_USER_AGENT) && navigator.maxTouchPoints > 1);
+  const IN_APP_IOS = /FBAN|FBAV|Instagram|Telegram|VKClient|GSA\/|Line\/|Musical_ly|BytedanceWebview|Twitter/i.test(APP_USER_AGENT);
+  const IS_IOS_SAFARI = IS_APPLE_MOBILE && /Version\/[\d.]+.*Safari\//i.test(APP_USER_AGENT)
+    && !IN_APP_IOS && !/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|YaBrowser/i.test(APP_USER_AGENT);
   const IS_STANDALONE = Boolean(
     window.navigator.standalone
     || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
@@ -743,7 +746,8 @@
   /* ---- Audit #2: Local Error Ring Buffer (Zero Telemetry) ---- */
   const ERROR_LOG_KEY = 'jandy_error_log_v1';
   const MAX_ERROR_LOGS = 50;
-  const APP_VERSION = '2.1.1';
+  const APP_VERSION = '2.1.2';
+  const RELEASE_SUMMARY = 'Улучшили читаемость, установку и подсказки об обновлении.';
 
   function readErrorLogs() {
     try {
@@ -791,16 +795,44 @@
   let swRegistration = null;
   let swRefreshing = false;
   let pendingSwWorker = null;
+  let swBannerRequested = false;
+  function syncSwBannerVisibility() {
+    const banner = document.getElementById('sw-update-banner');
+    if (!banner) return;
+    const show = swBannerRequested && document.getElementById('header-menu-btn').getAttribute('aria-expanded') !== 'true';
+    const modalOpen = !document.getElementById('modal-backdrop').inert;
+    banner.classList.toggle('hidden', !show);
+    banner.inert = !show || modalOpen;
+    if (show && modalOpen && !modalBackground.includes(banner)) modalBackground.push(banner);
+  }
 
   function showSwUpdateBanner(worker) {
     pendingSwWorker = worker;
     const banner = document.getElementById('sw-update-banner');
-    if (banner) banner.classList.remove('hidden');
+    if (!banner) return;
+    const title = document.getElementById('sw-update-title');
+    const notes = document.getElementById('sw-update-summary');
+    title.textContent = 'Доступна новая версия JANDY';
+    notes.textContent = '';
+    swBannerRequested = true;
+    syncSwBannerVisibility();
+    if (typeof MessageChannel === 'undefined') return;
+    const channel = new MessageChannel();
+    const timeout = setTimeout(() => channel.port1.close(), 1200);
+    channel.port1.onmessage = ({ data }) => {
+      clearTimeout(timeout);
+      channel.port1.close();
+      if (pendingSwWorker !== worker || !/^\d{1,6}(?:\.\d{1,6}){2}$/.test(data?.version || '')) return;
+      title.textContent = `Доступна JANDY ${data.version}`;
+      if (typeof data.summary === 'string') notes.textContent = safeStr(data.summary, '', 160);
+    };
+    try { worker.postMessage({ type: 'GET_RELEASE' }, [channel.port2]); }
+    catch (_) { clearTimeout(timeout); channel.port1.close(); channel.port2.close(); }
   }
 
   function hideSwUpdateBanner() {
-    const banner = document.getElementById('sw-update-banner');
-    if (banner) banner.classList.add('hidden');
+    swBannerRequested = false;
+    syncSwBannerVisibility();
   }
 
   function registerServiceWorker() {
@@ -852,7 +884,10 @@
 
   function initInstallAndWebViewHints() {
     const installBtn = document.getElementById('install-pwa-btn');
+    const showSafariInstructions = IS_IOS_SAFARI && !IS_STANDALONE;
+    if (showSafariInstructions && installBtn) installBtn.classList.remove('hidden');
     window.addEventListener('beforeinstallprompt', (e) => {
+      if (IS_STANDALONE || IS_APPLE_MOBILE) return;
       e.preventDefault();
       deferredInstallPrompt = e;
       if (installBtn) installBtn.classList.remove('hidden');
@@ -865,34 +900,29 @@
     });
 
     if (installBtn) {
-      const showSafariInstructions = IS_IOS_SAFARI && !IS_STANDALONE;
-      if (showSafariInstructions) installBtn.classList.remove('hidden');
       installBtn.onclick = async () => {
         closeDropdown(true);
         if (!deferredInstallPrompt) {
           if (showSafariInstructions) openSafariInstallModal(document.getElementById('header-menu-btn'));
           return;
         }
-        try {
-          deferredInstallPrompt.prompt();
-          await deferredInstallPrompt.userChoice;
-        } catch (e) {}
+        const prompt = deferredInstallPrompt;
         deferredInstallPrompt = null;
         installBtn.classList.add('hidden');
+        try {
+          await prompt.prompt();
+          await prompt.userChoice;
+        } catch (_) {}
       };
     }
 
-    // Detect iOS in-app WebViews (Instagram, Facebook, Telegram, VK, Gmail, Line, TikTok)
-    const ua = navigator.userAgent || '';
-    const isIos = /iPhone|iPad|iPod/i.test(ua);
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    const isInAppWebView = isIos && !isStandalone && (
-      /FBAN|FBAV|Instagram|Telegram|VKClient|GSA\/|Line\/|Musical_ly|BytedanceWebview|Twitter/i.test(ua) ||
-      (/AppleWebKit/i.test(ua) && !/Safari/i.test(ua))
-    );
+    const isInAppWebView = IS_APPLE_MOBILE && !IS_STANDALONE
+      && (IN_APP_IOS || (/AppleWebKit/i.test(APP_USER_AGENT) && !/Safari/i.test(APP_USER_AGENT)));
     const webViewBanner = document.getElementById('webview-install-banner');
     const webViewClose = document.getElementById('webview-banner-close');
-    if (isInAppWebView && webViewBanner && !sessionStorage.getItem('jandy_webview_hint_closed')) {
+    let hintClosed = false;
+    try { hintClosed = sessionStorage.getItem('jandy_webview_hint_closed') === '1'; } catch (_) {}
+    if (isInAppWebView && webViewBanner && !hintClosed) {
       webViewBanner.classList.remove('hidden');
     }
     if (webViewClose && webViewBanner) {
@@ -1148,10 +1178,35 @@
   }
 
   /* ---- Toast with Optional 5-Second Undo (P1-3) ---- */
+  function armToastTimeout(el, remaining) {
+    el._remaining = 0;
+    el._expiresAt = Date.now() + remaining;
+    el._t = setTimeout(() => {
+      el.classList.add('hidden');
+      el._expiresAt = 0;
+    }, remaining);
+  }
+
+  function suspendToastUndo() {
+    const el = document.getElementById('toast');
+    if (!el || el.classList.contains('hidden') || !el.querySelector('.toast-undo-btn') || !el._expiresAt) return;
+    el._remaining = Math.max(1, el._expiresAt - Date.now());
+    el._expiresAt = 0;
+    clearTimeout(el._t);
+  }
+
+  function resumeToastUndo() {
+    const el = document.getElementById('toast');
+    if (el && !el.classList.contains('hidden') && el._remaining && el.querySelector('.toast-undo-btn')) {
+      armToastTimeout(el, el._remaining);
+    }
+  }
   function showToast(msg, undoAction = null, durationMs = 2800) {
     const el = document.getElementById('toast');
     if (!el) return;
     clearTimeout(el._t);
+    el._remaining = 0;
+    el._expiresAt = 0;
     el.innerHTML = '';
     const span = document.createElement('span');
     span.textContent = msg;
@@ -1171,7 +1226,11 @@
     }
 
     el.classList.remove('hidden');
-    el._t = setTimeout(() => el.classList.add('hidden'), undoAction ? Math.max(5000, durationMs) : durationMs);
+    if (undoAction && !document.getElementById('modal-backdrop').inert) {
+      el._remaining = Math.max(5000, durationMs);
+    } else {
+      armToastTimeout(el, undoAction ? Math.max(5000, durationMs) : durationMs);
+    }
   }
 
   /* ---- P0-1: Mobile-Safe Notifications via ServiceWorkerRegistration.showNotification() ---- */
@@ -2177,7 +2236,7 @@
         </div>
         <div class="glass-inset p-3 text-[13px] mb-4 text-primary">${escHtml(state.simplifiedStep)}</div>
         <div class="flex flex-col gap-2">
-          <button type="button" id="confirm-simp-btn" class="glass-tile glass-tile-active cta-primary sage-confirm w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
+          <button type="button" id="confirm-simp-btn" class="glass-tile glass-tile-active cta-primary cta-confirm w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
             <span class="text-[14px] font-semibold">Да, заменить на более простой</span>
             <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span>
           </button>
@@ -2289,6 +2348,8 @@
       lastFocusedBeforeModal = candidate && candidate !== document.body && candidate.getClientRects().length
         && !document.getElementById('header-dropdown').contains(candidate) ? candidate : menuBtn;
       closeDropdown();
+      // Keep form feedback visible without losing the time to undo a prior action.
+      suspendToastUndo();
       // Keep the live toast available for forms, but isolate the background UI.
       modalBackground = Array.from(backdrop.parentElement.children)
         .filter(el => el !== backdrop && el.id !== 'toast' && !el.inert);
@@ -2312,8 +2373,9 @@
     backdrop.classList.add('hidden');
     backdrop.querySelector('#modal-panel').replaceChildren();
     modalEnterHandler = null;
-    modalBackground.forEach(el => { el.inert = false; });
+    modalBackground.forEach(el => { el.inert = el.id === 'sw-update-banner' && el.classList.contains('hidden'); });
     modalBackground = [];
+    resumeToastUndo();
     if (!skipFocusRestore) {
       const target = lastFocusedBeforeModal?.isConnected && lastFocusedBeforeModal.getClientRects().length
         ? lastFocusedBeforeModal : document.getElementById('header-menu-btn');
@@ -2553,7 +2615,7 @@
       state.victoriesArchive = state.victoriesArchive.concat(victories);
       state.totalFocusMinutes = safeNonNegNum(state.totalFocusMinutes, 0)
         + victories.reduce((sum, victory) => sum + safeNonNegNum(victory.focusMinutes, 0), 0);
-      closeModal(true);
+      closeModal();
       render();
       showToast('Добавлено: ' + tasks.length + ' ' + pluralizeRu(tasks.length, 'задача', 'задачи', 'задач')
         + ' и ' + victories.length + ' ' + pluralizeRu(victories.length, 'победа', 'победы', 'побед'));
@@ -2567,7 +2629,7 @@
       preview.llmConfig = state.llmConfig;
       state = preview;
       lastQueuedSnapshot = null;
-      closeModal(true);
+      closeModal();
       restoreTimersAfterLoad();
       syncThemeUi();
       render();
@@ -2748,7 +2810,7 @@
         runBtn.disabled = true;
         try {
           await exportEncryptedBackup(pwd);
-          if (runBtn.isConnected) closeModal(true);
+          if (runBtn.isConnected) closeModal();
           showToast('Зашифрованный бэкап сохранён');
         } catch (e) {
           showToast(e && e.message === 'size' ? 'Копия слишком большая для шифрованного экспорта. Попробуй JSON.' : 'Не удалось зашифровать бэкап');
@@ -2809,7 +2871,7 @@
       };
       saveState();
       updateChrome();
-      closeModal(true);
+      closeModal();
       showToast(state.llmConfig.apiKey ? 'Настройки AI-разбивки сохранены локально' : 'Используется локальная контекстная разбивка');
     };
     openModal(`
@@ -2834,7 +2896,7 @@
           <label for="llm-key-input" class="block text-[11px] mb-1 pl-1 text-secondary">API-ключ (хранится только в твоём браузере)</label>
           <input id="llm-key-input" type="password" value="${escHtml(cfg.apiKey)}" placeholder="sk-..." class="w-full px-3.5 py-2.5 glass-inset text-primary" />
         </div>
-        <button type="button" id="save-llm-btn" class="glass-tile glass-tile-active cta-primary sage-confirm w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
+        <button type="button" id="save-llm-btn" class="glass-tile glass-tile-active cta-primary cta-confirm w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
           <span class="text-[14px] font-semibold">Сохранить</span>
           <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span>
         </button>
@@ -2966,7 +3028,7 @@
           <div id="edit-subtasks-list" class="space-y-2"></div>
         </div>
         <div class="flex flex-col gap-2 pt-2">
-          <button type="button" id="save-edit-task-btn" class="glass-tile glass-tile-active cta-primary sage-confirm w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill"><span class="text-[14px] font-semibold">Сохранить</span><span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span></button>
+          <button type="button" id="save-edit-task-btn" class="glass-tile glass-tile-active cta-primary cta-confirm w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill"><span class="text-[14px] font-semibold">Сохранить</span><span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span></button>
           <button type="button" id="delete-edit-task-btn" class="glass-tile w-full pl-5 pr-3 py-2.5 flex items-center justify-between text-left radius-pill min-h-44 text-red border-red-soft"><span class="text-[13.5px] font-medium">Удалить задачу</span><span class="shrink-0">${ic('trash', 16)}</span></button>
         </div>
       </div>
@@ -3055,7 +3117,7 @@
       </div>
       <p class="text-[13px] mb-3 text-secondary">${escHtml(qObj.question)}</p>
       <textarea id="edit-slot-input" rows="3" aria-label="${escHtml(qObj.label)}" class="w-full p-3.5 text-[16px] outline-none mb-3 glass-inset text-primary radius-20">${escHtml(prevVal)}</textarea>
-      <button type="button" id="save-slot-edit" class="glass-tile glass-tile-active cta-primary sage-confirm w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill"><span class="text-[14px] font-semibold">Сохранить</span><span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span></button>
+      <button type="button" id="save-slot-edit" class="glass-tile glass-tile-active cta-primary cta-confirm w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill"><span class="text-[14px] font-semibold">Сохранить</span><span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span></button>
     `, saveSlot, triggerEl);
     document.getElementById('close-slot-x').onclick = () => closeModal();
     document.getElementById('save-slot-edit').onclick = saveSlot;
@@ -3161,7 +3223,7 @@
           <button type="button" id="close-switch-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
         </div>
         <div class="flex flex-col gap-2">
-          <button type="button" id="switch-save-btn" class="glass-tile glass-tile-active cta-primary sage-confirm w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
+          <button type="button" id="switch-save-btn" class="glass-tile glass-tile-active cta-primary cta-confirm w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
             <span class="text-[14px] font-semibold">Сохранить минуты и начать новую</span>
             <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span>
           </button>
@@ -3483,7 +3545,7 @@
           <button type="button" id="dismiss-missed-alarm" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть напоминание">✕</button>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" id="missed-alarm-start-btn" class="glass-badge glass-chip flex-1 text-center font-medium">Начать сейчас</button>
+          <button type="button" id="missed-alarm-start-btn" class="cta-main glass-badge glass-chip flex-1 text-center font-medium">Начать сейчас</button>
           <button type="button" id="missed-alarm-reschedule-btn" class="glass-badge glass-chip flex-1 text-center font-medium">Перенести</button>
         </div>
       </div>` : '';
@@ -3505,7 +3567,7 @@
             <div id="home-alarm-wait-clock" class="mono text-[18px] font-semibold shrink-0">${formatHHMMSS(remSec)}</div>
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" id="home-start-now-btn" class="glass-badge glass-chip flex-1 text-center font-medium text-primary">Начать сейчас</button>
+            <button type="button" id="home-start-now-btn" class="cta-main glass-badge glass-chip flex-1 text-center font-medium text-primary">Начать сейчас</button>
             <button type="button" id="home-cancel-alarm-btn" class="glass-badge glass-chip px-3.5 text-red">Отменить</button>
           </div>
         </div>`;
@@ -3565,7 +3627,7 @@
           </span>
           <span class="maritime-feature-chevron" aria-hidden="true">›</span>
         </button>
-        <div id="home-breakdown-result" aria-live="polite">${renderFocusScenarioPreview()}</div>
+        <div id="home-breakdown-result" class="scenario-preview-host" aria-live="polite">${renderFocusScenarioPreview()}</div>
         <button type="button" id="quick-start-5m-btn" class="glass-tile maritime-feature-action maritime-feature-start">
           <span class="maritime-feature-icon" aria-hidden="true">${ic('play', 16)}</span>
           <span class="maritime-feature-action-copy">
@@ -3671,7 +3733,7 @@
           </div>
           ${stepEditor}
           <p class="text-[12.5px] leading-relaxed text-secondary">${escHtml(planData.hint)}</p>
-          ${pillCta('try-2min-btn', 'Попробовать 2 минуты', `Задача: ${taskTitle}`, ic('play', 18))}
+          ${pillCta('try-2min-btn', 'Попробовать 2 минуты', `Задача: ${taskTitle}`, ic('play', 18), true, 'cta-confirm')}
         </div>
         ${cbtCard}
         ${groundingCard}
@@ -3799,7 +3861,7 @@
 
       ${timerOnly ? '' : subtasksHtml}
 
-      ${pillCta('step-done-btn', timerOnly ? 'Завершить подход' : 'Шаг сделан!', 'Засчитать подход в 1 касание', ic('check', 22, 2.4))}
+      ${pillCta('step-done-btn', timerOnly ? 'Завершить подход' : 'Шаг сделан!', 'Засчитать подход в 1 касание', ic('check', 22, 2.4), true, 'cta-confirm completion-action')}
 
       ${timerOnly ? '' : `<div class="grid grid-cols-2 gap-2.5">
         <button type="button" id="simplify-step-btn" class="glass-tile p-3.5 text-left flex flex-col justify-between active:scale-[0.98] min-h-76">
@@ -3850,7 +3912,7 @@
 
       ${getLatestAnchorCard()}
       <div class="space-y-2">${cards}</div>
-      ${selected ? pillCta('restart-micro-btn', 'Попробовать 2 минуты', 'Запустить короткий таймер работы', ic('play', 18)) : ''}
+      ${selected ? pillCta('restart-micro-btn', 'Попробовать 2 минуты', 'Запустить короткий таймер работы', ic('play', 18), true, 'cta-confirm') : ''}
     </div>`;
   }
 
@@ -3933,7 +3995,7 @@
           <input id="v-diff-input" type="text" value="${escHtml(state.victoryAnswers.difficulties)}" placeholder="Трудности (по желанию)" class="w-full px-3.5 py-2.5 glass-inset text-[15px] text-primary" />
           <input id="v-thought-input" type="text" value="${escHtml(state.victoryAnswers.thoughts)}" placeholder="Мысли в процессе (по желанию)" class="w-full px-3.5 py-2.5 glass-inset text-[15px] text-primary" />
         </div>
-        <button type="button" id="save-victory-note-btn" class="glass-tile glass-tile-active w-full py-2.5 text-center text-[13.5px] font-semibold radius-pill min-h-44">Сохранить заметку</button>
+        <button type="button" id="save-victory-note-btn" class="cta-main glass-tile glass-tile-active w-full py-2.5 text-center text-[13.5px] font-semibold radius-pill min-h-44">Сохранить заметку</button>
       </div>` : '';
 
     return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
@@ -3956,7 +4018,7 @@
       </section>
 
       ${linkedTask ? `
-      <button type="button" id="toggle-victory-task-done" aria-pressed="${isWholeDone}" class="glass-tile ${isWholeDone ? 'glass-tile-active' : ''} w-full px-4 py-3 text-left flex items-center justify-between gap-3 active:scale-[0.98] min-h-54 radius-22">
+      <button type="button" id="toggle-victory-task-done" aria-pressed="${isWholeDone}" class="whole-task-confirm glass-tile ${isWholeDone ? 'glass-tile-active' : ''} w-full px-4 py-3 text-left flex items-center justify-between gap-3 active:scale-[0.98] min-h-54 radius-22">
         <div class="min-w-0">
           <div class="text-[14px] font-semibold">${isWholeDone ? 'Вся задача отмечена выполненной' : 'Отметить всю задачу выполненной'}</div>
           <div class="text-[12px] mt-0.5 text-secondary">${isWholeDone ? 'Нажми ещё раз, если нужно вернуть в список' : 'Оставь выключенным, если ещё вернёшься к ней'}</div>
@@ -3977,8 +4039,8 @@
       ${renderIosPwaHintCard(false)}
 
       <div class="space-y-2 pt-0.5">
-        ${!isWholeDone ? pillCta('continue-next-step-btn', state.timerOnlyFocus ? 'Продолжить с таймером' : 'Сделать ещё 1 шаг (+5 мин)', 'Использовать набранный импульс по этой задаче', ic('play', 18)) : ''}
-        ${pillCta('goto-home-done', 'К следующей задаче', 'Вернуться на главный экран «Фокус»', ic('plus', 20, 2.2), isWholeDone)}
+        ${!isWholeDone ? pillCta('continue-next-step-btn', state.timerOnlyFocus ? 'Продолжить с таймером' : 'Сделать ещё 1 шаг (+5 мин)', 'Использовать набранный импульс по этой задаче', ic('play', 18), true, 'cta-confirm') : ''}
+        ${pillCta('goto-home-done', 'К следующей задаче', 'Вернуться на главный экран «Фокус»', ic('plus', 20, 2.2), isWholeDone, 'cta-confirm')}
         ${pillCta('goto-counter-done', 'Открыть Прогресс', 'Посмотреть архив побед и паттерны', ic('up', 20, 2.2), false)}
       </div>
     </div>`;
@@ -4018,7 +4080,7 @@
       : '';
 
     const inputBlock = allFilled
-      ? pillCta('deep-start-focus-btn', 'Начать на 5 минут по плану', 'Смысл и ресурсы перенесутся в таймер', ic('play', 18))
+      ? pillCta('deep-start-focus-btn', 'Начать на 5 минут по плану', 'Смысл и ресурсы перенесутся в таймер', ic('play', 18), true, 'cta-confirm')
       : `
         <div class="flex flex-wrap gap-2">${qObj.chips.map(c => `<button type="button" data-chip="${escHtml(c)}" class="glass-badge glass-chip">+ ${escHtml(c)}</button>`).join('')}</div>
         <div class="space-y-1.5">
@@ -4339,7 +4401,10 @@
     document.documentElement.classList.toggle('dark', state.theme === 'dark');
     document.documentElement.classList.toggle('light', state.theme === 'light');
     const themeLbl = document.getElementById('theme-label');
-    if (themeLbl) themeLbl.textContent = state.theme === 'dark' ? 'Тёмная' : 'Светлая';
+    if (themeLbl) {
+      themeLbl.textContent = state.theme === 'dark' ? 'Тёмная' : 'Светлая';
+      themeLbl.closest('button').setAttribute('aria-label', `Тема: ${themeLbl.textContent}`);
+    }
     const metaTheme = document.getElementById('meta-theme-color');
     if (metaTheme) metaTheme.setAttribute('content', state.theme === 'dark' ? '#0a0d11' : '#fbf8f2');
     const slot = document.getElementById('header-logo-slot');
@@ -4351,12 +4416,16 @@
     document.getElementById('header-subtitle').textContent = labels[state.navTab] || labels.dialog;
 
     const menuSoundLbl = document.getElementById('menu-sound-label');
-    if (menuSoundLbl) menuSoundLbl.textContent = state.soundEnabled ? 'Вкл' : 'Выкл';
+    if (menuSoundLbl) {
+      menuSoundLbl.textContent = state.soundEnabled ? 'Включён' : 'Выключен';
+      menuSoundLbl.closest('button').setAttribute('aria-label', state.soundEnabled ? 'Звук: включён' : 'Звук: выключен');
+    }
 
     const llmBadge = document.getElementById('llm-status-badge');
     if (llmBadge) {
       const hasLlm = Boolean(state.llmConfig && state.llmConfig.endpoint && state.llmConfig.apiKey);
-      llmBadge.textContent = hasLlm ? 'AI вкл' : 'Локально';
+      llmBadge.textContent = hasLlm ? 'Свой ИИ' : 'Локально';
+      llmBadge.closest('button').setAttribute('aria-label', hasLlm ? 'Умная разбивка: свой ИИ подключён' : 'Умная разбивка: локально');
     }
 
     const bottomNav = document.getElementById('bottom-nav');
@@ -5071,6 +5140,7 @@
     dropdown.classList.add('hidden');
     dropdown.inert = true;
     menuBtn.setAttribute('aria-expanded', 'false');
+    syncSwBannerVisibility();
     if (restoreFocus) menuBtn.focus();
   }
 
@@ -5078,6 +5148,7 @@
     dropdown.inert = false;
     dropdown.classList.remove('hidden');
     menuBtn.setAttribute('aria-expanded', 'true');
+    syncSwBannerVisibility();
     const items = getVisibleMenuItems();
     items[last ? items.length - 1 : 0]?.focus();
   }
@@ -5221,7 +5292,10 @@
         <button type="button" id="close-diag-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
       </div>
       <div class="space-y-3 text-[13px] leading-relaxed text-secondary">
-        <p>Задачи, шаги и журнал ошибок по умолчанию хранятся в этом браузере. JANDY не использует трекеры.</p>
+        <p>${escHtml(RELEASE_SUMMARY)}</p>
+        <p>Задачи, шаги и прогресс хранятся на этом устройстве в хранилищах браузера (localStorage и IndexedDB). Журнал ошибок тоже остаётся в браузере. JANDY не использует трекеры.</p>
+        <p>Без подключённого сервиса ИИ «Умная разбивка» подбирает шаги по готовым сценариям и локальной модели, не отправляя задачу в интернет.</p>
+        <p class="text-[12px] text-muted">Если сообщаешь об ошибке, укажи версию. Перед отправкой диагностики проверь, нет ли в ней личных сведений.</p>
         <p class="text-[12px] text-muted">При голосовом вводе браузер может передать аудио своему сервису. Если подключишь свой сервис ИИ, ему будет отправлен текст задачи для разбивки. <a href="./privacy.html" class="underline text-primary">Полная политика приватности</a></p>
         <div class="pt-1">
           <div class="text-[12px] font-semibold text-primary mb-2">Локальный журнал ошибок (${logs.length}/${MAX_ERROR_LOGS})</div>
@@ -5306,7 +5380,7 @@
 
   const swDismissBtn = document.getElementById('sw-update-dismiss-btn');
   if (swDismissBtn) {
-    swDismissBtn.onclick = () => hideSwUpdateBanner();
+    swDismissBtn.onclick = () => { hideSwUpdateBanner(); menuBtn.focus(); };
   }
 
   document.getElementById('load-demo-btn').onclick = () => {
@@ -5319,7 +5393,27 @@
     openClearAllOptions(menuBtn);
   };
 
+  function trackChromeHeights() {
+    const header = document.querySelector('.app-shell > header');
+    const nav = document.querySelector('.app-shell > nav');
+    if (!header || !nav) return;
+    const root = document.documentElement;
+    const update = () => {
+      root.style.setProperty('--header-height', `${Math.ceil(header.getBoundingClientRect().height)}px`);
+      root.style.setProperty('--bottom-nav-height', `${Math.ceil(nav.getBoundingClientRect().height)}px`);
+    };
+    update();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(update);
+      observer.observe(header);
+      observer.observe(nav);
+    } else {
+      window.addEventListener('resize', update, { passive: true });
+    }
+  }
+
   /* ---- Bootstrap ---- */
+  trackChromeHeights();
   document.getElementById('settings-version').textContent = `Версия ${APP_VERSION}`;
   registerServiceWorker();
   requestPersistentStorage();

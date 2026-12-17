@@ -36,13 +36,13 @@
       <div class="flex items-center gap-2.5 min-w-0">
         <div id="header-logo-slot" role="img" aria-hidden="true" class="w-11 h-11 flex items-center justify-center shrink-0 logo-slot-offset"></div>
         <div class="min-w-0">
-          <h1 id="header-title" class="text-[17px] font-semibold tracking-tight truncate text-primary">JANDY</h1>
-          <p id="header-subtitle" class="text-[11px] truncate text-secondary">Фокус</p>
+          <h1 id="header-title" class="app-brand-name text-[17px] font-semibold tracking-tight truncate text-primary">JANDY</h1>
+          <p id="header-subtitle" class="app-brand-context text-[11px] truncate text-secondary">Фокус</p>
         </div>
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="top-timer-pill" type="button" class="hidden glass-pill-input flex items-center gap-1.5 px-3 py-2 transition-colors cursor-pointer min-h-44" title="Активный таймер" aria-label="Управление таймером">
+        <button id="top-timer-pill" type="button" class="top-timer-pill hidden glass-pill-input flex items-center gap-1.5 px-3 py-2 transition-colors cursor-pointer min-h-44" title="Активный таймер" aria-label="Управление таймером">
           <span id="top-timer-icon" class="w-4 h-4 rounded-full flex items-center justify-center top-timer-icon-ring">
             <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
           </span>
@@ -61,14 +61,14 @@
               <circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/>
             </svg>
           </button>
-          <div id="header-dropdown" role="menu" aria-label="Настройки приложения" inert class="hidden absolute right-0 mt-2 w-64 rounded-[24px] z-50 py-2 px-1.5 glass-modal-panel">
+          <div id="header-dropdown" role="menu" aria-label="Настройки приложения" inert class="settings-popover hidden absolute right-0 mt-2 w-64 rounded-[24px] z-50 py-2 px-1.5 glass-modal-panel">
             <div role="group" aria-label="Внешний вид и звук">
               <p class="settings-group-label" aria-hidden="true">Внешний вид и звук</p>
-              <button id="toggle-theme-btn" type="button" role="menuitem" class="menu-item-btn text-primary">
-                <span>Тема</span><span id="theme-label" class="glass-badge">Тёмная</span>
+              <button id="toggle-theme-btn" type="button" role="menuitem" aria-label="Тема: Тёмная" class="menu-item-btn text-primary">
+                <span id="theme-setting-name">Тема</span><span id="theme-label" class="glass-badge">Тёмная</span>
               </button>
-              <button id="menu-sound-btn" type="button" role="menuitem" class="menu-item-btn text-primary">
-                <span>Звук</span><span id="menu-sound-label" class="glass-badge">Вкл</span>
+              <button id="menu-sound-btn" type="button" role="menuitem" aria-label="Звук: включён" class="menu-item-btn text-primary">
+                <span id="sound-setting-name">Звук</span><span id="menu-sound-label" class="glass-badge">Включён</span>
               </button>
             </div>
             <div role="group" aria-label="Резервные копии и приватность">
@@ -82,8 +82,8 @@
               <p class="settings-group-label" aria-hidden="true">Помощь и инструменты</p>
               <button id="menu-help-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Как это работает</button>
               <button id="install-pwa-btn" type="button" role="menuitem" class="hidden menu-item-btn text-primary">Установить JANDY</button>
-              <button id="llm-settings-btn" type="button" role="menuitem" class="menu-item-btn text-primary">
-                <span>Умная разбивка</span><span id="llm-status-badge" class="glass-badge">Локально</span>
+              <button id="llm-settings-btn" type="button" role="menuitem" aria-label="Умная разбивка: локально" aria-haspopup="dialog" class="menu-item-btn text-primary">
+                <span id="decomposition-setting-name">Умная разбивка</span><span id="llm-status-badge" class="glass-badge">Локально</span>
               </button>
               <button id="load-demo-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Загрузить демо-пример</button>
             </div>
@@ -100,14 +100,17 @@
     <!-- Non-intrusive iOS in-app WebView hint -->
     <div id="webview-install-banner" role="region" aria-label="Подсказка по установке" class="hidden webview-banner mx-4 mt-2 px-3.5 py-2.5 flex items-center justify-between gap-2.5">
       <p class="text-[12px] leading-snug text-secondary">Открой JANDY в Safari. Нажми «Поделиться» (квадрат со стрелкой вверх) → «На экран „Домой“» → «Добавить».</p>
-      <button id="webview-banner-close" type="button" class="glass-badge cursor-pointer shrink-0" aria-label="Скрыть подсказку">Понятно</button>
+      <button id="webview-banner-close" type="button" class="webview-dismiss glass-badge cursor-pointer shrink-0" aria-label="Скрыть подсказку">Понятно</button>
     </div>
 
     <!-- Non-intrusive Service Worker update banner -->
-    <div id="sw-update-banner" role="status" aria-live="polite" class="hidden sw-update-banner glass-modal-panel px-4 py-2.5 flex items-center justify-between gap-3">
-      <span class="text-[12.5px] font-medium text-primary">Доступна новая версия JANDY</span>
+    <div id="sw-update-banner" inert class="hidden sw-update-banner glass-modal-panel px-4 py-2.5 flex items-center justify-between gap-3">
+      <div role="status" aria-live="polite" aria-atomic="true">
+        <p id="sw-update-title" class="text-[12.5px] font-semibold text-primary">Доступна новая версия JANDY</p>
+        <p id="sw-update-summary" class="text-[12px] text-secondary"></p>
+      </div>
       <div class="flex items-center gap-2 shrink-0">
-        <button id="sw-update-apply-btn" type="button" class="glass-badge sw-update-cta cursor-pointer">Обновить</button>
+        <button id="sw-update-apply-btn" type="button" class="cta-main glass-badge sw-update-cta cursor-pointer">Обновить</button>
         <button id="sw-update-dismiss-btn" type="button" class="glass-badge cursor-pointer" aria-label="Отложить обновление">Позже</button>
       </div>
     </div>
