@@ -3414,7 +3414,7 @@
 
       ${timerOnly ? '' : subtasksHtml}
 
-      ${pillCta('step-done-btn', timerOnly ? 'Завершить подход' : 'Шаг сделан!', 'Засчитать подход в 1 касание', ic('check', 22, 2.4), true, 'border-green')}
+      ${pillCta('step-done-btn', timerOnly ? 'Завершить подход' : 'Шаг сделан!', 'Засчитать подход в 1 касание', ic('check', 22, 2.4))}
 
       ${timerOnly ? '' : `<div class="grid grid-cols-2 gap-2.5">
         <button type="button" id="simplify-step-btn" class="glass-tile p-3.5 text-left flex flex-col justify-between active:scale-[0.98] min-h-76">

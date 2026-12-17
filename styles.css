@@ -18,6 +18,9 @@
   --peach-edge: #ffbb79;
   --peach-surface: #38291f;
   --peach-label: #ffcf9e;
+  --sage-surface: #304635;
+  --sage-hover: #3a5340;
+  --sage-edge: #a1c098;
   --lighthouse-lamp: #fbbf24;
   --lighthouse-rock: #27272a;
   --accent-on-primary: #09090b;
@@ -67,6 +70,9 @@ html.light {
   --peach-edge: #954a13;
   --peach-surface: #fff3e6;
   --peach-label: #763706;
+  --sage-surface: #dfead8;
+  --sage-hover: #d1e1c9;
+  --sage-edge: #57744e;
   --lighthouse-lamp: #d97706;
   --lighthouse-rock: #3b5344;
   --accent-on-primary: #ffffff;
@@ -757,15 +763,28 @@ button.cta-primary, #home-scenario-btn, button[data-focus-scenario][aria-pressed
 #home-scenario-btn, button[data-focus-scenario][aria-pressed="true"] {
   color: var(--peach-label);
 }
-.cta-primary .glass-orb-primary, #quick-start-5m-btn {
+.cta-primary .glass-orb-primary,
+:is(#step-done-btn, #continue-next-step-btn) .glass-orb-primary,
+#quick-start-5m-btn {
   background: var(--peach-fill);
   border-color: var(--peach-edge);
   color: #321c0b;
   box-shadow: 0 4px 12px rgba(99, 50, 14, 0.14), inset 0 1px 1px rgba(255, 255, 255, 0.45);
 }
 #quick-start-5m-btn .text-secondary { color: #543119; }
-.cta-primary:hover .glass-orb-primary, #quick-start-5m-btn:hover {
+.cta-primary:hover .glass-orb-primary,
+:is(#step-done-btn, #continue-next-step-btn):hover .glass-orb-primary,
+#quick-start-5m-btn:hover {
   background: var(--peach-hover);
+}
+/* Completion and continuation share a sage pill and the standard peach icon. */
+:is(#step-done-btn, #continue-next-step-btn) {
+  background: var(--sage-surface);
+  border-color: var(--sage-edge);
+}
+:is(#step-done-btn, #continue-next-step-btn):hover {
+  background: var(--sage-hover);
+  border-color: var(--sage-edge);
 }
 button.glass-tile.text-amber, .glass-badge.text-amber { color: var(--accent-amber); }
 button.glass-tile.text-amber, .glass-badge.bg-amber-soft { background: var(--accent-amber-soft); }
