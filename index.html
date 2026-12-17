@@ -27,17 +27,17 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="./styles.css" />
-  <title>Маленький шаг к задаче</title>
+  <title>JANDY — Маленький шаг к задаче</title>
 </head>
 <body>
   <div class="app-shell" id="app">
     <!-- Top App Bar -->
     <header class="sticky top-0 z-30 px-4 pt-2.5 pb-2 flex items-center justify-between gap-2 glass-header">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div id="header-logo-slot" role="img" aria-label="Логотип JANDY" class="w-11 h-11 flex items-center justify-center shrink-0 logo-slot-offset"></div>
+        <div id="header-logo-slot" role="img" aria-hidden="true" class="w-11 h-11 flex items-center justify-center shrink-0 logo-slot-offset"></div>
         <div class="min-w-0">
-          <h1 id="header-title" class="text-[17px] font-semibold tracking-tight truncate text-primary">Фокус</h1>
-          <p id="header-subtitle" class="text-[11px] truncate text-secondary">Маленький шаг к задаче</p>
+          <h1 id="header-title" class="text-[17px] font-semibold tracking-tight truncate text-primary">JANDY</h1>
+          <p id="header-subtitle" class="text-[11px] truncate text-secondary">Фокус</p>
         </div>
       </div>
 
@@ -61,67 +61,37 @@
               <circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/>
             </svg>
           </button>
-          <div id="header-dropdown" role="menu" aria-label="Настройки приложения" class="hidden absolute right-0 mt-2 w-64 rounded-[24px] z-50 py-2 px-1.5 glass-modal-panel">
-            <button id="install-pwa-btn" type="button" role="menuitem" class="hidden menu-item-btn text-primary">
-              <span>Установить приложение</span>
-              <span class="glass-badge">PWA</span>
-            </button>
-            <button id="toggle-theme-btn" type="button" role="menuitem" class="menu-item-btn text-primary">
-              <span>Тема</span>
-              <span id="theme-label" class="glass-badge">Тёмная</span>
-            </button>
-            <button id="menu-sound-btn" type="button" role="menuitem" class="menu-item-btn text-primary">
-              <span>Звук</span>
-              <span id="menu-sound-label" class="glass-badge">Вкл</span>
-            </button>
-            <button id="menu-help-btn" type="button" role="menuitem" class="menu-item-btn text-primary">
-              <span>Как это работает</span>
-              <span class="glass-badge">?</span>
-            </button>
-            <div class="menu-divider"></div>
-            <button id="export-backup-btn" type="button" role="menuitem" class="menu-item-btn text-primary">
-              <span>Экспорт данных</span>
-              <span class="glass-badge mono">JSON</span>
-            </button>
-            <button id="import-backup-btn" type="button" role="menuitem" class="menu-item-btn text-primary">
-              <span>Импорт данных</span>
-              <span class="glass-badge mono">JSON</span>
-            </button>
-            <button id="encrypted-backup-btn" type="button" role="menuitem" class="menu-item-btn text-primary">
-              <span>Шифр. бэкап</span>
-              <span class="glass-badge mono">AES</span>
-            </button>
-            <button id="llm-settings-btn" type="button" role="menuitem" class="menu-item-btn text-primary">
-              <span>Умная разбивка</span>
-              <span id="llm-status-badge" class="glass-badge">Локально</span>
-            </button>
-            <button id="diagnostics-privacy-btn" type="button" role="menuitem" class="menu-item-btn text-primary">
-              <span>Приватность и лог</span>
-              <span id="error-log-badge" class="glass-badge mono">0</span>
-            </button>
-            <div class="menu-divider"></div>
-            <button id="load-demo-btn" type="button" role="menuitem" class="menu-item-btn text-secondary">
-              <span>Загрузить демо-пример</span>
-              <span class="glass-badge">Демо</span>
-            </button>
-            <button id="clear-all-data-btn" type="button" role="menuitem" class="menu-item-btn text-red">
-              <span>Очистить все данные</span>
-              <span class="glass-badge badge-danger">✕</span>
-            </button>
-
-            <!-- Developer-only section (unlocked by 5 clicks on logo or devMode flag) -->
-            <div id="dev-menu-section" class="hidden">
-              <div class="menu-divider"></div>
-              <div class="px-3.5 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-muted">Режим разработчика</div>
-              <button id="open-tool-log-btn" type="button" role="menuitem" class="menu-item-btn text-primary text-[13px]">
-                <span>@Tool Лог</span>
-                <span id="tool-log-count" class="glass-badge mono">0</span>
+          <div id="header-dropdown" role="menu" aria-label="Настройки приложения" inert class="hidden absolute right-0 mt-2 w-64 rounded-[24px] z-50 py-2 px-1.5 glass-modal-panel">
+            <div role="group" aria-label="Внешний вид и звук">
+              <p class="settings-group-label" aria-hidden="true">Внешний вид и звук</p>
+              <button id="toggle-theme-btn" type="button" role="menuitem" class="menu-item-btn text-primary">
+                <span>Тема</span><span id="theme-label" class="glass-badge">Тёмная</span>
               </button>
-              <button id="demo-test-3s-btn" type="button" role="menuitem" class="menu-item-btn text-amber text-[13px]">
-                <span>Тест таймера</span>
-                <span class="glass-badge mono">00:03</span>
+              <button id="menu-sound-btn" type="button" role="menuitem" class="menu-item-btn text-primary">
+                <span>Звук</span><span id="menu-sound-label" class="glass-badge">Вкл</span>
               </button>
             </div>
+            <div role="group" aria-label="Резервные копии и приватность">
+              <p class="settings-group-label" aria-hidden="true">Копии и приватность</p>
+              <button id="export-backup-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Скачать копию</button>
+              <button id="import-backup-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Восстановить из файла</button>
+              <button id="encrypted-backup-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Копия с паролем</button>
+              <button id="diagnostics-privacy-btn" type="button" role="menuitem" class="menu-item-btn text-primary">О приложении и данных</button>
+            </div>
+            <div role="group" aria-label="Помощь и инструменты">
+              <p class="settings-group-label" aria-hidden="true">Помощь и инструменты</p>
+              <button id="menu-help-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Как это работает</button>
+              <button id="install-pwa-btn" type="button" role="menuitem" class="hidden menu-item-btn text-primary">Установить JANDY</button>
+              <button id="llm-settings-btn" type="button" role="menuitem" class="menu-item-btn text-primary">
+                <span>Умная разбивка</span><span id="llm-status-badge" class="glass-badge">Локально</span>
+              </button>
+              <button id="load-demo-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Загрузить демо-пример</button>
+            </div>
+            <div role="group" aria-label="Опасная зона">
+              <p class="settings-group-label" aria-hidden="true">Опасная зона</p>
+              <button id="clear-all-data-btn" type="button" role="menuitem" class="menu-item-btn text-red">Очистить все данные…</button>
+            </div>
+            <p id="settings-version" class="settings-group-label" role="presentation"></p>
           </div>
         </div>
       </div>
@@ -129,8 +99,17 @@
 
     <!-- Non-intrusive iOS in-app WebView hint -->
     <div id="webview-install-banner" role="region" aria-label="Подсказка по установке" class="hidden webview-banner mx-4 mt-2 px-3.5 py-2.5 flex items-center justify-between gap-2.5">
-      <p class="text-[12px] leading-snug text-secondary">Для установки на экран «Домой» открой эту ссылку в системном Safari.</p>
+      <p class="text-[12px] leading-snug text-secondary">Открой JANDY в Safari. Нажми «Поделиться» (квадрат со стрелкой вверх) → «На экран „Домой“» → «Добавить».</p>
       <button id="webview-banner-close" type="button" class="glass-badge cursor-pointer shrink-0" aria-label="Скрыть подсказку">Понятно</button>
+    </div>
+
+    <!-- Non-intrusive Service Worker update banner -->
+    <div id="sw-update-banner" role="status" aria-live="polite" class="hidden sw-update-banner glass-modal-panel px-4 py-2.5 flex items-center justify-between gap-3">
+      <span class="text-[12.5px] font-medium text-primary">Доступна новая версия JANDY</span>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="sw-update-apply-btn" type="button" class="glass-badge sw-update-cta cursor-pointer">Обновить</button>
+        <button id="sw-update-dismiss-btn" type="button" class="glass-badge cursor-pointer" aria-label="Отложить обновление">Позже</button>
+      </div>
     </div>
 
     <input id="import-backup-input" type="file" accept=".json,application/json" class="hidden" aria-hidden="true" tabindex="-1" />
@@ -161,16 +140,7 @@
       </div>
     </nav>
 
-    <!-- Non-intrusive Service Worker update banner -->
-    <div id="sw-update-banner" role="status" aria-live="polite" class="hidden sw-update-banner glass-modal-panel px-4 py-2.5 flex items-center justify-between gap-3">
-      <span class="text-[12.5px] font-medium text-primary">Доступна новая версия JANDY</span>
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="sw-update-apply-btn" type="button" class="glass-badge sw-update-cta cursor-pointer">Обновить</button>
-        <button id="sw-update-dismiss-btn" type="button" class="glass-badge cursor-pointer" aria-label="Отложить обновление">Позже</button>
-      </div>
-    </div>
-
-    <div id="modal-backdrop" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center modal-backdrop">
+    <div id="modal-backdrop" inert class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center modal-backdrop">
       <div id="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1" class="w-full max-w-[480px] glass-modal-panel p-5 mx-3 mb-3 sm:mb-0 max-h-[82vh] overflow-y-auto">
       </div>
     </div>

@@ -8,7 +8,11 @@
   const IDB_KEY = 'current';
 
   const MAX_TOOL_LOGS = 100;
-  const MAX_IMPORT_BYTES = 2 * 1024 * 1024; // 2 MB
+  const MAX_IMPORT_BYTES = 8 * 1024 * 1024;
+  const BACKUP_ALGORITHM = 'AES-256-GCM';
+  const BACKUP_KDF_LEGACY = 'PBKDF2-SHA256-120000';
+  const BACKUP_KDF_CURRENT = 'PBKDF2-SHA256-600000';
+  const MAX_ENCRYPTED_PLAIN_BYTES = Math.floor((MAX_IMPORT_BYTES - 512) / 4) * 3 - 16;
   const MAX_TASKS = 500;
   const MAX_VICTORIES = 500;
   const MAX_CUSTOM_PROJECTS = 30;
@@ -27,8 +31,8 @@
   const BASE_PROJECTS = ['Учёба', 'Работа', 'Личное'];
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   const IS_IOS_SAFARI = /iP(hone|ad|od)/i.test(navigator.userAgent || '')
-    && /WebKit/i.test(navigator.userAgent || '')
-    && !/CriOS|FxiOS/i.test(navigator.userAgent || '');
+    && /Version\/[\d.]+.*Safari\//i.test(navigator.userAgent || '')
+    && !/CriOS|FxiOS|EdgiOS|FBAN|FBAV|Instagram|Telegram|VKClient|GSA\/|Line\/|Musical_ly|BytedanceWebview|Twitter/i.test(navigator.userAgent || '');
   const IS_STANDALONE = Boolean(
     window.navigator.standalone
     || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
@@ -129,7 +133,7 @@
     { id: 'tip-1', title: 'Две скорости старта', tag: 'Основа', body: 'Готов действовать — введи дело и нажми «Начать на 5 минут». Если тяжело начать, выбери причину, и JANDY подберёт мягкий шаг на 2 минуты, который можно сразу отредактировать.' },
     { id: 'tip-2', title: 'Шаг ≠ закрытие всей задачи', tag: 'Прогресс', body: 'Кнопка «Шаг сделан!» засчитывает рабочий подход по задаче и ведёт на экран победы. Крупную задачу можно закрыть целиком отдельным переключателем, когда она реально готова.' },
     { id: 'tip-3', title: 'Ожидание vs Реальность', tag: 'КПТ', body: 'Перед стартом задачи почти всегда кажутся тяжелее, чем оказываются в процессе. Отмечая тяжесть до и после, ты собираешь личные доказательства для мозга.' },
-    { id: 'tip-4', title: 'Сохранность данных и iPhone', tag: 'iOS / PWA', body: 'На iPhone Safari очищает хранилище обычных вкладок через 7 дней без визитов. Добавь JANDY на экран «Домой» и используй экспорт (JSON или шифрованный AES-бэкап) в меню настроек.' }
+    { id: 'tip-4', title: 'Сохранность данных на iPhone', tag: 'iPhone', body: 'В Safari нажми «Поделиться» (квадрат со стрелкой вверх) → «На экран „Домой“» → «Добавить». Для важных записей скачай копию в настройках.' }
   ];
 
   function getLocalDateIso(offsetDays = 0) {
@@ -337,7 +341,13 @@
             db.createObjectStore(IDB_STORE);
           }
         };
-        req.onsuccess = () => resolve(req.result);
+        let blocked = false;
+        req.onblocked = () => { blocked = true; reject(new Error('IDB open blocked')); };
+        req.onsuccess = () => {
+          const db = req.result;
+          db.onversionchange = () => db.close();
+          if (blocked) db.close(); else resolve(db);
+        };
         req.onerror = () => reject(req.error || new Error('IDB open failed'));
       } catch (e) {
         reject(e);
@@ -345,37 +355,31 @@
     });
   }
 
-  async function saveStateToIdb(snapshot) {
+  async function runIdbRequest(mode, action) {
+    const db = await openJandyIdb();
     try {
-      const db = await openJandyIdb();
-      const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).put(snapshot, IDB_KEY);
-    } catch (e) {}
-  }
-
-  async function loadStateFromIdb() {
-    try {
-      const db = await openJandyIdb();
-      return await new Promise((resolve) => {
-        const tx = db.transaction(IDB_STORE, 'readonly');
-        const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => resolve(null);
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, mode);
+        const req = action(tx.objectStore(IDB_STORE));
+        tx.oncomplete = () => resolve(req.result);
+        tx.onabort = () => reject(tx.error || new Error('IDB transaction aborted'));
       });
-    } catch (e) {
-      return null;
+    } finally {
+      db.close();
     }
   }
 
-  async function clearStateInIdb() {
-    try {
-      const db = await openJandyIdb();
-      const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).delete(IDB_KEY);
-    } catch (e) {}
+  function loadStateFromIdb() {
+    return runIdbRequest('readonly', store => store.get(IDB_KEY));
   }
 
+  let storageReady = false;
+  let expectedLocalSnapshot = null;
+  let persistedAt = 0;
+  let pendingMirror = Promise.resolve();
+  let lastQueuedSnapshot = null;
   let storageErrorNotified = false;
+  let staleWriteNotified = false;
   function buildSerializableSnapshot() {
     return Object.assign({}, state, {
       voiceActive: false,
@@ -385,18 +389,107 @@
     });
   }
 
-  function saveState() {
-    const snapshot = buildSerializableSnapshot();
+  function checkLocalSnapshot() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
-      storageErrorNotified = false;
-    } catch (e) {
-      if (!storageErrorNotified) {
-        storageErrorNotified = true;
-        showToast('Локальное хранилище переполнено — сохранено в IndexedDB');
+      const current = localStorage.getItem(STORAGE_KEY);
+      if (current === expectedLocalSnapshot) return true;
+      if (!staleWriteNotified) {
+        staleWriteNotified = true;
+        const warning = document.createElement('div');
+        warning.id = 'storage-stale-warning';
+        warning.setAttribute('role', 'alert');
+        warning.className = 'glass-inset px-4 py-3 mx-4 mt-2 text-[13px] text-primary';
+        warning.textContent = 'Изменения в этой вкладке не сохраняются: данные обновились в другой вкладке. Скачай резервную копию, чтобы сохранить новые правки, и обнови страницу.';
+        document.getElementById('main-content').before(warning);
       }
+      return false;
+    } catch (_) {
+      return true; // An unavailable localStorage still permits the IndexedDB fallback.
     }
-    saveStateToIdb(snapshot);
+  }
+
+  function saveState() {
+    if (!storageReady) return;
+    const snapshot = buildSerializableSnapshot();
+    const content = JSON.stringify(snapshot);
+    if (content === lastQueuedSnapshot || !checkLocalSnapshot()) return;
+    lastQueuedSnapshot = content;
+    persistedAt = Math.max(Date.now(), persistedAt + 1);
+    snapshot._jandySavedAt = persistedAt;
+    const raw = JSON.stringify(snapshot);
+    let localSaved = false;
+    try {
+      localStorage.setItem(STORAGE_KEY, raw);
+      expectedLocalSnapshot = raw;
+      localSaved = true;
+      storageErrorNotified = false;
+    } catch (_) {}
+    // Serialize mirror writes so a slower previous transaction cannot win.
+    pendingMirror = pendingMirror.then(async () => {
+      try {
+        if (localSaved) {
+          try { if (localStorage.getItem(STORAGE_KEY) !== raw) return; } catch (_) {}
+        }
+        await runIdbRequest('readwrite', store => store.put(JSON.parse(raw), IDB_KEY));
+        if (!localSaved && !storageErrorNotified) {
+          storageErrorNotified = true;
+          showToast('Данные сохранены в резервном хранилище браузера');
+        }
+      } catch (_) {
+        if (!localSaved && !storageErrorNotified) {
+          storageErrorNotified = true;
+          showToast('Не удалось сохранить данные. Скачай резервную копию перед закрытием.');
+        }
+        if (!localSaved && lastQueuedSnapshot === content) lastQueuedSnapshot = null;
+      }
+    });
+  }
+
+  function isStoredSnapshot(parsed) {
+    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
+      && Object.prototype.hasOwnProperty.call(parsed, 'tasks') && Array.isArray(parsed.tasks)
+      && Object.prototype.hasOwnProperty.call(parsed, 'victoriesArchive') && Array.isArray(parsed.victoriesArchive);
+  }
+
+  function getSavedAt(parsed) {
+    return Number.isSafeInteger(parsed._jandySavedAt) && parsed._jandySavedAt > 0
+      && parsed._jandySavedAt <= Date.now() + 60000 ? parsed._jandySavedAt : 0;
+  }
+
+  function isBackupState(parsed) {
+    if (!isStoredSnapshot(parsed)) return false;
+    const hasHeader = ['app', 'schemaVersion', 'exportedAt'].some(key => Object.prototype.hasOwnProperty.call(parsed, key));
+    if (hasHeader && (parsed.app !== 'JANDY' || parsed.schemaVersion !== 1
+      || typeof parsed.exportedAt !== 'string' || parsed.exportedAt.length !== 24
+      || !Number.isFinite(Date.parse(parsed.exportedAt))
+      || new Date(parsed.exportedAt).toISOString() !== parsed.exportedAt)) return false;
+    return parsed.tasks.length <= MAX_TASKS && parsed.victoriesArchive.length <= MAX_VICTORIES
+      && parsed.tasks.every(task => task && typeof task.title === 'string' && task.title.trim())
+      && parsed.victoriesArchive.every(victory => victory && typeof victory.taskTitle === 'string');
+  }
+
+  function requireBackupState(parsed) {
+    if (!isBackupState(parsed)) throw new Error('Неверный формат резервной копии');
+    return parsed;
+  }
+
+  function serializeBackup() {
+    const snapshot = buildSerializableSnapshot();
+    // A backup restores work, not executable integration settings or API credentials.
+    delete snapshot.llmConfig;
+    return JSON.stringify(requireBackupState({
+      app: 'JANDY', schemaVersion: 1, exportedAt: new Date().toISOString(), ...snapshot
+    }));
+  }
+
+  function sanitizeLogPayload(payload) {
+    try {
+      const printable = JSON.stringify(payload, null, 2);
+      if (!printable || printable.length <= 4000) return payload;
+      return printable.slice(0, 4000) + '…';
+    } catch (_) {
+      return null;
+    }
   }
 
   function sanitizeSubtasks(raw) {
@@ -533,7 +626,8 @@
     if (!base.workStartedAt || !base.workEndsAt) base.workRunning = false;
 
     base.pausedMode = (parsed.pausedMode === 'work') ? 'work' : null;
-    base.pausedRemainingMs = Number.isFinite(Number(parsed.pausedRemainingMs)) && Number(parsed.pausedRemainingMs) >= 0 ? Number(parsed.pausedRemainingMs) : null;
+    base.pausedRemainingMs = parsed.pausedRemainingMs != null && Number.isFinite(Number(parsed.pausedRemainingMs))
+      && Number(parsed.pausedRemainingMs) >= 0 ? Number(parsed.pausedRemainingMs) : null;
 
     base.breakdownState = (typeof parsed.breakdownState === 'string' && BREAKDOWN_META[parsed.breakdownState]) ? parsed.breakdownState : null;
     if (parsed.breakdownStats && typeof parsed.breakdownStats === 'object') {
@@ -614,7 +708,7 @@
       base.toolLogs = parsed.toolLogs
         .filter(l => l && typeof l === 'object' && typeof l.fnName === 'string')
         .slice(0, MAX_TOOL_LOGS)
-        .map(l => ({ time: safeStr(l.time, '', 30), fnName: safeStr(l.fnName, '', 80), payload: l.payload }));
+        .map(l => ({ time: safeStr(l.time, '', 30), fnName: safeStr(l.fnName, '', 80), payload: sanitizeLogPayload(l.payload) }));
     }
 
     if (!base.workRunning && !base.pausedMode && !base.alarmWaiting && base.focusView === 'active' && !base.workCompletedTimer) {
@@ -626,7 +720,8 @@
 
   function loadStateSync() {
     try {
-      let raw = localStorage.getItem(STORAGE_KEY);
+      expectedLocalSnapshot = localStorage.getItem(STORAGE_KEY);
+      let raw = expectedLocalSnapshot;
       if (!raw) {
         for (const k of LEGACY_KEYS) {
           raw = localStorage.getItem(k);
@@ -634,7 +729,10 @@
         }
       }
       if (!raw) return false;
-      state = sanitizeLoadedState(JSON.parse(raw));
+      const parsed = JSON.parse(raw);
+      if (!isStoredSnapshot(parsed)) return false;
+      persistedAt = getSavedAt(parsed);
+      state = sanitizeLoadedState(parsed);
       return true;
     } catch (e) {
       state = createDefaultState();
@@ -645,7 +743,7 @@
   /* ---- Audit #2: Local Error Ring Buffer (Zero Telemetry) ---- */
   const ERROR_LOG_KEY = 'jandy_error_log_v1';
   const MAX_ERROR_LOGS = 50;
-  const APP_VERSION = '2.1.0-release';
+  const APP_VERSION = '2.1.1';
 
   function readErrorLogs() {
     try {
@@ -708,7 +806,13 @@
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol) || location.hostname === '') return;
 
+    let hadController = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // Initial installation has not upgraded an older page. Do not interrupt the first visit.
+      if (!hadController) {
+        hadController = Boolean(navigator.serviceWorker.controller);
+        return;
+      }
       if (swRefreshing) return;
       swRefreshing = true;
       window.location.reload();
@@ -761,9 +865,14 @@
     });
 
     if (installBtn) {
+      const showSafariInstructions = IS_IOS_SAFARI && !IS_STANDALONE;
+      if (showSafariInstructions) installBtn.classList.remove('hidden');
       installBtn.onclick = async () => {
-        closeDropdown();
-        if (!deferredInstallPrompt) return;
+        closeDropdown(true);
+        if (!deferredInstallPrompt) {
+          if (showSafariInstructions) openSafariInstallModal(document.getElementById('header-menu-btn'));
+          return;
+        }
         try {
           deferredInstallPrompt.prompt();
           await deferredInstallPrompt.userChoice;
@@ -796,21 +905,38 @@
 
   /* ---- Screen Wake Lock ---- */
   let wakeLockSentinel = null;
+  let wakeLockPending = false;
+  let wakeLockGeneration = 0;
+
   async function requestWakeLock() {
+    if (!('wakeLock' in navigator) || document.hidden || !state.workRunning
+      || wakeLockPending || (wakeLockSentinel && !wakeLockSentinel.released)) return;
+    const generation = wakeLockGeneration;
+    wakeLockPending = true;
     try {
-      if ('wakeLock' in navigator && !document.hidden && state.workRunning) {
-        wakeLockSentinel = await navigator.wakeLock.request('screen');
-        wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+      const sentinel = await navigator.wakeLock.request('screen');
+      if (generation !== wakeLockGeneration || document.hidden || !state.workRunning) {
+        await sentinel.release();
+        return;
       }
-    } catch (e) {}
+      if (!sentinel.released) {
+        wakeLockSentinel = sentinel;
+        sentinel.addEventListener('release', () => {
+          if (wakeLockSentinel === sentinel) wakeLockSentinel = null;
+        });
+      }
+    } catch (e) {} finally {
+      wakeLockPending = false;
+      // A new active session or a return to the page may have raced the old request.
+      if (generation !== wakeLockGeneration && state.workRunning && !document.hidden) requestWakeLock();
+    }
   }
+
   function releaseWakeLock() {
-    try {
-      if (wakeLockSentinel) {
-        wakeLockSentinel.release().catch(() => {});
-        wakeLockSentinel = null;
-      }
-    } catch (e) {}
+    wakeLockGeneration++;
+    const sentinel = wakeLockSentinel;
+    wakeLockSentinel = null;
+    if (sentinel && !sentinel.released) sentinel.release().catch(() => {});
   }
 
   /* ---- Voice Input, Breathing Timer (Date.now) & Session Reset ---- */
@@ -1015,7 +1141,7 @@
     return `
       <div class="glass-static p-3.5 flex items-start justify-between gap-2.5 border-amber">
         <div class="text-[12.5px] leading-relaxed text-secondary">
-          <strong class="text-primary">Защита данных на iPhone:</strong> нажми «Поделиться» → «На экран „Домой“», чтобы Safari не очистил задачи через 7 дней без визитов.
+          <strong class="text-primary">Защита данных на iPhone:</strong> в Safari нажми «Поделиться» (квадрат со стрелкой вверх) → «На экран „Домой“» → «Добавить». Для важных записей также скачай копию в настройках.
         </div>
         <button type="button" data-dismiss-ios-hint="1" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Скрыть совет">✕</button>
       </div>`;
@@ -1081,8 +1207,6 @@
     const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     state.toolLogs.unshift({ time, fnName, payload });
     if (state.toolLogs.length > MAX_TOOL_LOGS) state.toolLogs.length = MAX_TOOL_LOGS;
-    const cntEl = document.getElementById('tool-log-count');
-    if (cntEl) cntEl.textContent = String(state.toolLogs.length);
     saveState();
   }
 
@@ -1365,8 +1489,9 @@
       state.workCompletedTimer = false;
       addToolLog('FocusTimer.resume', { remaining: formatMMSS(state.workRemainingSeconds) });
     }
-    state.workStartedAt = Date.now();
-    state.workEndsAt = Date.now() + durMs;
+    const startedAt = Date.now();
+    state.workStartedAt = startedAt;
+    state.workEndsAt = startedAt + durMs;
     state.workRunning = true;
     state.pausedMode = null;
     state.pausedRemainingMs = null;
@@ -1384,7 +1509,12 @@
   function pauseActiveTimer() {
     const now = Date.now();
     if (state.workRunning && state.workEndsAt) {
-      const remMs = Math.max(0, state.workEndsAt - now);
+      const remMs = state.workEndsAt - now;
+      // A throttled worker may not have observed the deadline yet.
+      if (remMs <= 0) {
+        syncActiveTimers();
+        return;
+      }
       state.pausedRemainingMs = remMs;
       state.workRemainingSeconds = Math.ceil(remMs / 1000);
       flushWorkElapsed();
@@ -1396,16 +1526,21 @@
 
   function resumePausedTimer() {
     if (state.pausedMode === 'work') {
-      const sec = state.pausedRemainingMs != null
-        ? Math.max(1, Math.ceil(state.pausedRemainingMs / 1000))
-        : Math.max(1, state.workRemainingSeconds || state.workTargetSeconds);
-      startDirectWorkTimer(sec, true, state.pausedRemainingMs);
+      const remMs = state.pausedRemainingMs ?? state.workRemainingSeconds * 1000;
+      if (remMs <= 0) {
+        state.workRemainingSeconds = 0;
+        state.workCompletedTimer = true;
+        stopAllTimers(false);
+        return;
+      }
+      startDirectWorkTimer(Math.ceil(remMs / 1000), true, remMs);
     }
   }
 
   // P1-1: Fixed math bug in extendWorkTimer() when switching preset while paused before clicking Start
   function extendWorkTimer(extraSec = 300) {
     const now = Date.now();
+    if (state.workRunning && state.workEndsAt && state.workEndsAt <= now) syncActiveTimers();
     if (state.workRunning && state.workEndsAt) {
       state.workEndsAt += extraSec * 1000;
       state.workTargetSeconds += extraSec;
@@ -1416,7 +1551,7 @@
       updateStage4LiveCurve();
       saveState();
     } else if (state.pausedMode === 'work') {
-      state.pausedRemainingMs = (state.pausedRemainingMs || 0) + extraSec * 1000;
+      state.pausedRemainingMs = (state.pausedRemainingMs ?? state.workRemainingSeconds * 1000) + extraSec * 1000;
       state.workTargetSeconds += extraSec;
       state.workRemainingSeconds = Math.ceil(state.pausedRemainingMs / 1000);
       render();
@@ -1543,11 +1678,17 @@
     }
   }
 
+  function syncVisibleTimer() {
+    if (document.hidden) return;
+    syncActiveTimers();
+    if (state.workRunning) requestWakeLock();
+  }
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
-      syncActiveTimers();
-      if (state.workRunning) requestWakeLock();
-    }
+    if (document.hidden) releaseWakeLock();
+    else syncVisibleTimer();
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) syncVisibleTimer();
   });
   window.addEventListener('pagehide', saveState);
   window.addEventListener('beforeunload', saveState);
@@ -1830,7 +1971,7 @@
   }
 
   function findLocalScenario(taskTitle) {
-    const normalized = taskTitle.toLowerCase().replace(/ё/g, 'е')
+    const normalized = (typeof taskTitle === 'string' ? taskTitle.trim().slice(0, MAX_TITLE_LEN) : '').toLowerCase().replace(/ё/g, 'е')
       .replace(/[^а-яa-z0-9]+/g, ' ').trim();
     // Prefer the first mentioned action, not an incidental later topic.
     let best = null;
@@ -1847,7 +1988,7 @@
 
   // Stage 3: Context-aware subtask templates instead of 3 generic placeholders
   function generateSmartSubtasks(taskTitle, returnMeta = false) {
-    const clean = (taskTitle || 'задачу').trim();
+    const clean = (typeof taskTitle === 'string' ? taskTitle.trim().slice(0, MAX_TITLE_LEN) : '') || 'задачу';
     const now = Date.now();
     const mlResult = (window.JandyML && typeof window.JandyML.classifyTask === 'function')
       ? window.JandyML.classifyTask(clean)
@@ -1932,31 +2073,69 @@
   async function generateLlmSubtasks(taskTitle) {
     const cfg = state.llmConfig || {};
     if (!cfg.endpoint || !cfg.apiKey) return null;
-    const prompt = `Разбей задачу «${taskTitle}» на ровно 3 конкретных микрошага (каждый на 2–5 минут) для человека с прокрастинацией. Верни строго JSON-массив из 3 коротких строк на русском языке без пояснений.`;
-    const res = await fetch(cfg.endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${cfg.apiKey}`
-      },
-      body: JSON.stringify({
-        model: cfg.model || 'gpt-4o-mini',
-        messages: [{ role: 'user', content: prompt }],
-        temperature: 0.4
-      })
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const rawText = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
-    const match = rawText.match(/\[[\s\S]*\]/);
-    if (!match) throw new Error('Invalid JSON');
-    const arr = JSON.parse(match[0]);
-    if (!Array.isArray(arr) || !arr.length) throw new Error('Empty steps');
-    return arr.slice(0, 4).map((s, idx) => ({
-      id: `sub-ai-${Date.now()}-${idx}`,
-      title: safeStr(String(s).trim(), '', MAX_TITLE_LEN),
-      done: false
-    })).filter(s => s.title);
+    const title = (typeof taskTitle === 'string' ? taskTitle.trim().slice(0, MAX_TITLE_LEN) : '');
+    if (!title) return null;
+    const prompt = `Разбей задачу «${title}» на ровно 3 конкретных микрошага (каждый на 2–5 минут) для человека с прокрастинацией. Верни строго JSON-массив из 3 коротких строк на русском языке без пояснений.`;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+      const res = await fetch(cfg.endpoint, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${cfg.apiKey}`
+        },
+        body: JSON.stringify({
+          model: cfg.model || 'gpt-4o-mini',
+          messages: [{ role: 'user', content: prompt }],
+          temperature: 0.4
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      // This action expects three short strings, not a streaming or unbounded response.
+      const limit = 256 * 1024;
+      let responseText = '';
+      if (res.body && typeof res.body.getReader === 'function') {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let bytes = 0;
+        try {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            bytes += value.byteLength;
+            if (bytes > limit) {
+              reader.cancel().catch(() => {});
+              throw new Error('Response too large');
+            }
+            responseText += decoder.decode(value, { stream: true });
+          }
+          responseText += decoder.decode();
+        } finally {
+          reader.releaseLock();
+        }
+      } else {
+        responseText = await res.text();
+        if (responseText.length > limit) throw new Error('Response too large');
+      }
+      const raw = JSON.parse(responseText)?.choices?.[0]?.message?.content;
+      if (typeof raw !== 'string' || raw.length > 4096) throw new Error('Invalid steps');
+      const json = raw.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, '$1');
+      const steps = JSON.parse(json);
+      if (!Array.isArray(steps) || steps.length !== 3 ||
+          steps.some(step => typeof step !== 'string' || !step.trim() || step.trim().length > MAX_TITLE_LEN)) {
+        throw new Error('Expected three short steps');
+      }
+      const now = Date.now();
+      return steps.map((step, idx) => ({
+        id: `sub-ai-${now}-${idx}`,
+        title: step.trim(),
+        done: false
+      }));
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
   function getActiveTaskObj() {
@@ -2092,24 +2271,33 @@
 
   /* ---- Accessible Modals ---- */
   let modalEnterHandler = null;
+  let modalBackground = [];
 
   function getFocusableInModal() {
     const panel = document.getElementById('modal-panel');
     if (!panel) return [];
-    return Array.from(panel.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+    return Array.from(panel.querySelectorAll('a[href], button, input, select, textarea, [tabindex]'))
+      .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
   }
 
   function openModal(html, onEnterSubmit = null, triggerEl = null) {
-    const candidate = triggerEl || document.activeElement;
-    if (candidate && candidate !== document.body && candidate.offsetParent !== null) {
-      lastFocusedBeforeModal = candidate;
-    } else {
-      lastFocusedBeforeModal = document.getElementById('header-menu-btn');
+    const backdrop = document.getElementById('modal-backdrop');
+    const panel = document.getElementById('modal-panel');
+    if (backdrop.inert) {
+      const candidate = triggerEl || document.activeElement;
+      const menuBtn = document.getElementById('header-menu-btn');
+      lastFocusedBeforeModal = candidate && candidate !== document.body && candidate.getClientRects().length
+        && !document.getElementById('header-dropdown').contains(candidate) ? candidate : menuBtn;
+      closeDropdown();
+      // Keep the live toast available for forms, but isolate the background UI.
+      modalBackground = Array.from(backdrop.parentElement.children)
+        .filter(el => el !== backdrop && el.id !== 'toast' && !el.inert);
+      modalBackground.forEach(el => { el.inert = true; });
     }
     modalEnterHandler = onEnterSubmit;
-    const panel = document.getElementById('modal-panel');
     panel.innerHTML = html;
-    document.getElementById('modal-backdrop').classList.remove('hidden');
+    backdrop.inert = false;
+    backdrop.classList.remove('hidden');
     const focusables = getFocusableInModal();
     const firstInput = focusables.find(el => el.tagName === 'INPUT' || el.tagName === 'TEXTAREA');
     if (firstInput) firstInput.focus();
@@ -2120,13 +2308,26 @@
   function closeModal(skipFocusRestore = false) {
     const backdrop = document.getElementById('modal-backdrop');
     if (backdrop.classList.contains('hidden')) return;
+    backdrop.inert = true;
     backdrop.classList.add('hidden');
+    backdrop.querySelector('#modal-panel').replaceChildren();
     modalEnterHandler = null;
-    if (!skipFocusRestore && lastFocusedBeforeModal && document.contains(lastFocusedBeforeModal) && lastFocusedBeforeModal.offsetParent !== null && typeof lastFocusedBeforeModal.focus === 'function') {
-      lastFocusedBeforeModal.focus();
+    modalBackground.forEach(el => { el.inert = false; });
+    modalBackground = [];
+    if (!skipFocusRestore) {
+      const target = lastFocusedBeforeModal?.isConnected && lastFocusedBeforeModal.getClientRects().length
+        ? lastFocusedBeforeModal : document.getElementById('header-menu-btn');
+      target.focus();
     }
     lastFocusedBeforeModal = null;
   }
+
+  document.addEventListener('focusin', (e) => {
+    const backdrop = document.getElementById('modal-backdrop');
+    if (!backdrop.inert && !backdrop.contains(e.target)) {
+      (getFocusableInModal()[0] || document.getElementById('modal-panel')).focus();
+    }
+  });
 
   document.getElementById('modal-backdrop').addEventListener('click', (e) => {
     if (e.target.id === 'modal-backdrop') closeModal();
@@ -2134,8 +2335,7 @@
 
   document.addEventListener('keydown', (e) => {
     const backdrop = document.getElementById('modal-backdrop');
-    const isModalOpen = !backdrop.classList.contains('hidden');
-    if (!isModalOpen) {
+    if (backdrop.inert) {
       if (e.key === 'Escape') {
         const dd = document.getElementById('header-dropdown');
         if (dd && !dd.classList.contains('hidden')) closeDropdown(true);
@@ -2145,9 +2345,11 @@
     if (e.key === 'Escape') { e.preventDefault(); closeModal(); return; }
     if (e.key === 'Tab') {
       const focusables = getFocusableInModal();
-      if (!focusables.length) return;
+      const panel = document.getElementById('modal-panel');
+      if (!focusables.length) { e.preventDefault(); panel.focus(); return; }
       const first = focusables[0], last = focusables[focusables.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      if (!focusables.includes(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       return;
     }
@@ -2159,6 +2361,21 @@
       }
     }
   });
+
+  function openSafariInstallModal(triggerEl) {
+    openModal(`
+      <div class="flex items-start justify-between gap-3 mb-3.5">
+        <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Установить JANDY на iPhone или iPad</h3>
+        <button type="button" id="close-install-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+      </div>
+      <ol class="space-y-2 pl-5 text-[13.5px] text-secondary">
+        <li>В Safari нажми «Поделиться» (квадрат со стрелкой вверх). Если кнопки не видно, поищи её в меню «Ещё».</li>
+        <li>Прокрути список действий и выбери «На экран „Домой“».</li>
+        <li>Нажми «Добавить». Значок JANDY появится на домашнем экране.</li>
+      </ol>
+    `, null, triggerEl);
+    document.getElementById('close-install-x').onclick = () => closeModal();
+  }
 
   function openHelpModal(triggerEl = null) {
     const items = tipsData.map(tip => `
@@ -2185,7 +2402,6 @@
 
   // P0-3: Reminder modal with .ics calendar export as reliable system push
   function openReminderModal(triggerEl = null) {
-    const info = computeAlarmTarget(state.alarmTime);
     const exportIcsAction = () => {
       const inp = document.getElementById('modal-alarm-time');
       const val = inp ? inp.value : state.alarmTime;
@@ -2202,7 +2418,7 @@
       <div class="flex items-start justify-between gap-3 mb-3.5">
         <div>
           <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Напомнить позже</h3>
-          <p class="text-[12px] mt-1 text-muted">Гарантированное уведомление даже при заблокированном экране</p>
+          <p class="text-[12px] mt-1 text-muted">Выбери, где получить напоминание</p>
         </div>
         <button type="button" id="close-alarm-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
       </div>
@@ -2211,14 +2427,15 @@
           <label for="modal-alarm-time" class="text-[13.5px] font-medium">Время старта</label>
           <input id="modal-alarm-time" type="time" value="${escHtml(state.alarmTime)}" class="mono bg-transparent text-[16px] font-semibold outline-none text-right text-primary" />
         </div>
-        <p class="text-[12px] px-1 text-secondary">Сработает ${info.isTomorrow ? 'завтра' : 'сегодня'}. Экспорт в календарь (.ics) создаёт системный будильник на iPhone, Android и ноутбуке — работает в фоне без сервера.</p>
+        <p class="text-[12px] px-1 text-secondary">Скачай файл, открой его в календаре и добавь событие. Напоминание зависит от настроек уведомлений календаря и устройства.</p>
         <button type="button" id="export-ics-btn" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
-          <span class="text-[14px] font-semibold">Добавить в календарь (.ics)</span>
+          <span class="text-[14px] font-semibold">Скачать событие для календаря</span>
           <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('bell', 18)}</span>
         </button>
         <button type="button" id="confirm-tab-alarm-btn" class="glass-tile w-full py-2.5 text-center text-[13px] font-medium radius-pill min-h-44 text-secondary">
-          Напомнить во вкладке (если экран открыт)
+          Напомнить в этой вкладке
         </button>
+        <p class="text-[12px] px-1 text-secondary">Напоминание во вкладке работает, пока браузер не закрыл и не приостановил её.</p>
       </div>
     `, exportIcsAction, triggerEl);
     document.getElementById('close-alarm-x').onclick = () => closeModal();
@@ -2285,14 +2502,16 @@
   }
 
   function openImportConfirmModal(parsedObj) {
-    const preview = sanitizeLoadedState(parsedObj);
+    const preview = sanitizeLoadedState(requireBackupState(parsedObj));
+    const canMerge = [...parsedObj.tasks, ...parsedObj.victoriesArchive].every(item =>
+      typeof item.id === 'string' && item.id.length > 0 && item.id.length <= 80);
     const taskWord = pluralizeRu(preview.tasks.length, 'задача', 'задачи', 'задач');
     const vicWord = pluralizeRu(preview.victoriesArchive.length, 'победа', 'победы', 'побед');
     openModal(`
       <div class="flex items-start justify-between gap-3 mb-3.5">
         <div>
           <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Восстановить бэкап?</h3>
-          <p class="text-[12px] mt-1 text-muted">Текущие данные будут заменены файлом JSON</p>
+          <p class="text-[12px] mt-1 text-muted">Добавь новые записи или замени текущие данные</p>
         </div>
         <button type="button" id="close-import-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
       </div>
@@ -2301,8 +2520,11 @@
         <div class="text-secondary">В фокусе: ${preview.totalFocusMinutes} ${pluralizeRu(preview.totalFocusMinutes, 'минута', 'минуты', 'минут')}</div>
       </div>
       <div class="flex flex-col gap-2">
+        ${canMerge ? `<button type="button" id="merge-import-btn" class="glass-tile w-full py-2.5 text-center text-[14px] font-semibold radius-pill min-h-44">Объединить записи</button>
+        <p class="text-[12px] px-1 text-muted">Совпавшие записи, настройки и текущий подход останутся как есть.</p>`
+        : '<p class="text-[12px] px-1 text-muted">У старой копии нет идентификаторов записей. Доступна только замена.</p>'}
         <button type="button" id="confirm-import-btn" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
-          <span class="text-[14px] font-semibold">Восстановить данные</span>
+          <span class="text-[14px] font-semibold">Заменить данные</span>
           <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span>
         </button>
         <button type="button" id="cancel-import-btn" class="glass-tile w-full py-2.5 text-center text-[13.5px] font-medium radius-pill min-h-44 text-secondary">Отмена</button>
@@ -2310,12 +2532,41 @@
     `, null, document.getElementById('header-menu-btn'));
     document.getElementById('close-import-x').onclick = () => closeModal();
     document.getElementById('cancel-import-btn').onclick = () => closeModal();
+    const mergeButton = document.getElementById('merge-import-btn');
+    if (mergeButton) mergeButton.onclick = () => {
+      if (!checkLocalSnapshot()) return;
+      const newById = (active, incoming) => {
+        const ids = new Set(active.map(item => item.id));
+        return incoming.filter(item => {
+          if (ids.has(item.id)) return false;
+          ids.add(item.id);
+          return true;
+        });
+      };
+      const tasks = newById(state.tasks, preview.tasks);
+      const victories = newById(state.victoriesArchive, preview.victoriesArchive);
+      if (state.tasks.length + tasks.length > MAX_TASKS || state.victoriesArchive.length + victories.length > MAX_VICTORIES) {
+        showToast('Объединение превысит лимит записей. Данные не изменены.');
+        return;
+      }
+      state.tasks = state.tasks.concat(tasks);
+      state.victoriesArchive = state.victoriesArchive.concat(victories);
+      state.totalFocusMinutes = safeNonNegNum(state.totalFocusMinutes, 0)
+        + victories.reduce((sum, victory) => sum + safeNonNegNum(victory.focusMinutes, 0), 0);
+      closeModal(true);
+      render();
+      showToast('Добавлено: ' + tasks.length + ' ' + pluralizeRu(tasks.length, 'задача', 'задачи', 'задач')
+        + ' и ' + victories.length + ' ' + pluralizeRu(victories.length, 'победа', 'победы', 'побед'));
+    };
     document.getElementById('confirm-import-btn').onclick = () => {
+      if (!checkLocalSnapshot()) return;
       stopAllTimers(false);
       stopGroundingTimer();
       cancelVoiceInput();
       focusScenarioIndex = null;
+      preview.llmConfig = state.llmConfig;
       state = preview;
+      lastQueuedSnapshot = null;
       closeModal(true);
       restoreTimersAfterLoad();
       syncThemeUi();
@@ -2325,19 +2576,39 @@
   }
 
   // P0-4: Explicit "Clear All Data" confirmation modal
+  function openClearAllOptions(triggerEl = null) {
+    openModal(`
+      <div class="flex items-start justify-between gap-3 mb-3.5">
+        <div>
+          <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Удаление данных</h3>
+          <p class="text-[12px] mt-1 text-muted">Шаг 1 из 2</p>
+        </div>
+        <button type="button" id="close-clear-options" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+      </div>
+      <p class="text-[13px] mb-4 text-secondary">Будут удалены задачи, история фокуса и настройки на этом устройстве. Скачай копию, если хочешь сохранить свои записи.</p>
+      <div class="flex flex-col gap-2">
+        <button type="button" id="backup-before-clear-btn" class="glass-tile w-full p-3 min-h-44 text-left font-medium">Скачать копию</button>
+        <button type="button" id="review-clear-data-btn" class="glass-tile w-full p-3 min-h-44 text-left font-medium">Перейти к подтверждению</button>
+      </div>
+    `, null, triggerEl);
+    document.getElementById('close-clear-options').onclick = () => closeModal();
+    document.getElementById('backup-before-clear-btn').onclick = exportBackupJson;
+    document.getElementById('review-clear-data-btn').onclick = () => openClearAllModal(triggerEl);
+  }
+
   function openClearAllModal(triggerEl = null) {
     openModal(`
       <div class="flex items-start justify-between gap-3 mb-3.5">
         <div>
           <h3 id="modal-title" class="text-[18px] font-semibold leading-tight text-red">Очистить все данные?</h3>
-          <p class="text-[12px] mt-1 text-muted">Будут удалены задачи, архив побед и настройки</p>
+          <p class="text-[12px] mt-1 text-muted">Шаг 2 из 2</p>
         </div>
         <button type="button" id="close-clear-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
       </div>
-      <p class="text-[13px] mb-4 text-secondary">Это действие нельзя отменить. Если хочешь сохранить копию, сначала сделай «Экспорт данных» в меню.</p>
+      <p class="text-[13px] mb-4 text-secondary">Задачи, история фокуса и настройки будут удалены с этого устройства. Без резервной копии вернуть их не получится.</p>
       <div class="flex flex-col gap-2">
         <button type="button" id="confirm-clear-all-btn" class="glass-tile w-full pl-5 pr-3 py-2.5 flex items-center justify-between radius-pill min-h-48 text-red border-red-soft">
-          <span class="text-[14px] font-semibold">Да, начать с чистого листа</span>
+          <span class="text-[14px] font-semibold">Удалить все данные</span>
           <span class="shrink-0">${ic('trash', 16)}</span>
         </button>
         <button type="button" id="cancel-clear-all-btn" class="glass-tile w-full py-2.5 text-center text-[13.5px] font-medium radius-pill min-h-44 text-secondary">Отмена</button>
@@ -2346,18 +2617,17 @@
     document.getElementById('close-clear-x').onclick = () => closeModal();
     document.getElementById('cancel-clear-all-btn').onclick = () => closeModal();
     document.getElementById('confirm-clear-all-btn').onclick = () => {
+      if (!checkLocalSnapshot()) return;
       stopAllTimers(false);
       stopGroundingTimer();
       cancelVoiceInput();
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-        LEGACY_KEYS.forEach(k => localStorage.removeItem(k));
-      } catch (e) {}
-      clearStateInIdb();
+      // Overwrite with a clean snapshot; don't delete the key and race the mirror.
+      try { LEGACY_KEYS.forEach(k => localStorage.removeItem(k)); } catch (_) {}
       const prevTheme = state.theme;
       state = createDefaultState();
       focusScenarioIndex = null;
       state.theme = prevTheme;
+      lastQueuedSnapshot = null;
       closeModal(true);
       syncThemeUi();
       render();
@@ -2367,9 +2637,11 @@
 
   /* ---- Stage 3: Encrypted AES-GCM Backup Modal ---- */
   function bytesToBase64(bytes) {
-    let bin = '';
-    for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
-    return btoa(bin);
+    const parts = [];
+    for (let i = 0; i < bytes.length; i += 8192) {
+      parts.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
+    }
+    return btoa(parts.join(''));
   }
   function base64ToBytes(b64) {
     const bin = atob(b64);
@@ -2378,11 +2650,11 @@
     return arr;
   }
 
-  async function deriveAesKey(password, saltBytes) {
+  async function deriveAesKey(password, saltBytes, iterations) {
     const enc = new TextEncoder();
     const baseKey = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey(
-      { name: 'PBKDF2', salt: saltBytes, iterations: 120000, hash: 'SHA-256' },
+      { name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' },
       baseKey,
       { name: 'AES-GCM', length: 256 },
       false,
@@ -2393,18 +2665,20 @@
   async function exportEncryptedBackup(password) {
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const key = await deriveAesKey(password, salt);
-    const plain = new TextEncoder().encode(JSON.stringify(buildSerializableSnapshot()));
-    const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain);
+    const plain = new TextEncoder().encode(serializeBackup());
+    if (plain.byteLength > MAX_ENCRYPTED_PLAIN_BYTES) throw new Error('size');
+    const key = await deriveAesKey(password, salt, 600000);
+    const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, tagLength: 128 }, key, plain);
     const envelope = {
       format: 'jandy-encrypted-v1',
-      alg: 'AES-256-GCM',
-      kdf: 'PBKDF2-SHA256-120000',
+      alg: BACKUP_ALGORITHM,
+      kdf: BACKUP_KDF_CURRENT,
       salt: bytesToBase64(salt),
       iv: bytesToBase64(iv),
       data: bytesToBase64(new Uint8Array(cipherBuf))
     };
     const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: 'application/json' });
+    if (blob.size > MAX_IMPORT_BYTES) throw new Error('size');
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -2415,16 +2689,28 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  async function decryptEncryptedBackup(envelope, password) {
-    if (!envelope || envelope.format !== 'jandy-encrypted-v1' || !envelope.salt || !envelope.iv || !envelope.data) {
+  function validateEncryptedEnvelope(envelope) {
+    if (!envelope || envelope.format !== 'jandy-encrypted-v1' || envelope.alg !== BACKUP_ALGORITHM
+      || (envelope.kdf !== BACKUP_KDF_LEGACY && envelope.kdf !== BACKUP_KDF_CURRENT)
+      || typeof envelope.salt !== 'string' || envelope.salt.length !== 24
+      || typeof envelope.iv !== 'string' || envelope.iv.length !== 16
+      || typeof envelope.data !== 'string' || envelope.data.length < 24
+      || envelope.data.length > MAX_IMPORT_BYTES || envelope.data.length % 4) {
       throw new Error('Неверный формат зашифрованного файла');
     }
     const salt = base64ToBytes(envelope.salt);
     const iv = base64ToBytes(envelope.iv);
+    if (salt.length !== 16 || iv.length !== 12) throw new Error('Неверные параметры шифрования');
+    return { salt, iv, iterations: envelope.kdf === BACKUP_KDF_CURRENT ? 600000 : 120000 };
+  }
+
+  async function decryptEncryptedBackup(envelope, password) {
+    const { salt, iv, iterations } = validateEncryptedEnvelope(envelope);
     const cipher = base64ToBytes(envelope.data);
-    const key = await deriveAesKey(password, salt);
-    const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
-    return JSON.parse(new TextDecoder().decode(plainBuf));
+    if (cipher.length <= 16) throw new Error('Неверный размер зашифрованного файла');
+    const key = await deriveAesKey(password, salt, iterations);
+    const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, tagLength: 128 }, key, cipher);
+    return requireBackupState(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(plainBuf)));
   }
 
   function openEncryptedBackupModal(triggerEl = null) {
@@ -2432,24 +2718,24 @@
     openModal(`
       <div class="flex items-start justify-between gap-3 mb-3.5">
         <div>
-          <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Зашифрованный бэкап</h3>
-          <p class="text-[12px] mt-1 text-muted">AES-256-GCM для безопасного хранения в облаке</p>
+          <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Резервная копия с паролем</h3>
+          <p class="text-[12px] mt-1 text-muted">Скопируй данные в защищённый файл</p>
         </div>
         <button type="button" id="close-enc-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
       </div>
       ${!hasCrypto
         ? `<p class="text-[13px] text-amber">Web Crypto API доступен только по HTTPS или на localhost.</p>`
         : `<div class="space-y-3">
-            <p class="text-[12.5px] text-secondary">Файл шифруется прямо на устройстве — его можно безопасно положить в iCloud Drive, Google Диск или переслать себе в Telegram.</p>
+            <p class="text-[12.5px] text-secondary">Файл шифруется на твоём устройстве. Сохрани пароль отдельно: без него открыть копию не получится.</p>
             <div>
               <label for="enc-pass-input" class="block text-[11.5px] mb-1.5 pl-1 text-secondary">Пароль для шифрования</label>
               <input id="enc-pass-input" type="password" placeholder="Минимум 6 символов" class="w-full px-4 py-2.5 glass-inset text-primary" />
             </div>
             <button type="button" id="run-enc-export-btn" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
-              <span class="text-[14px] font-semibold">Скачать зашифрованный бэкап</span>
+              <span class="text-[14px] font-semibold">Скачать копию с паролем</span>
               <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span>
             </button>
-            <p class="text-[11.5px] text-muted px-1">Чтобы расшифровать такой файл, выбери его через обычный «Импорт данных» — JANDY сам запросит пароль.</p>
+            <p class="text-[11.5px] text-muted px-1">Чтобы открыть копию, выбери «Восстановить из файла». JANDY попросит ввести пароль.</p>
           </div>`}
     `, null, triggerEl);
     document.getElementById('close-enc-x').onclick = () => closeModal();
@@ -2458,12 +2744,16 @@
       runBtn.onclick = async () => {
         const pwd = (document.getElementById('enc-pass-input')?.value || '').trim();
         if (pwd.length < 6) { showToast('Введите пароль не короче 6 символов'); return; }
+        if (runBtn.disabled) return;
+        runBtn.disabled = true;
         try {
           await exportEncryptedBackup(pwd);
-          closeModal(true);
+          if (runBtn.isConnected) closeModal(true);
           showToast('Зашифрованный бэкап сохранён');
         } catch (e) {
-          showToast('Не удалось зашифровать бэкап');
+          showToast(e && e.message === 'size' ? 'Копия слишком большая для шифрованного экспорта. Попробуй JSON.' : 'Не удалось зашифровать бэкап');
+        } finally {
+          runBtn.disabled = false;
         }
       };
     }
@@ -2473,24 +2763,31 @@
     const runDecrypt = async () => {
       const pwd = (document.getElementById('dec-pass-input')?.value || '').trim();
       if (!pwd) { showToast('Введите пароль'); return; }
+      const button = document.getElementById('confirm-dec-btn');
+      if (!button || button.disabled) return;
+      button.disabled = true;
       try {
         const parsed = await decryptEncryptedBackup(envelope, pwd);
-        closeModal(true);
-        openImportConfirmModal(parsed);
+        if (button.isConnected && !document.getElementById('modal-backdrop').classList.contains('hidden')) {
+          closeModal(true);
+          openImportConfirmModal(parsed);
+        }
       } catch (e) {
-        showToast('Неверный пароль или повреждённый файл');
+        if (button.isConnected) showToast('Неверный пароль или повреждённый файл');
+      } finally {
+        button.disabled = false;
       }
     };
     openModal(`
       <div class="flex items-start justify-between gap-3 mb-3.5">
         <div>
-          <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Расшифровать бэкап</h3>
-          <p class="text-[12px] mt-1 text-muted">Файл защищён паролем (AES-256-GCM)</p>
+          <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Открыть копию с паролем</h3>
+          <p class="text-[12px] mt-1 text-muted">Для восстановления нужен пароль от файла</p>
         </div>
         <button type="button" id="close-dec-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
       </div>
       <div class="space-y-3">
-        <input id="dec-pass-input" type="password" placeholder="Введи пароль от бэкапа" aria-label="Пароль от бэкапа" class="w-full px-4 py-2.5 glass-inset text-primary" />
+        <input id="dec-pass-input" type="password" placeholder="Введи пароль от бэкапа" aria-label="Пароль от копии" class="w-full px-4 py-2.5 glass-inset text-primary" />
         <button type="button" id="confirm-dec-btn" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
           <span class="text-[14px] font-semibold">Расшифровать и проверить</span>
           <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span>
@@ -2734,13 +3031,6 @@
     };
   }
 
-  function openToolLogModal(triggerEl = null) {
-    const items = state.toolLogs.length
-      ? state.toolLogs.map(log => `<div class="glass-inset p-3 text-[12px]"><div class="flex items-center justify-between mb-1.5 gap-2"><span class="mono font-semibold text-primary">@${escHtml(log.fnName)}</span><span class="glass-badge mono">${escHtml(log.time)}</span></div><pre class="mono text-[11px] whitespace-pre-wrap break-all text-secondary">${escHtml(JSON.stringify(log.payload, null, 2))}</pre></div>`).join('')
-      : `<p class="text-[13px] py-4 text-center text-muted">Вызовов инструментов пока нет.</p>`;
-    openModal(`<div class="flex items-start justify-between gap-3 mb-3"><div><h3 id="modal-title" class="text-[18px] font-semibold leading-tight">@Tool Лог</h3><p class="text-[12px] mt-1 text-muted">Журнал вызовов (макс. ${MAX_TOOL_LOGS})</p></div><button type="button" id="close-log-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button></div><div class="space-y-2">${items}</div>`, null, triggerEl);
-    document.getElementById('close-log-x').onclick = () => closeModal();
-  }
 
   function openSlotDetailModal(slotKey, triggerEl = null) {
     const slotIdx = interviewQuestions.findIndex(q => q.slot === slotKey);
@@ -2773,8 +3063,11 @@
 
   function exportBackupJson() {
     try {
-      const payload = JSON.stringify(buildSerializableSnapshot(), null, 2);
-      const blob = new Blob([payload], { type: 'application/json' });
+      const blob = new Blob([serializeBackup()], { type: 'application/json' });
+      if (blob.size > MAX_IMPORT_BYTES) {
+        showToast('Резервная копия больше 8 МБ. Данные не изменены.');
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -3764,9 +4057,12 @@
 
     return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
       ${renderIosPwaHintCard(true)}
-      <div class="glass-pill-input p-1 pl-4 flex items-center gap-1.5">
-        <input id="quick-add-task-input" type="text" placeholder="+ Добавить дело..." aria-label="Добавить дело" class="flex-1 min-w-0 bg-transparent py-2.5 text-[16px] outline-none text-primary" />
-        <button type="button" id="quick-add-task-btn" class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer" title="Добавить задачу" aria-label="Добавить задачу">${ic('plus', 20, 2.4)}</button>
+      <div>
+        <label for="quick-add-task-input" class="block text-[12px] text-secondary mb-1.5 pl-1">Новая задача</label>
+        <div class="glass-pill-input p-1 pl-4 flex items-center gap-1.5">
+          <input id="quick-add-task-input" type="text" placeholder="Что нужно сделать?" class="flex-1 min-w-0 bg-transparent py-2.5 text-[16px] outline-none text-primary" />
+          <button type="button" id="quick-add-task-btn" class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer" title="Добавить задачу" aria-label="Добавить задачу">${ic('plus', 20, 2.4)}</button>
+        </div>
       </div>
 
       ${state.tasks.length > 0 ? `
@@ -3961,16 +4257,8 @@
   }
 
   function updateChrome() {
-    const activeTask = state.slots.task || state.activeTaskTitle;
-    const focusSub = (state.focusView !== 'home' && activeTask) ? activeTask : 'Маленький шаг к задаче';
-    const titles = {
-      dialog: ['Фокус', focusSub],
-      tasks: ['Задачи', 'Список дел'],
-      counter: ['Прогресс', 'Победы и минуты фокуса']
-    };
-    const [t, sub] = titles[state.navTab] || titles.dialog;
-    document.getElementById('header-title').textContent = t;
-    document.getElementById('header-subtitle').textContent = sub;
+    const labels = { dialog: 'Фокус', tasks: 'Задачи', counter: 'Прогресс' };
+    document.getElementById('header-subtitle').textContent = labels[state.navTab] || labels.dialog;
 
     const menuSoundLbl = document.getElementById('menu-sound-label');
     if (menuSoundLbl) menuSoundLbl.textContent = state.soundEnabled ? 'Вкл' : 'Выкл';
@@ -3980,11 +4268,6 @@
       const hasLlm = Boolean(state.llmConfig && state.llmConfig.endpoint && state.llmConfig.apiKey);
       llmBadge.textContent = hasLlm ? 'AI вкл' : 'Локально';
     }
-
-    const devSection = document.getElementById('dev-menu-section');
-    if (devSection) devSection.classList.toggle('hidden', !state.devMode);
-    const toolCnt = document.getElementById('tool-log-count');
-    if (toolCnt) toolCnt.textContent = String(state.toolLogs.length);
 
     const bottomNav = document.getElementById('bottom-nav');
     if (bottomNav) {
@@ -4659,21 +4942,6 @@
   }
 
   /* ---- Global Chrome Controls & Dropdown Arrow Navigation ---- */
-  let logoClickCount = 0;
-  let logoClickTimer = null;
-  document.getElementById('header-logo-slot').onclick = () => {
-    logoClickCount += 1;
-    clearTimeout(logoClickTimer);
-    logoClickTimer = setTimeout(() => { logoClickCount = 0; }, 2200);
-    if (logoClickCount >= 5) {
-      logoClickCount = 0;
-      state.devMode = !state.devMode;
-      updateChrome();
-      saveState();
-      showToast(state.devMode ? 'Режим разработчика включён' : 'Режим разработчика выключен');
-    }
-  };
-
   document.getElementById('top-timer-pill').onclick = () => {
     if (state.alarmWaiting) {
       state.navTab = 'dialog';
@@ -4703,6 +4971,7 @@
 
   const menuBtn = document.getElementById('header-menu-btn');
   const dropdown = document.getElementById('header-dropdown');
+  dropdown.querySelectorAll('[role="menuitem"]').forEach(item => { item.tabIndex = -1; });
 
   function getVisibleMenuItems() {
     return Array.from(dropdown.querySelectorAll('[role="menuitem"]')).filter(el => el.offsetParent !== null);
@@ -4710,21 +4979,29 @@
 
   function closeDropdown(restoreFocus = false) {
     dropdown.classList.add('hidden');
+    dropdown.inert = true;
     menuBtn.setAttribute('aria-expanded', 'false');
     if (restoreFocus) menuBtn.focus();
   }
 
-  function openDropdown() {
+  function openDropdown(last = false) {
+    dropdown.inert = false;
     dropdown.classList.remove('hidden');
     menuBtn.setAttribute('aria-expanded', 'true');
     const items = getVisibleMenuItems();
-    if (items[0]) items[0].focus();
+    items[last ? items.length - 1 : 0]?.focus();
   }
+
+  menuBtn.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    openDropdown(e.key === 'ArrowUp');
+  });
 
   menuBtn.onclick = (e) => {
     e.stopPropagation();
     if (dropdown.classList.contains('hidden')) openDropdown();
-    else closeDropdown();
+    else closeDropdown(true);
   };
 
   dropdown.addEventListener('keydown', (e) => {
@@ -4747,12 +5024,12 @@
       e.preventDefault();
       closeDropdown(true);
     } else if (e.key === 'Tab') {
-      closeDropdown(false);
+      closeDropdown(true);
     }
   });
 
   document.addEventListener('click', (e) => {
-    if (!dropdown.classList.contains('hidden') && !dropdown.contains(e.target) && e.target !== menuBtn) {
+    if (!dropdown.inert && !dropdown.contains(e.target) && !menuBtn.contains(e.target)) {
       closeDropdown();
     }
   });
@@ -4762,7 +5039,7 @@
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     syncThemeUi();
     render();
-    closeDropdown();
+    closeDropdown(true);
   };
 
   document.getElementById('menu-sound-btn').onclick = (e) => {
@@ -4771,7 +5048,7 @@
     updateChrome();
     saveState();
     showToast(state.soundEnabled ? 'Звук включён' : 'Звук выключен');
-    closeDropdown();
+    closeDropdown(true);
   };
 
   document.getElementById('menu-help-btn').onclick = () => {
@@ -4780,13 +5057,13 @@
   };
 
   document.getElementById('export-backup-btn').onclick = () => {
-    closeDropdown();
+    closeDropdown(true);
     exportBackupJson();
   };
 
   const importInput = document.getElementById('import-backup-input');
   document.getElementById('import-backup-btn').onclick = () => {
-    closeDropdown();
+    closeDropdown(true);
     importInput.value = '';
     importInput.click();
   };
@@ -4796,7 +5073,7 @@
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     if (file.size > MAX_IMPORT_BYTES) {
-      showToast('Файл слишком большой (максимум 2 МБ)');
+      showToast('Файл слишком большой (максимум 8 МБ)');
       return;
     }
     const reader = new FileReader();
@@ -4808,7 +5085,15 @@
           return;
         }
         if (parsed.format === 'jandy-encrypted-v1') {
+          try { validateEncryptedEnvelope(parsed); } catch (_) {
+            showToast('Неверный формат зашифрованного файла');
+            return;
+          }
           openDecryptPasswordModal(parsed);
+          return;
+        }
+        if (!isBackupState(parsed)) {
+          showToast('Неверный формат файла бэкапа');
           return;
         }
         openImportConfirmModal(parsed);
@@ -4840,14 +5125,14 @@
     openModal(`
       <div class="flex items-start justify-between gap-3 mb-3">
         <div>
-          <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Приватность и диагностика</h3>
-          <p class="text-[12px] mt-1 text-muted">Версия ${escHtml(APP_VERSION)} · 100% локально</p>
+          <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">О JANDY и твоих данных</h3>
+          <p class="text-[12px] mt-1 text-muted">Версия ${escHtml(APP_VERSION)}</p>
         </div>
         <button type="button" id="close-diag-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
       </div>
       <div class="space-y-3 text-[13px] leading-relaxed text-secondary">
-        <p>Все задачи, шаги и журнал ошибок хранятся только на твоём устройстве (<code class="mono">localStorage</code> и <code class="mono">IndexedDB</code>). Приложение не использует трекеры, Google Fonts и сторонние CDN.</p>
-        <p class="text-[12px] text-muted">Внешние запросы возможны только при твоём явном включении голосового ввода браузера или собственного LLM API-ключа. <a href="./privacy.html" class="underline text-primary">Полная политика приватности</a></p>
+        <p>Задачи, шаги и журнал ошибок по умолчанию хранятся в этом браузере. JANDY не использует трекеры.</p>
+        <p class="text-[12px] text-muted">При голосовом вводе браузер может передать аудио своему сервису. Если подключишь свой сервис ИИ, ему будет отправлен текст задачи для разбивки. <a href="./privacy.html" class="underline text-primary">Полная политика приватности</a></p>
         <div class="pt-1">
           <div class="text-[12px] font-semibold text-primary mb-2">Локальный журнал ошибок (${logs.length}/${MAX_ERROR_LOGS})</div>
           <div class="space-y-1.5 max-h-44 overflow-y-auto">${logHtml}</div>
@@ -4860,7 +5145,7 @@
     `, null, triggerEl);
 
     const closeBtn = document.getElementById('close-diag-x');
-    if (closeBtn) closeBtn.onclick = closeModal;
+    if (closeBtn) closeBtn.onclick = () => closeModal();
 
     const copyBtn = document.getElementById('copy-diag-btn');
     if (copyBtn) {
@@ -4941,44 +5226,33 @@
 
   document.getElementById('clear-all-data-btn').onclick = () => {
     closeDropdown();
-    openClearAllModal(menuBtn);
-  };
-
-  // Dev-only buttons
-  document.getElementById('open-tool-log-btn').onclick = () => {
-    closeDropdown();
-    openToolLogModal(menuBtn);
-  };
-
-  document.getElementById('demo-test-3s-btn').onclick = () => {
-    closeDropdown();
-    beginFastFocus(state.activeTaskTitle || 'Тестовый шаг', 3);
-    showToast('Тест таймера: 3 секунды');
+    openClearAllOptions(menuBtn);
   };
 
   /* ---- Bootstrap ---- */
+  document.getElementById('settings-version').textContent = `Версия ${APP_VERSION}`;
   registerServiceWorker();
   requestPersistentStorage();
   initInstallAndWebViewHints();
   updateErrorLogBadge();
-  const loadedFromLocal = loadStateSync();
-  restoreTimersAfterLoad();
-  syncThemeUi();
-  render();
-
-  // P0-5: If localStorage was empty, check IndexedDB recovery asynchronously
-  if (!loadedFromLocal) {
-    loadStateFromIdb().then((idbState) => {
-      if (idbState && typeof idbState === 'object' && state.tasks.length === 0 && state.victoriesArchive.length === 0) {
-        const recovered = sanitizeLoadedState(idbState);
-        if (recovered.tasks.length > 0 || recovered.victoriesArchive.length > 0) {
-          state = recovered;
-          restoreTimersAfterLoad();
-          syncThemeUi();
-          render();
-          showToast('Данные восстановлены из IndexedDB');
-        }
+  async function bootstrapState() {
+    const loadedFromLocal = loadStateSync();
+    let recovered = false;
+    try {
+      const mirror = await loadStateFromIdb();
+      // A newer mirror can be the only committed save after quota exhaustion.
+      if (checkLocalSnapshot() && isStoredSnapshot(mirror) && (!loadedFromLocal || getSavedAt(mirror) > persistedAt)) {
+        persistedAt = getSavedAt(mirror);
+        state = sanitizeLoadedState(mirror);
+        recovered = true;
       }
-    });
+    } catch (_) { /* localStorage may still be available */ }
+    lastQueuedSnapshot = recovered ? null : JSON.stringify(buildSerializableSnapshot());
+    storageReady = true;
+    restoreTimersAfterLoad();
+    syncThemeUi();
+    render();
+    if (recovered) showToast('Данные восстановлены из резервного хранилища');
   }
+  void bootstrapState();
 })();

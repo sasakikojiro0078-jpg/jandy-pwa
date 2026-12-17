@@ -34,5 +34,21 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "screenshots": [
+    {
+      "src": "./screenshots/focus-narrow.jpg",
+      "sizes": "416x900",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Экран «Фокус»: три шага выбранного сценария"
+    },
+    {
+      "src": "./screenshots/focus-wide.jpg",
+      "sizes": "1120x760",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Экран «Фокус»: три шага выбранного сценария"
+    }
   ]
 }
