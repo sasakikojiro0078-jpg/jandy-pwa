@@ -1627,29 +1627,83 @@
   // Specific offline playbooks take precedence over broad classifier templates.
   // Match at word starts after stripping punctuation, including for Cyrillic.
   const LOCAL_SCENARIOS = [
-    ["Резюме", /(?:^| )(?:резюме|cv( |$))/, ["Обновить должность и контакты в шапке резюме","Открыть нужную вакансию и отметить два главных требования","Переписать один пункт опыта так, чтобы был виден результат"]],
-    ["Репетиция выступления", /(?:^| )(?:репетиц|прорепетир|отрепетир|защитить( |$))/, ["Проговорить вслух первые два предложения выступления","Пройти первые два слайда с таймером","Отметить один переход, на котором сбился, и повторить его"]],
-    ["Подготовка к экзамену", /(?:^| )(?:экзамен|зачет|огэ( |$)|егэ( |$)|ент( |$)|тестирован)/, ["Открыть программу экзамена и выбрать одну тему","Ответить на один вопрос по теме, не глядя в конспект","Свериться с материалом и выписать один пробел"]],
-    ["Конспект", /(?:^| )(?:конспект|законспектир)/, ["Открыть лекцию и записать название темы","Послушать или прочитать один фрагмент и выписать три тезиса","Добавить один свой пример или вопрос к этим тезисам"]],
-    ["Решение задач", /(?:^| )(?:реш(?:ить|ать|ение) (?:[0-9]+ )?(?:задач|пример|уравнен)|уравнен)/, ["Выбрать один пример и выписать условие","Записать подходящую формулу или первый переход","Решить этот пример и проверить результат подстановкой"]],
-    ["Перевод", /(?:^| )(?:перевести|перевод)(?: |$)/, ["Открыть оригинал и выбрать один короткий абзац","Сделать черновой перевод и отметить незнакомые термины","Сверить смысл с оригиналом и поправить одну неестественную фразу"]],
-    ["Иностранный язык", /(?:^| )(?:английск|немецк|французск|испанск|казахск|словарн|иностранн)/, ["Открыть текущую тему и выбрать пять слов или выражений","Составить с двумя словами по короткой фразе","Произнести фразы вслух и отметить трудное слово"]],
-    ["Домашнее задание", /(?:^| )(?:домашн\S* задани|домашк|дз( |$))/, ["Открыть задание и прочитать требования к ответу","Выбрать один пункт, который можно сделать сейчас","Сделать черновик ответа и отметить, что осталось"]],
-    ["Чтение материала", /(?:^| )(?:прочитать|чтение|читать)/, ["Открыть материал и посмотреть заголовки ближайшего раздела","Прочитать первые две страницы или один короткий раздел","Записать одну главную мысль и место остановки"]],
-    ["Редактура текста", /(?:^| )(?:вычитать|вычитк|корректур|отредактир|исправить опечат)/, ["Открыть текст и выбрать один небольшой раздел","Проверить этот раздел на опечатки и повторы","Перечитать один неясный абзац и упростить его"]],
-    ["Заполнение формы", /(?:^| )(?:анкет|заполнить (?:онлайн )?форм|заполнить заявлен)/, ["Открыть форму и отметить обязательные поля","Собрать сведения для одного раздела и заполнить его","Проверить заполненный раздел и выписать недостающие данные"]],
-    ["Работа с PDF и сканами", /(?:^| )(?:pdf( |$)|пдф( |$)|сканир|отсканир|объединить файл)/, ["Собрать исходные страницы в одну папку и проверить порядок","Обработать первую страницу или создать черновой PDF","Открыть результат и проверить читаемость и порядок страниц"]],
-    ["Отчёт", /(?:^| )(?:отчет|отчетност)/, ["Уточнить период и обязательные разделы отчёта","Собрать данные для одного раздела","Заполнить первый блок и отметить, какие данные ещё нужны"]],
-    ["Письмо или сообщение", /(?:^| )(?:написать (?:электронное )?письм|ответить на (?:письм|сообщен)|написать сообщен)/, ["Записать одной фразой, чего ждёшь от получателя","Собрать нужные факты и написать короткий черновик","Проверить адресата, срок и вложения перед отправкой"]],
-    ["Звонок или запись", /(?:^| )(?:позвон|звонок|записаться (?:на|к)( |$))/, ["Записать цель звонка и один главный вопрос","Найти номер и проверить часы работы","Позвонить и записать результат или время следующей попытки"]],
-    ["Оплата счёта", /(?:^| )(?:оплат[аи]|квитанц|коммунал|счет за)/, ["Открыть счёт и проверить сумму и срок","Сверить получателя и реквизиты с источником счёта","Если всё верно, оплатить и сохранить подтверждение"]],
-    ["Стирка", /(?:^| )(?:стирк|постира|постирать|стирать)/, ["Собрать одну партию белья и проверить карманы","Отложить вещи, которым нужен отдельный режим","Выбрать программу по ярлыкам и запустить стирку"]],
-    ["Посуда", /(?:^| )(?:посуд|посудомой)/, ["Собрать посуду и убрать с неё остатки еды","Вымыть или загрузить первую партию: чашки и тарелки","Разобраться с кастрюлями и протереть раковину"]],
-    ["Покупки", /(?:^| )(?:список покуп|купить (?:продукт|овощ|фрукт|хлеб|молок|ед[ыу]|мяс|круп)|закуп\S* продукт|продукт\S* (?:на|для)( |$))/, ["Проверить, что уже есть дома","Записать нужные позиции и количество","Собрать список по отделам или добавить товары в корзину"]],
-    ["Покупка вещи", /(?:^| )(?:купить|заказать|покупка)(?: |$)/, ["Записать обязательные требования к вещи и предел бюджета","Найти два подходящих варианта и сравнить полную цену","Выбрать вариант или записать один вопрос, который ещё нужно уточнить"]],
-    ["Готовка", /(?:^| )(?:приготовить|сварить|испечь|запечь|обед( |$)|ужин( |$))/, ["Выбрать блюдо и проверить, какие ингредиенты есть","Достать продукты и подготовить первый ингредиент","Начать первый этап рецепта и поставить таймер, если нужен"]],
-    ["Уборка", /(?:^| )(?:уборк|убрать (?:в |на )?(?:дома|комнат|кухн|ванн|стол|шкаф)|пропылесос)/, ["Выбрать одну зону: стол, пол или полку","Убрать мусор и разложить пять вещей по местам","Протереть или пропылесосить только выбранную зону"]]
+    ["Резюме", /(?:^| )(?:резюме|cv( |$))/, ["Обновить должность и контакты в шапке резюме","Открыть нужную вакансию и отметить два главных требования","Переписать один пункт опыта так, чтобы был виден результат"], 'docs'],
+    ["Репетиция выступления", /(?:^| )(?:репетиц|прорепетир|отрепетир|защитить( |$))/, ["Проговорить вслух первые два предложения выступления","Пройти первые два слайда с таймером","Отметить один переход, на котором сбился, и повторить его"], 'study'],
+    ["Подготовка к экзамену", /(?:^| )(?:экзамен|зачет|огэ( |$)|егэ( |$)|ент( |$)|тестирован)/, ["Открыть программу экзамена и выбрать одну тему","Ответить на один вопрос по теме, не глядя в конспект","Свериться с материалом и выписать один пробел"], 'study'],
+    ["Конспект", /(?:^| )(?:конспект|законспектир)/, ["Открыть лекцию и записать название темы","Послушать или прочитать один фрагмент и выписать три тезиса","Добавить один свой пример или вопрос к этим тезисам"], 'study'],
+    ["Решение задач", /(?:^| )(?:реш(?:ить|ать|ение) (?:[0-9]+ )?(?:задач|пример|уравнен)|уравнен)/, ["Выбрать один пример и выписать условие","Записать подходящую формулу или первый переход","Решить этот пример и проверить результат подстановкой"], 'study'],
+    ["Перевод", /(?:^| )(?:перевести|перевод)(?: |$)/, ["Открыть оригинал и выбрать один короткий абзац","Сделать черновой перевод и отметить незнакомые термины","Сверить смысл с оригиналом и поправить одну неестественную фразу"], 'docs'],
+    ["Иностранный язык", /(?:^| )(?:английск|немецк|французск|испанск|казахск|словарн|иностранн)/, ["Открыть текущую тему и выбрать пять слов или выражений","Составить с двумя словами по короткой фразе","Произнести фразы вслух и отметить трудное слово"], 'study'],
+    ["Домашнее задание", /(?:^| )(?:домашн\S* задани|домашк|дз( |$))/, ["Открыть задание и прочитать требования к ответу","Выбрать один пункт, который можно сделать сейчас","Сделать черновик ответа и отметить, что осталось"], 'study'],
+    ["Чтение материала", /(?:^| )(?:прочитать|чтение|читать)/, ["Открыть материал и посмотреть заголовки ближайшего раздела","Прочитать первые две страницы или один короткий раздел","Записать одну главную мысль и место остановки"], 'study'],
+    ["Редактура текста", /(?:^| )(?:вычитать|вычитк|корректур|отредактир|исправить опечат)/, ["Открыть текст и выбрать один небольшой раздел","Проверить этот раздел на опечатки и повторы","Перечитать один неясный абзац и упростить его"], 'docs'],
+    ["Заполнение формы", /(?:^| )(?:анкет|заполнить (?:онлайн )?форм|заполнить заявлен)/, ["Открыть форму и отметить обязательные поля","Собрать сведения для одного раздела и заполнить его","Проверить заполненный раздел и выписать недостающие данные"], 'docs'],
+    ["Работа с PDF и сканами", /(?:^| )(?:pdf( |$)|пдф( |$)|сканир|отсканир|объединить файл)/, ["Собрать исходные страницы в одну папку и проверить порядок","Обработать первую страницу или создать черновой PDF","Открыть результат и проверить читаемость и порядок страниц"], 'docs'],
+    ["Отчёт", /(?:^| )(?:отчет|отчетност)/, ["Уточнить период и обязательные разделы отчёта","Собрать данные для одного раздела","Заполнить первый блок и отметить, какие данные ещё нужны"], 'docs'],
+    ["Письмо или сообщение", /(?:^| )(?:написать (?:электронное )?письм|ответить на (?:письм|сообщен)|написать сообщен)/, ["Записать одной фразой, чего ждёшь от получателя","Собрать нужные факты и написать короткий черновик","Проверить адресата, срок и вложения перед отправкой"], 'docs'],
+    ["Звонок или запись", /(?:^| )(?:позвон|звонок|записаться (?:на|к)( |$))/, ["Записать цель звонка и один главный вопрос","Найти номер и проверить часы работы","Позвонить и записать результат или время следующей попытки"], 'home'],
+    ["Оплата счёта", /(?:^| )(?:оплат[аи]|квитанц|коммунал|счет за)/, ["Открыть счёт и проверить сумму и срок","Сверить получателя и реквизиты с источником счёта","Если всё верно, оплатить и сохранить подтверждение"], 'home'],
+    ["Стирка", /(?:^| )(?:стирк|постира|постирать|стирать)/, ["Собрать одну партию белья и проверить карманы","Отложить вещи, которым нужен отдельный режим","Выбрать программу по ярлыкам и запустить стирку"], 'home'],
+    ["Посуда", /(?:^| )(?:посуд|посудомой)/, ["Собрать посуду и убрать с неё остатки еды","Вымыть или загрузить первую партию: чашки и тарелки","Разобраться с кастрюлями и протереть раковину"], 'home'],
+    ["Покупки", /(?:^| )(?:список покуп|купить (?:продукт|овощ|фрукт|хлеб|молок|ед[ыу]|мяс|круп)|закуп\S* продукт|продукт\S* (?:на|для)( |$))/, ["Проверить, что уже есть дома","Записать нужные позиции и количество","Собрать список по отделам или добавить товары в корзину"], 'home'],
+    ["Покупка вещи", /(?:^| )(?:купить|заказать|покупка)(?: |$)/, ["Записать обязательные требования к вещи и предел бюджета","Найти два подходящих варианта и сравнить полную цену","Выбрать вариант или записать один вопрос, который ещё нужно уточнить"], 'home'],
+    ["Готовка", /(?:^| )(?:приготовить|сварить|испечь|запечь|обед( |$)|ужин( |$))/, ["Выбрать блюдо и проверить, какие ингредиенты есть","Достать продукты и подготовить первый ингредиент","Начать первый этап рецепта и поставить таймер, если нужен"], 'home'],
+    ["Уборка", /(?:^| )(?:уборк|убрать (?:в |на )?(?:дома|комнат|кухн|ванн|стол|шкаф)|пропылесос)/, ["Выбрать одну зону: стол, пол или полку","Убрать мусор и разложить пять вещей по местам","Протереть или пропылесосить только выбранную зону"], 'home']
   ];
+
+  const FOCUS_SCENARIO_GROUPS = [
+    ['home', 'Быт и дела'],
+    ['study', 'Учёба'],
+    ['docs', 'Тексты и документы']
+  ];
+  let focusScenarioIndex = null;
+
+  function renderFocusScenarioPreview() {
+    const scenario = LOCAL_SCENARIOS[focusScenarioIndex];
+    if (!scenario) return '';
+    const [title, , steps] = scenario;
+    return `<section class="glass-static p-3.5 space-y-2" aria-labelledby="focus-scenario-heading">
+      <h3 id="focus-scenario-heading" class="text-[14px] font-semibold text-primary" tabindex="-1">${escHtml(title)}: три шага</h3>
+      <ol class="space-y-2 pl-5 text-[13.5px] text-primary" aria-label="Три шага к задаче">
+        ${steps.map(step => `<li>${escHtml(step)}</li>`).join('')}
+      </ol>
+    </section>`;
+  }
+
+  function openFocusScenarioPicker(triggerEl) {
+    const groups = FOCUS_SCENARIO_GROUPS.map(([group, heading]) => {
+      const buttons = LOCAL_SCENARIOS.map(([label, , , category], index) => category === group
+        ? `<button type="button" data-focus-scenario="${index}" aria-pressed="${index === focusScenarioIndex}" class="glass-tile w-full p-3 text-left min-h-44 text-primary">${escHtml(label)}</button>`
+        : '').join('');
+      return `<section class="space-y-1.5"><h4 class="text-[13px] font-semibold text-secondary">${escHtml(heading)}</h4>${buttons}</section>`;
+    }).join('');
+    openModal(`
+      <div class="flex items-start justify-between gap-3 mb-3.5">
+        <div>
+          <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Выбрать сценарий</h3>
+          <p class="text-[12px] mt-1 text-muted">${LOCAL_SCENARIOS.length} готовых сценария. У каждого три шага.</p>
+        </div>
+        <button type="button" id="close-focus-scenarios" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="focus-scenario-menu" class="space-y-3">${groups}</div>
+    `, null, triggerEl);
+    document.getElementById('close-focus-scenarios').onclick = () => closeModal();
+    document.getElementById('focus-scenario-menu').onclick = (event) => {
+      const option = event.target.closest('[data-focus-scenario]');
+      if (!option) return;
+      focusScenarioIndex = Number(option.dataset.focusScenario);
+      closeModal(true);
+      const result = document.getElementById('home-breakdown-result');
+      if (result) {
+        result.innerHTML = renderFocusScenarioPreview();
+        result.querySelector('h3')?.focus();
+      }
+      const startLabel = document.getElementById('focus-start-caption');
+      if (startLabel) startLabel.textContent = 'Начать с первого шага';
+      const startHint = document.getElementById('focus-start-hint');
+      if (startHint) startHint.textContent = '5 минут фокуса';
+    };
+  }
 
   function findLocalScenario(taskTitle) {
     const normalized = taskTitle.toLowerCase().replace(/ё/g, 'е')
@@ -2934,17 +2988,6 @@
         </div>`;
     }
 
-    const voiceWave = state.voiceActive
-      ? `<div class="flex items-center gap-1 px-1.5 h-5" aria-label="Запись голоса"><span class="w-1 h-3 rounded-full wave-bar"></span><span class="w-1 h-5 rounded-full wave-bar wave-bar-d1"></span><span class="w-1 h-4 rounded-full wave-bar wave-bar-d2"></span></div>`
-      : '';
-    const micHtml = SpeechRec
-      ? `<button id="home-mic-btn" type="button" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer ${state.voiceActive ? 'text-red bg-red-soft' : 'text-secondary'}" title="Надиктовать задачу" aria-label="Надиктовать задачу" aria-pressed="${state.voiceActive}">${ic('mic', 18)}</button>`
-      : '';
-    // P1-5: Voice privacy disclosure near microphone
-    const voiceHint = SpeechRec
-      ? `<p class="voice-privacy-hint">Диктовка использует облачный сервис браузера и требует интернета.</p>`
-      : '';
-
     // P0-4: Optional demo button when user starts from clean slate
     const emptyOnboardingHtml = (state.tasks.length === 0 && state.victoriesArchive.length === 0)
       ? `<div class="glass-static p-3.5 flex items-center justify-between gap-3">
@@ -2989,19 +3032,19 @@
         </div>
       </section>
 
-      <div class="space-y-1.5">
-        <div class="glass-pill-input p-1 pl-4 flex items-center gap-1.5">
-          <input id="home-task-input" type="text" value="${escHtml(state.homeDraftTask)}" placeholder="Какую задачу сдвинем?" aria-label="Какую задачу сдвинем?" class="flex-1 min-w-0 bg-transparent py-2.5 text-[16px] outline-none text-primary" />
-          ${voiceWave}
-          ${micHtml}
-        </div>
-        ${voiceHint}
-        <button type="button" id="home-breakdown-btn" class="glass-badge touch-badge-btn" aria-controls="home-breakdown-result">Разбить на 3</button>
-        <div id="home-breakdown-result" aria-live="polite"></div>
+      <div class="space-y-2.5">
+        <button type="button" id="home-scenario-btn" class="glass-tile glass-tile-active w-full p-3 text-left min-h-54 text-primary" aria-haspopup="dialog" aria-controls="modal-panel">
+          <span class="block text-[14px] font-semibold">Выбрать сценарий</span>
+          <span class="block text-[12px] text-secondary">${LOCAL_SCENARIOS.length} готовых сценария · по 3 шага</span>
+        </button>
+        <div id="home-breakdown-result" aria-live="polite">${renderFocusScenarioPreview()}</div>
       </div>
 
       <div class="space-y-2.5">
-        ${pillCta('quick-start-5m-btn', 'Начать на 5 минут', 'Сразу к делу без лишних вопросов', ic('play', 18))}
+        <button type="button" id="quick-start-5m-btn" class="glass-tile w-full p-3 text-left min-h-54 text-primary">
+          <span id="focus-start-caption" class="block text-[14px] font-semibold">${focusScenarioIndex === null ? 'Начать на 5 минут' : 'Начать с первого шага'}</span>
+          <span id="focus-start-hint" class="block text-[12px] text-secondary">${focusScenarioIndex === null ? 'Сразу к делу без лишних вопросов' : '5 минут фокуса'}</span>
+        </button>
         ${pillCta('hard-start-btn', 'Тяжело начать', 'Выбрать барьер → шаг на 2 минуты', ic('bolt', 18, 2), false)}
       </div>
 
@@ -3925,47 +3968,18 @@
     const missedReschedule = document.getElementById('missed-alarm-reschedule-btn');
     if (missedReschedule) missedReschedule.onclick = () => openReminderModal(missedReschedule);
 
-    const homeInput = document.getElementById('home-task-input');
-    const homeBreakdown = document.getElementById('home-breakdown-result');
-    const updateHomeDraft = (value) => {
-      state.homeDraftTask = safeStr(value, '', MAX_TITLE_LEN);
-      if (homeBreakdown) homeBreakdown.replaceChildren();
-    };
-    if (homeInput) {
-      homeInput.oninput = () => updateHomeDraft(homeInput.value);
-      homeInput.onkeydown = (e) => {
-        if (e.key === 'Enter') beginFastFocus(homeInput.value, 300);
-      };
-    }
-    const homeBreakdownBtn = document.getElementById('home-breakdown-btn');
-    if (homeBreakdownBtn && homeInput && homeBreakdown) {
-      homeBreakdownBtn.onclick = () => {
-        const title = safeStr(homeInput.value.trim(), '', MAX_TITLE_LEN);
-        if (!title) {
-          homeBreakdown.textContent = 'Сначала напиши задачу';
-          homeInput.focus();
-          return;
-        }
-        const list = document.createElement('ol');
-        list.className = 'glass-static p-3.5 space-y-2 text-[13.5px] text-primary';
-        list.setAttribute('aria-label', 'Три шага к задаче');
-        generateSmartSubtasks(title).forEach((step) => {
-          const row = document.createElement('li');
-          row.textContent = step.title;
-          list.append(row);
-        });
-        homeBreakdown.replaceChildren(list);
-      };
-    }
-    const homeMic = document.getElementById('home-mic-btn');
-    if (homeMic) {
-      homeMic.onclick = () => toggleVoiceForInput('home-task-input', updateHomeDraft);
-    }
+    const homeScenarioBtn = document.getElementById('home-scenario-btn');
+    if (homeScenarioBtn) homeScenarioBtn.onclick = () => openFocusScenarioPicker(homeScenarioBtn);
+
     const quick5m = document.getElementById('quick-start-5m-btn');
-    if (quick5m) quick5m.onclick = () => beginFastFocus(state.homeDraftTask, 300);
+    if (quick5m) quick5m.onclick = () => {
+      const scenario = LOCAL_SCENARIOS[focusScenarioIndex];
+      if (scenario) beginFastFocus(scenario[0], 300, scenario[2][0]);
+      else beginFastFocus(null, 300);
+    };
 
     const hardBtn = document.getElementById('hard-start-btn');
-    if (hardBtn) hardBtn.onclick = () => openHardToStartFlow(state.homeDraftTask);
+    if (hardBtn) hardBtn.onclick = () => openHardToStartFlow(LOCAL_SCENARIOS[focusScenarioIndex]?.[0] || null);
 
     document.querySelectorAll('[data-quick-focus-id]').forEach(btn => {
       btn.onclick = () => {
