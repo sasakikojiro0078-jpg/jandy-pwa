@@ -3850,7 +3850,7 @@
           </div>
           ${orb(pct + '%', accTextClass)}
         </div>
-        ${curveSvgRatio('peak', acc, totalTasks ? completedCount / totalTasks : 0, false, true)}
+        ${curveSvgRatio('peak', acc, totalTasks ? completedCount / totalTasks : 0, false, true, true)}
         <div class="progress-track">
           <div class="progress-fill ${pct === 100 && totalTasks > 0 ? 'is-complete' : ''}" data-width-pct="${pct}"></div>
         </div>
