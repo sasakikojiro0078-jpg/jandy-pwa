@@ -3901,9 +3901,9 @@
         const list = document.createElement('ol');
         list.className = 'glass-static p-3.5 space-y-2 text-[13.5px] text-primary';
         list.setAttribute('aria-label', 'Три шага к задаче');
-        generateSmartSubtasks(title).forEach((step, index) => {
+        generateSmartSubtasks(title).forEach((step) => {
           const row = document.createElement('li');
-          row.textContent = (index + 1) + '. ' + step.title;
+          row.textContent = step.title;
           list.append(row);
         });
         homeBreakdown.replaceChildren(list);
