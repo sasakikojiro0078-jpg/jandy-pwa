@@ -2948,6 +2948,8 @@
           ${micHtml}
         </div>
         ${voiceHint}
+        <button type="button" id="home-breakdown-btn" class="glass-badge touch-badge-btn" aria-controls="home-breakdown-result">Разбить на 3</button>
+        <div id="home-breakdown-result" aria-live="polite"></div>
       </div>
 
       <div class="space-y-2.5">
@@ -3876,15 +3878,40 @@
     if (missedReschedule) missedReschedule.onclick = () => openReminderModal(missedReschedule);
 
     const homeInput = document.getElementById('home-task-input');
+    const homeBreakdown = document.getElementById('home-breakdown-result');
+    const updateHomeDraft = (value) => {
+      state.homeDraftTask = safeStr(value, '', MAX_TITLE_LEN);
+      if (homeBreakdown) homeBreakdown.replaceChildren();
+    };
     if (homeInput) {
-      homeInput.oninput = () => { state.homeDraftTask = safeStr(homeInput.value, '', MAX_TITLE_LEN); };
+      homeInput.oninput = () => updateHomeDraft(homeInput.value);
       homeInput.onkeydown = (e) => {
         if (e.key === 'Enter') beginFastFocus(homeInput.value, 300);
       };
     }
+    const homeBreakdownBtn = document.getElementById('home-breakdown-btn');
+    if (homeBreakdownBtn && homeInput && homeBreakdown) {
+      homeBreakdownBtn.onclick = () => {
+        const title = safeStr(homeInput.value.trim(), '', MAX_TITLE_LEN);
+        if (!title) {
+          homeBreakdown.textContent = 'Сначала напиши задачу';
+          homeInput.focus();
+          return;
+        }
+        const list = document.createElement('ol');
+        list.className = 'glass-static p-3.5 space-y-2 text-[13.5px] text-primary';
+        list.setAttribute('aria-label', 'Три шага к задаче');
+        generateSmartSubtasks(title).forEach((step, index) => {
+          const row = document.createElement('li');
+          row.textContent = (index + 1) + '. ' + step.title;
+          list.append(row);
+        });
+        homeBreakdown.replaceChildren(list);
+      };
+    }
     const homeMic = document.getElementById('home-mic-btn');
     if (homeMic) {
-      homeMic.onclick = () => toggleVoiceForInput('home-task-input', (t) => { state.homeDraftTask = safeStr(t, '', MAX_TITLE_LEN); });
+      homeMic.onclick = () => toggleVoiceForInput('home-task-input', updateHomeDraft);
     }
     const quick5m = document.getElementById('quick-start-5m-btn');
     if (quick5m) quick5m.onclick = () => beginFastFocus(state.homeDraftTask, 300);
