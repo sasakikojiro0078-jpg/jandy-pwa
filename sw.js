@@ -1,7 +1,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'jandy-app-shell-';
-const CACHE_NAME = 'jandy-app-shell-v25';
+const CACHE_NAME = 'jandy-app-shell-v26';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -18,9 +18,15 @@ const APP_SHELL_ASSETS = [
   './icons/apple-touch-icon.png'
 ];
 
+const APP_SHELL_URLS = APP_SHELL_ASSETS.map(asset => new URL(asset, self.registration.scope).href);
+const APP_SHELL_PATHS = new Set(APP_SHELL_URLS.map(url => new URL(url).pathname));
+const INDEX_URL = new URL('./index.html', self.registration.scope);
+const ROOT_URL = new URL('./', self.registration.scope);
+const PRIVACY_URL = new URL('./privacy.html', self.registration.scope);
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL_ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL_URLS.map(url => new Request(url, { cache: 'reload' }))))
   );
 });
 
@@ -47,35 +53,22 @@ self.addEventListener('fetch', (event) => {
   const reqUrl = new URL(event.request.url);
   if (reqUrl.origin !== self.location.origin) return;
 
+  let key;
   if (event.request.mode === 'navigate') {
-    const isPrivacy = reqUrl.pathname.endsWith('/privacy.html');
-    const fallbackKey = isPrivacy ? './privacy.html' : './index.html';
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(fallbackKey, copy));
-          }
-          return response;
-        })
-        .catch(() => caches.match(fallbackKey, { ignoreSearch: true }))
-    );
-    return;
+    if (reqUrl.pathname === ROOT_URL.pathname || reqUrl.pathname === INDEX_URL.pathname) key = INDEX_URL.href;
+    else if (reqUrl.pathname === PRIVACY_URL.pathname) key = PRIVACY_URL.href;
+    // Unknown pages must use the network instead of overwriting or impersonating the app shell.
+  } else if (APP_SHELL_PATHS.has(reqUrl.pathname)) {
+    // Keep the active worker's HTML and assets pinned to the same release until the user updates.
+    key = reqUrl.origin + reqUrl.pathname;
   }
 
-  event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((response) => {
-        if (response && response.status === 200 && response.type === 'basic') {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-        }
-        return response;
-      });
-    })
-  );
+  if (key) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      return (await cache.match(key)) || fetch(event.request);
+    })());
+  }
 });
 
 self.addEventListener('notificationclick', (event) => {

@@ -830,14 +830,15 @@ button, a, input, textarea, select, [tabindex] {
 
 /* ---- Audit #2: Non-intrusive SW Update Banner & WebView Hint ---- */
 .sw-update-banner {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px));
-  z-index: 45;
+  align-self: center;
+  margin-top: .5rem;
   width: calc(100% - 24px);
   max-width: 440px;
   border-radius: 20px;
+}
+.sw-update-banner button, #webview-banner-close {
+  min-height: 44px;
+  min-width: 44px;
 }
 .sw-update-cta {
   background: var(--accent, #22c55e);
@@ -869,3 +870,23 @@ html.light .sw-update-cta {
 .mb-2 { margin-bottom: 0.5rem; }
 .max-h-44 { max-height: 11rem; }
 .underline { text-decoration: underline; text-underline-offset: 2px; }
+
+
+/* Settings disclosure: stay usable with the large text and short viewports. */
+#header-dropdown {
+  max-height: 72vh;
+  max-height: min(72dvh, calc(100dvh - 5rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#header-dropdown [role="group"] + [role="group"] {
+  border-top: 1px solid var(--glass-border);
+  margin: .35rem 0 0;
+  padding-top: .35rem;
+}
+.settings-group-label {
+  padding: .35rem .875rem;
+  font-size: .72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
