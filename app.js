@@ -19,6 +19,11 @@
   const WORK_PRESETS = [120, 300, 900, 1500]; // 2, 5, 15, 25 min
   const VALID_TABS = ['counter', 'dialog', 'tasks'];
   const VALID_FOCUS_VIEWS = ['home', 'hard', 'active', 'stuck', 'victory', 'deep'];
+  const VICTORY_FEELINGS = [
+    { id: 'easier', label: 'Было легче, чем казалось', resAfter: 2 },
+    { id: 'expected', label: 'Как ожидал', resAfter: 5 },
+    { id: 'hard_done', label: 'Тяжеловато, но справился', resAfter: 7 }
+  ];
   const BASE_PROJECTS = ['Учёба', 'Работа', 'Личное'];
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   const IS_IOS_SAFARI = /iP(hone|ad|od)/i.test(navigator.userAgent || '')
@@ -236,7 +241,8 @@
       pausedRemainingMs: null,
       breakdownState: null,
       breakdownStats: { tired: 0, anxiety: 0, overload: 0, distracted: 0 },
-      victoryFeeling: null,
+      victoryFeelings: [],
+      victoryRatingManual: false,
       victoryReflectOpen: false,
       victoryAnswers: { difficulties: '', thoughts: '', feelings: '' },
       victoryAnchorDraft: '',
@@ -539,7 +545,9 @@
       };
     }
 
-    base.victoryFeeling = typeof parsed.victoryFeeling === 'string' ? safeStr(parsed.victoryFeeling, '', 40) : null;
+    const savedFeelingIds = Array.isArray(parsed.victoryFeelings) ? parsed.victoryFeelings : [parsed.victoryFeeling];
+    base.victoryFeelings = VICTORY_FEELINGS.filter(f => savedFeelingIds.includes(f.id)).map(f => f.id);
+    base.victoryRatingManual = parsed.victoryRatingManual === true;
     base.victoryReflectOpen = Boolean(parsed.victoryReflectOpen);
     base.victoryAnchorDraft = safeStr(parsed.victoryAnchorDraft, '', MAX_TEXT_LEN);
     base.victoryTaskId = typeof parsed.victoryTaskId === 'string' && parsed.victoryTaskId ? safeStr(parsed.victoryTaskId, '', 80) : null;
@@ -569,6 +577,14 @@
 
     if (parsed.victorySaved && typeof parsed.victorySaved === 'object') {
       base.victorySaved = sanitizeVictory(parsed.victorySaved, 0);
+      // Older sessions had no explicit manual-rating flag. Keep an existing distinct score.
+      if (!('victoryRatingManual' in parsed) && base.victorySaved.resistanceAfter != null) {
+        const legacyPreset = VICTORY_FEELINGS.find(f => f.id === parsed.victoryFeeling);
+        if (base.victorySaved.resistanceAfter !== legacyPreset?.resAfter) {
+          base.victoryRatingManual = true;
+          base.resistanceAfter = base.victorySaved.resistanceAfter;
+        }
+      }
     }
 
     if (Array.isArray(parsed.victoriesArchive)) {
@@ -925,7 +941,8 @@
     invalidatePlan();
     state.activeStepEditOpen = false;
     state.breakdownState = null;
-    state.victoryFeeling = null;
+    state.victoryFeelings = [];
+    state.victoryRatingManual = false;
     state.victoryReflectOpen = false;
     state.victoryAnswers = { difficulties: '', thoughts: '', feelings: '' };
     state.victoryAnchorDraft = '';
@@ -2057,7 +2074,8 @@
     state.victoriesArchive.unshift(insight);
     if (state.victoriesArchive.length > MAX_VICTORIES) state.victoriesArchive.length = MAX_VICTORIES;
     state.totalFocusMinutes = safeNonNegNum(state.totalFocusMinutes, 0) + focusMinutes;
-    state.victoryFeeling = null;
+    state.victoryFeelings = [];
+    state.victoryRatingManual = false;
     state.victoryReflectOpen = false;
     state.victoryAnchorDraft = '';
     state.victoryAnswers = { difficulties: '', thoughts: '', feelings: '' };
@@ -3452,6 +3470,37 @@
   }
 
   /* ---- Victory View ---- */
+  function syncVictoryContrast() {
+    const v = state.victorySaved;
+    const el = document.getElementById('victory-contrast');
+    if (!el || v?.resistanceBefore == null) return;
+    const improved = v.resistanceAfter != null && v.resistanceAfter < v.resistanceBefore;
+    el.classList.toggle('bg-green-soft', improved);
+    el.classList.toggle('text-green', improved);
+    el.classList.toggle('bg-inset-soft', !improved);
+    el.classList.toggle('text-primary', !improved);
+    el.textContent = `До старта: ${v.resistanceBefore}/10 · После: ${v.resistanceAfter == null ? '—/10' : `${v.resistanceAfter}/10`}`;
+  }
+
+  function syncVictoryRating() {
+    const slider = document.getElementById('res-after-slider');
+    const label = document.getElementById('res-after-val');
+    const hasRating = state.victorySaved?.resistanceAfter != null || state.victoryRatingManual;
+    if (slider) {
+      slider.value = state.resistanceAfter;
+      slider.setAttribute('aria-valuetext', hasRating ? `${state.resistanceAfter} из 10` : 'Оценка не задана');
+    }
+    if (label) label.textContent = hasRating ? `${state.resistanceAfter}/10` : '—/10';
+    syncVictoryContrast();
+  }
+
+  function updateVictoryArchive() {
+    const saved = state.victorySaved;
+    if (!saved) return;
+    const archived = state.victoriesArchive.find(v => v.id === saved.id);
+    if (archived) Object.assign(archived, saved);
+  }
+
   function renderVictoryView(anim) {
     const v = state.victorySaved || {
       taskTitle: state.slots.task || state.activeTaskTitle || 'Задача',
@@ -3466,27 +3515,19 @@
     const isWholeDone = Boolean(linkedTask && linkedTask.completed);
     const stepsCount = linkedTask ? safeNonNegNum(linkedTask.stepsDone, 1) : 1;
 
-    const feelings = [
-      { id: 'easier', label: 'Было легче, чем казалось', resAfter: 2 },
-      { id: 'expected', label: 'Как ожидал', resAfter: 5 },
-      { id: 'hard_done', label: 'Тяжеловато, но справился', resAfter: 7 }
-    ];
-
-    const contrastHtml = (v.resistanceBefore != null && v.resistanceAfter != null) ? `
-      <div class="glass-inset p-3 text-[13px] font-medium ${v.resistanceAfter < v.resistanceBefore ? 'bg-green-soft text-green' : 'bg-inset-soft text-primary'}">
-        До старта казалось ${v.resistanceBefore}/10 → по факту оказалось ${v.resistanceAfter}/10
-      </div>` : '';
+    const contrastHtml = v.resistanceBefore != null ? `
+      <div id="victory-contrast" class="glass-inset p-3 text-[13px] font-medium bg-inset-soft text-primary"></div>` : '';
 
     const rewardHtml = v.reward ? `
       <div class="glass-inset p-3 text-[13px] text-primary">
         <span class="text-amber font-semibold">Награда за фокус:</span> ${escHtml(v.reward)}
       </div>` : '';
 
-    const feelingBtns = feelings.map(f => {
-      const active = state.victoryFeeling === f.id;
-      return `<button type="button" data-victory-feeling="${f.id}" data-res-after="${f.resAfter}" aria-pressed="${active}" class="glass-tile ${active ? 'glass-tile-active' : ''} w-full px-4 py-3 text-left flex items-center justify-between gap-2 active:scale-[0.98] min-h-50 radius-20">
+    const feelingBtns = VICTORY_FEELINGS.map(f => {
+      const active = state.victoryFeelings.includes(f.id);
+      return `<button type="button" data-victory-feeling="${f.id}" aria-pressed="${active}" class="glass-tile ${active ? 'glass-tile-active' : ''} w-full px-4 py-3 text-left flex items-center justify-between gap-2 min-h-50 radius-20">
         <span class="text-[14px] font-medium">${escHtml(f.label)}</span>
-        <span class="glass-badge shrink-0">${active ? '✓' : 'Выбрать'}</span>
+        <span class="glass-badge victory-feeling-badge" aria-hidden="true">${active ? '✓' : 'Выбрать'}</span>
       </button>`;
     }).join('');
 
@@ -3499,9 +3540,9 @@
         <div>
           <div class="flex items-center justify-between">
             <label for="res-after-slider" class="text-[12px] text-secondary">Насколько тяжело было на самом деле?</label>
-            <span id="res-after-val" class="glass-badge mono">${state.resistanceAfter}/10</span>
+            <span id="res-after-val" class="glass-badge mono">${state.victorySaved?.resistanceAfter == null && !state.victoryRatingManual ? '—/10' : `${state.resistanceAfter}/10`}</span>
           </div>
-          <input id="res-after-slider" type="range" min="1" max="10" value="${state.resistanceAfter}" aria-valuetext="${state.resistanceAfter} из 10" class="jandy-range" />
+          <input id="res-after-slider" type="range" min="1" max="10" value="${state.resistanceAfter}" aria-valuetext="${state.victorySaved?.resistanceAfter == null && !state.victoryRatingManual ? 'Оценка не задана' : `${state.resistanceAfter} из 10`}" class="jandy-range" />
         </div>
         <div class="space-y-2">
           <input id="v-diff-input" type="text" value="${escHtml(state.victoryAnswers.difficulties)}" placeholder="Трудности (по желанию)" class="w-full px-3.5 py-2.5 glass-inset text-[15px] text-primary" />
@@ -4348,23 +4389,27 @@
       }
     };
 
+    syncVictoryContrast();
     document.querySelectorAll('[data-victory-feeling]').forEach(btn => {
       btn.onclick = () => {
-        const fid = btn.getAttribute('data-victory-feeling');
-        const resAfter = clampInt(btn.getAttribute('data-res-after'), 1, 10, 3);
-        state.victoryFeeling = fid;
-        state.resistanceAfter = resAfter;
-        const label = btn.querySelector('span').textContent;
+        const id = btn.dataset.victoryFeeling;
+        const selected = new Set(state.victoryFeelings);
+        const active = !selected.delete(id);
+        if (active) selected.add(id);
+        const feelings = VICTORY_FEELINGS.filter(f => selected.has(f.id));
+        state.victoryFeelings = feelings.map(f => f.id);
+        const inferred = feelings.length === 1 ? feelings[0].resAfter : null;
+        if (!state.victoryRatingManual) state.resistanceAfter = inferred ?? 3;
         if (state.victorySaved) {
-          state.victorySaved.postWorkFeelings = label;
-          state.victorySaved.resistanceAfter = resAfter;
-          if (state.victoriesArchive[0]) {
-            state.victoriesArchive[0].postWorkFeelings = label;
-            state.victoriesArchive[0].resistanceAfter = resAfter;
-          }
+          state.victorySaved.postWorkFeelings = feelings.map(f => f.label).join(' · ');
+          state.victorySaved.resistanceAfter = state.victoryRatingManual ? state.resistanceAfter : inferred;
+          updateVictoryArchive();
         }
+        btn.setAttribute('aria-pressed', String(active));
+        btn.classList.toggle('glass-tile-active', active);
+        btn.querySelector('.victory-feeling-badge').textContent = active ? '✓' : 'Выбрать';
+        syncVictoryRating();
         saveState();
-        render();
       };
     });
 
@@ -4377,9 +4422,8 @@
     const resAfterSlider = document.getElementById('res-after-slider');
     if (resAfterSlider) resAfterSlider.oninput = (e) => {
       state.resistanceAfter = clampInt(e.target.value, 1, 10, 3);
-      resAfterSlider.setAttribute('aria-valuetext', `${state.resistanceAfter} из 10`);
-      const lbl = document.getElementById('res-after-val');
-      if (lbl) lbl.textContent = `${state.resistanceAfter}/10`;
+      state.victoryRatingManual = true;
+      syncVictoryRating();
     };
 
     const saveNoteBtn = document.getElementById('save-victory-note-btn');
@@ -4395,8 +4439,8 @@
         if (anchor) state.victorySaved.futureMotivationAnchor = anchor;
         state.victorySaved.facedDifficulties = state.victoryAnswers.difficulties;
         state.victorySaved.observedThoughts = state.victoryAnswers.thoughts;
-        state.victorySaved.resistanceAfter = state.resistanceAfter;
-        if (state.victoriesArchive[0]) Object.assign(state.victoriesArchive[0], state.victorySaved);
+        if (state.victoryRatingManual) state.victorySaved.resistanceAfter = state.resistanceAfter;
+        updateVictoryArchive();
       }
       state.victoryReflectOpen = false;
       saveState();
