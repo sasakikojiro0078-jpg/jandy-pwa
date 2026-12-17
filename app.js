@@ -202,6 +202,7 @@
       tasks: [],
       activeTaskId: null,
       activeTaskTitle: '',
+      activeScenarioName: null,
       interviewStep: 0,
       slots: { task: '', meaning: '', resources: '', limits: '' },
       s1DraftsBySlot: { task: '', meaning: '', resources: '', limits: '' },
@@ -488,6 +489,16 @@
     base.simplifyLevel = clampInt(parsed.simplifyLevel, 0, 2, 0);
     base.simplifiedStep = safeStr(parsed.simplifiedStep, '', MAX_TEXT_LEN);
     base.stepManuallyEdited = Boolean(parsed.stepManuallyEdited);
+    if (parsed.activeScenarioName === base.activeTaskTitle && getScenarioMicrosteps(parsed.activeScenarioName)) {
+      base.activeScenarioName = parsed.activeScenarioName;
+    } else if (!Object.prototype.hasOwnProperty.call(parsed, 'activeScenarioName')) {
+      // v13 stored the original prescribed first step but no scenario identity.
+      const legacy = LOCAL_SCENARIOS.find(([name, , steps]) => name === base.activeTaskTitle && steps[0] === base.planSteps[0]);
+      if (legacy) {
+        base.activeScenarioName = legacy[0];
+        if (!base.stepManuallyEdited) base.simplifyLevel = 0;
+      }
+    }
 
     base.alarmTime = typeof parsed.alarmTime === 'string' && /^\d{2}:\d{2}$/.test(parsed.alarmTime) ? parsed.alarmTime : '18:00';
     base.alarmWaiting = Boolean(parsed.alarmWaiting);
@@ -900,6 +911,7 @@
     state.interviewStep = 0;
     state.activeTaskId = null;
     state.activeTaskTitle = '';
+    state.activeScenarioName = null;
     state.homeDraftTask = '';
     state.slots = { task: '', meaning: '', resources: '', limits: '' };
     state.s1DraftsBySlot = { task: '', meaning: '', resources: '', limits: '' };
@@ -1651,6 +1663,36 @@
     ["Уборка", /(?:^| )(?:уборк|убрать (?:в |на )?(?:дома|комнат|кухн|ванн|стол|шкаф)|пропылесос)/, ["Выбрать одну зону: стол, пол или полку","Убрать мусор и разложить пять вещей по местам","Протереть или пропылесосить только выбранную зону"], 'home']
   ];
 
+  const SCENARIO_MICROSTEPS = {
+    "Резюме": ["Впиши желаемую должность в шапку резюме","Найди строку с должностью в резюме"],
+    "Репетиция выступления": ["Произнеси вслух первую фразу выступления","Назови вслух тему выступления"],
+    "Подготовка к экзамену": ["Отметь одну знакомую тему в списке экзаменационных вопросов","Открой список экзаменационных вопросов"],
+    "Конспект": ["Запиши тему лекции в тетради","Открой тетрадь на чистой странице"],
+    "Решение задач": ["Выпиши одно данное из условия","Прочитай первую строку условия"],
+    "Перевод": ["Переведи одно знакомое слово из первого абзаца","Найди в тексте одно знакомое слово"],
+    "Иностранный язык": ["Произнеси вслух одно слово из урока","Найди в уроке одно знакомое слово"],
+    "Домашнее задание": ["Подчеркни, что нужно сделать в первом задании","Прочитай первую строчку задания"],
+    "Чтение материала": ["Прочитай первое предложение раздела","Прочитай заголовок раздела"],
+    "Редактура текста": ["Прочитай вслух первое предложение черновика","Найди первый абзац черновика"],
+    "Заполнение формы": ["Найди первое обязательное поле в форме","Открой форму"],
+    "Работа с PDF и сканами": ["Переименуй файл первой страницы так, чтобы в начале стояло «01»","Найди первую страницу документа"],
+    "Отчёт": ["Впиши в заголовок отчёта нужный период","Найди в задании даты отчётного периода"],
+    "Письмо или сообщение": ["Напиши в черновике одну фразу о цели сообщения","Открой черновик сообщения"],
+    "Звонок или запись": ["Запиши один вопрос для звонка","Назови про себя, кому нужно позвонить"],
+    "Оплата счёта": ["Найди в счёте сумму к оплате","Открой квитанцию"],
+    "Стирка": ["Проверь карманы у одной вещи","Возьми одну вещь из корзины для белья"],
+    "Посуда": ["Поставь одну чашку в раковину","Подойди к раковине"],
+    "Покупки": ["Проверь, остался ли дома один нужный продукт","Назови один продукт, который может понадобиться"],
+    "Покупка вещи": ["Запиши одно важное свойство будущей покупки","Назови вещь, которую хочешь купить"],
+    "Готовка": ["Проверь, есть ли дома главный ингредиент для блюда","Назови одно блюдо, которое хочется приготовить"],
+    "Уборка": ["Убери одну вещь со стола на место","Выбери одну лишнюю вещь на столе"]
+  };
+
+  function getScenarioMicrosteps(name) {
+    return typeof name === 'string' && Object.prototype.hasOwnProperty.call(SCENARIO_MICROSTEPS, name)
+      ? SCENARIO_MICROSTEPS[name] : null;
+  }
+
   const FOCUS_SCENARIO_GROUPS = [
     ['home', 'Быт и дела'],
     ['study', 'Учёба'],
@@ -1846,14 +1888,18 @@
   }
 
   function applySimplifyCurrentStep() {
+    const scenarioSteps = getScenarioMicrosteps(state.activeScenarioName);
     const taskTitle = state.slots.task || state.activeTaskTitle || 'Текущая задача';
     state.simplifyLevel = Math.min(2, (state.simplifyLevel || 0) + 1);
-    state.simplifiedStep = state.simplifyLevel === 1
+    state.simplifiedStep = scenarioSteps ? scenarioSteps[state.simplifyLevel - 1] : (state.simplifyLevel === 1
       ? `Открыть «${taskTitle}» и написать ровно 1 заголовок или первую фразу (2 минуты)`
-      : `Просто открыть «${taskTitle}» и посмотреть на него 60 секунд без давления`;
+      : `Просто открыть «${taskTitle}» и посмотреть на него 60 секунд без давления`);
+    state.activeStepEditOpen = false;
     state.stepManuallyEdited = false;
     addToolLog('simplify_step', { level: state.simplifyLevel, step: state.simplifiedStep });
-    showToast(state.simplifyLevel === 1 ? 'Шаг упрощён до 2 минут' : 'Минимальный шаг: 60 секунд');
+    showToast(scenarioSteps
+      ? (state.simplifyLevel === 1 ? 'Шаг стал проще' : 'Самый маленький шаг')
+      : (state.simplifyLevel === 1 ? 'Шаг упрощён до 2 минут' : 'Минимальный шаг: 60 секунд'));
     render({ focusSelector: '#simplify-step-btn' });
   }
 
@@ -2659,7 +2705,8 @@
   }
 
   /* ---- Entry Actions (P1-3: Guard active/paused session before overwrite) ---- */
-  function startFocusNow(taskOrTitle, durationSec = 300, customStep = null, preserveContext = false, isManualStep = false) {
+  function startFocusNow(taskOrTitle, durationSec = 300, customStep = null, preserveContext = false, isManualStep = false, scenarioName = null) {
+    const scenarioSteps = getScenarioMicrosteps(scenarioName);
     const isObj = taskOrTitle && typeof taskOrTitle === 'object';
     let title = isObj ? taskOrTitle.title : String(taskOrTitle || '').trim();
     let taskId = isObj ? taskOrTitle.id : null;
@@ -2696,20 +2743,21 @@
       focusView: 'active',
       activeTaskId: taskId,
       activeTaskTitle: title,
+      activeScenarioName: scenarioSteps ? scenarioName : null,
       slots: { task: title, meaning: keptMeaning, resources: keptResources, limits: keptLimits },
       sessionReward: keptReward,
       resistanceBefore: keptResBefore,
       resistanceBeforeExplicit: keptResExplicit,
       planSteps: [stepText],
       simplifiedStep: customStep || (firstUndoneSub ? firstUndoneSub.title : ''),
-      simplifyLevel: customStep ? 1 : 0,
+      simplifyLevel: scenarioSteps ? (customStep === scenarioSteps[0] ? 1 : 0) : (customStep ? 1 : 0),
       stepManuallyEdited: Boolean(isManualStep)
     });
     startDirectWorkTimer(durationSec, false);
     render();
   }
 
-  function beginFastFocus(taskOrTitle, durationSec = 300, customStep = null, preserveContext = false, isManualStep = false) {
+  function beginFastFocus(taskOrTitle, durationSec = 300, customStep = null, preserveContext = false, isManualStep = false, scenarioName = null) {
     const hasRunningOrPaused = Boolean(state.workRunning || state.pausedMode === 'work');
     const elapsedSec = Math.floor(getCurrentElapsedMs() / 1000);
     if (hasRunningOrPaused && elapsedSec >= 1) {
@@ -2744,19 +2792,19 @@
       document.getElementById('switch-save-btn').onclick = () => {
         closeModal(true);
         recordVictoryNow(true);
-        startFocusNow(taskOrTitle, durationSec, customStep, preserveContext, isManualStep);
+        startFocusNow(taskOrTitle, durationSec, customStep, preserveContext, isManualStep, scenarioName);
         showToast('Прошлый подход сохранён в архиве');
       };
       document.getElementById('switch-discard-btn').onclick = () => {
         closeModal(true);
-        startFocusNow(taskOrTitle, durationSec, customStep, preserveContext, isManualStep);
+        startFocusNow(taskOrTitle, durationSec, customStep, preserveContext, isManualStep, scenarioName);
       };
       return;
     }
-    startFocusNow(taskOrTitle, durationSec, customStep, preserveContext, isManualStep);
+    startFocusNow(taskOrTitle, durationSec, customStep, preserveContext, isManualStep, scenarioName);
   }
 
-  function openHardToStartFlow(taskOrTitle) {
+  function openHardToStartFlow(taskOrTitle, scenarioName = null) {
     const isObj = taskOrTitle && typeof taskOrTitle === 'object';
     const title = isObj ? taskOrTitle.title : String(taskOrTitle || '').trim();
     const taskId = isObj ? taskOrTitle.id : null;
@@ -2764,6 +2812,7 @@
     cancelVoiceInput();
     state.navTab = 'dialog';
     state.focusView = 'hard';
+    state.activeScenarioName = getScenarioMicrosteps(scenarioName) ? scenarioName : null;
     state.hardCustomStep = '';
     state.hardEditOpen = false;
     if (title) {
@@ -3059,7 +3108,7 @@
     const keys = ['tired', 'anxiety', 'overload', 'distracted'];
     const selectedKey = state.hardBarrierKey;
     const planData = selectedKey ? buildStepForBarrier(taskTitle, selectedKey, 2) : null;
-    const displayedStep = state.hardCustomStep.trim() || (planData ? planData.step : '');
+    const displayedStep = state.hardCustomStep.trim() || getScenarioMicrosteps(state.activeScenarioName)?.[0] || (planData ? planData.step : '');
 
     const resQuickOptions = [
       { val: 4, label: 'Терпимо 4/10' },
@@ -3294,6 +3343,7 @@
   function renderStuckView(anim) {
     const keys = ['tired', 'anxiety', 'overload', 'distracted'];
     const selected = state.breakdownState ? BREAKDOWN_META[state.breakdownState] : null;
+    const micro = getScenarioMicrosteps(state.activeScenarioName)?.[Math.max(1, state.simplifyLevel) - 1];
     const cards = keys.map(k => {
       const m = BREAKDOWN_META[k];
       const active = k === state.breakdownState;
@@ -3315,7 +3365,7 @@
         <div class="text-[11px] font-semibold uppercase tracking-wider text-amber">Без критики и спешки</div>
         <h2 class="text-[19px] font-semibold leading-tight">Не пошло? Уменьшим шаг</h2>
         <p class="text-[13px] text-secondary">Выбери, что сейчас мешает — сделаем шаг совсем крошечным.</p>
-        ${selected ? `<div class="glass-inset p-3.5 space-y-1 bg-green-soft"><div class="text-[10.5px] font-semibold uppercase tracking-wider text-green">Шаг на 2 минуты</div><div class="text-[14px] font-medium leading-snug">${escHtml(selected.micro)}</div></div>` : ''}
+        ${selected ? `<div class="glass-inset p-3.5 space-y-1 bg-green-soft"><div class="text-[10.5px] font-semibold uppercase tracking-wider text-green">Шаг на 2 минуты</div><div class="text-[14px] font-medium leading-snug">${escHtml(micro || selected.micro)}</div></div>` : ''}
       </section>
 
       ${getLatestAnchorCard()}
@@ -3974,12 +4024,15 @@
     const quick5m = document.getElementById('quick-start-5m-btn');
     if (quick5m) quick5m.onclick = () => {
       const scenario = LOCAL_SCENARIOS[focusScenarioIndex];
-      if (scenario) beginFastFocus(scenario[0], 300, scenario[2][0]);
+      if (scenario) beginFastFocus(scenario[0], 300, scenario[2][0], false, false, scenario[0]);
       else beginFastFocus(null, 300);
     };
 
     const hardBtn = document.getElementById('hard-start-btn');
-    if (hardBtn) hardBtn.onclick = () => openHardToStartFlow(LOCAL_SCENARIOS[focusScenarioIndex]?.[0] || null);
+    if (hardBtn) hardBtn.onclick = () => {
+      const name = LOCAL_SCENARIOS[focusScenarioIndex]?.[0] || null;
+      openHardToStartFlow(name, name);
+    };
 
     document.querySelectorAll('[data-quick-focus-id]').forEach(btn => {
       btn.onclick = () => {
@@ -4059,11 +4112,11 @@
       const taskTitle = state.slots.task || state.activeTaskTitle || state.homeDraftTask || (state.tasks.find(t => !t.completed)?.title) || 'Текущая задача';
       const planData = buildStepForBarrier(taskTitle, state.hardBarrierKey, 2);
       const isManual = Boolean(state.hardCustomStep.trim());
-      const finalStep = state.hardCustomStep.trim() || planData.step;
+      const finalStep = state.hardCustomStep.trim() || getScenarioMicrosteps(state.activeScenarioName)?.[0] || planData.step;
       if (state.hardBarrierKey && state.breakdownStats[state.hardBarrierKey] !== undefined) {
         state.breakdownStats[state.hardBarrierKey] += 1;
       }
-      beginFastFocus({ id: state.activeTaskId, title: taskTitle }, 120, finalStep, true, isManual);
+      beginFastFocus({ id: state.activeTaskId, title: taskTitle }, 120, finalStep, true, isManual, state.activeScenarioName);
     };
 
     const openDeep = document.getElementById('open-deep-btn');
@@ -4194,8 +4247,10 @@
     if (restartMicro) restartMicro.onclick = () => {
       const key = state.breakdownState;
       if (key && state.breakdownStats[key] !== undefined) state.breakdownStats[key] += 1;
-      state.simplifiedStep = (key && BREAKDOWN_META[key]) ? BREAKDOWN_META[key].micro : 'Сделать 2-минутный микрошаг';
-      state.simplifyLevel = 1;
+      const scenarioSteps = getScenarioMicrosteps(state.activeScenarioName);
+      state.simplifyLevel = scenarioSteps ? Math.max(1, state.simplifyLevel) : 1;
+      state.simplifiedStep = scenarioSteps ? scenarioSteps[state.simplifyLevel - 1]
+        : ((key && BREAKDOWN_META[key]) ? BREAKDOWN_META[key].micro : 'Сделать 2-минутный микрошаг');
       state.stepManuallyEdited = false;
       state.breakdownState = null;
       addToolLog('Stuck.restart2min', { barrier: key, step: state.simplifiedStep });
