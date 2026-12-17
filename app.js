@@ -1712,7 +1712,63 @@
     </section>`;
   }
 
-  function openFocusScenarioPicker(triggerEl) {
+  function openFocusStart(triggerEl, seconds) {
+    const short = seconds === 120;
+    const start = (title, scenario = null) => {
+      if (short) {
+        confirmFocusSwitch(() => {
+          resetSessionState();
+          openHardToStartFlow(title, scenario?.[0]);
+        });
+      } else {
+        beginFastFocus(title, seconds, scenario?.[2][0], false, false, scenario?.[0]);
+      }
+    };
+    const selected = LOCAL_SCENARIOS[focusScenarioIndex];
+    if (selected) return start(selected[0], selected);
+
+    const close = '<button type="button" id="close-focus-start" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 text-secondary" aria-label="Закрыть">✕</button>';
+    const action = short ? 'Выбрать барьер' : 'Начать на 5 минут';
+    openModal(`
+      <div class="flex items-center justify-between gap-3 mb-3.5">
+        <h3 id="modal-title" class="text-[18px] font-semibold text-primary">С чего начнём? · ${short ? '2 минуты' : '5 минут'}</h3>
+        ${close}
+      </div>
+      <div class="space-y-2">
+        <button type="button" id="focus-ready" class="glass-tile w-full p-3 text-left min-h-54 text-primary">Готовый сценарий</button>
+        <button type="button" id="focus-own" class="glass-tile w-full p-3 text-left min-h-54 text-primary">Своя задача</button>
+      </div>
+    `, null, triggerEl);
+    document.getElementById('close-focus-start').onclick = () => closeModal();
+    document.getElementById('focus-ready').onclick = () => openFocusScenarioPicker(triggerEl, seconds, start);
+    document.getElementById('focus-own').onclick = () => {
+      const submit = () => {
+        const input = document.getElementById('focus-own-input');
+        const title = safeStr(input.value.trim(), '', MAX_TITLE_LEN);
+        if (!title) {
+          input.focus();
+          showToast('Введи название задачи');
+          return;
+        }
+        closeModal(true);
+        start(title);
+      };
+      openModal(`
+        <div class="flex items-center justify-between gap-3 mb-3.5">
+          <h3 id="modal-title" class="text-[18px] font-semibold text-primary">Своя задача</h3>
+          ${close}
+        </div>
+        <div class="space-y-3">
+          <input id="focus-own-input" type="text" maxlength="${MAX_TITLE_LEN}" autocomplete="off" aria-label="Название задачи" placeholder="Что хочешь сделать?" class="w-full px-4 py-2.5 glass-inset text-[16px] text-primary" />
+          <button type="button" id="focus-own-start" class="glass-tile glass-tile-active cta-primary w-full p-3 min-h-54">${action}</button>
+        </div>
+      `, submit, triggerEl);
+      document.getElementById('close-focus-start').onclick = () => closeModal();
+      document.getElementById('focus-own-start').onclick = submit;
+    };
+  }
+
+  function openFocusScenarioPicker(triggerEl, seconds = null, onPick = null) {
     const groups = FOCUS_SCENARIO_GROUPS.map(([group, heading]) => {
       const buttons = LOCAL_SCENARIOS.map(([label, , , category], index) => category === group
         ? `<button type="button" data-focus-scenario="${index}" aria-pressed="${index === focusScenarioIndex}" class="glass-tile w-full p-3 text-left min-h-44 text-primary">${escHtml(label)}</button>`
@@ -1723,7 +1779,7 @@
       <div class="flex items-start justify-between gap-3 mb-3.5">
         <div>
           <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Выбрать сценарий</h3>
-          <p class="text-[12px] mt-1 text-muted">${LOCAL_SCENARIOS.length} готовых сценария. У каждого три шага.</p>
+          <p class="text-[12px] mt-1 text-muted">${seconds === 300 ? 'Выбери сценарий, чтобы начать на 5 минут.' : seconds === 120 ? 'Выбери сценарий, затем барьер для шага на 2 минуты.' : `${LOCAL_SCENARIOS.length} готовых сценария. У каждого три шага.`}</p>
         </div>
         <button type="button" id="close-focus-scenarios" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
       </div>
@@ -1733,7 +1789,13 @@
     document.getElementById('focus-scenario-menu').onclick = (event) => {
       const option = event.target.closest('[data-focus-scenario]');
       if (!option) return;
-      focusScenarioIndex = Number(option.dataset.focusScenario);
+      const index = Number(option.dataset.focusScenario);
+      if (onPick) {
+        closeModal(true);
+        const scenario = LOCAL_SCENARIOS[index];
+        return onPick(scenario[0], scenario);
+      }
+      focusScenarioIndex = index;
       closeModal(true);
       const result = document.getElementById('home-breakdown-result');
       if (result) {
@@ -2231,6 +2293,7 @@
       stopAllTimers(false);
       stopGroundingTimer();
       cancelVoiceInput();
+      focusScenarioIndex = null;
       state = preview;
       closeModal(true);
       restoreTimersAfterLoad();
@@ -2272,6 +2335,7 @@
       clearStateInIdb();
       const prevTheme = state.theme;
       state = createDefaultState();
+      focusScenarioIndex = null;
       state.theme = prevTheme;
       closeModal(true);
       syncThemeUi();
@@ -2758,6 +2822,10 @@
   }
 
   function beginFastFocus(taskOrTitle, durationSec = 300, customStep = null, preserveContext = false, isManualStep = false, scenarioName = null) {
+    confirmFocusSwitch(() => startFocusNow(taskOrTitle, durationSec, customStep, preserveContext, isManualStep, scenarioName));
+  }
+
+  function confirmFocusSwitch(start) {
     const hasRunningOrPaused = Boolean(state.workRunning || state.pausedMode === 'work');
     const elapsedSec = Math.floor(getCurrentElapsedMs() / 1000);
     if (hasRunningOrPaused && elapsedSec >= 1) {
@@ -2792,16 +2860,16 @@
       document.getElementById('switch-save-btn').onclick = () => {
         closeModal(true);
         recordVictoryNow(true);
-        startFocusNow(taskOrTitle, durationSec, customStep, preserveContext, isManualStep, scenarioName);
+        start();
         showToast('Прошлый подход сохранён в архиве');
       };
       document.getElementById('switch-discard-btn').onclick = () => {
         closeModal(true);
-        startFocusNow(taskOrTitle, durationSec, customStep, preserveContext, isManualStep, scenarioName);
+        start();
       };
       return;
     }
-    startFocusNow(taskOrTitle, durationSec, customStep, preserveContext, isManualStep, scenarioName);
+    start();
   }
 
   function openHardToStartFlow(taskOrTitle, scenarioName = null) {
@@ -3092,7 +3160,7 @@
       <div class="space-y-2.5">
         <button type="button" id="quick-start-5m-btn" class="glass-tile w-full p-3 text-left min-h-54 text-primary">
           <span id="focus-start-caption" class="block text-[14px] font-semibold">${focusScenarioIndex === null ? 'Начать на 5 минут' : 'Начать с первого шага'}</span>
-          <span id="focus-start-hint" class="block text-[12px] text-secondary">${focusScenarioIndex === null ? 'Сразу к делу без лишних вопросов' : '5 минут фокуса'}</span>
+          <span id="focus-start-hint" class="block text-[12px] text-secondary">${focusScenarioIndex === null ? 'Готовый сценарий или своя задача' : '5 минут фокуса'}</span>
         </button>
         ${pillCta('hard-start-btn', 'Тяжело начать', 'Выбрать барьер → шаг на 2 минуты', ic('bolt', 18, 2), false)}
       </div>
@@ -3893,6 +3961,8 @@
   }
 
   function render(opts = {}) {
+    // A preview is an explicit, one-visit choice, not part of a saved session.
+    if (state.navTab !== 'dialog' || state.focusView !== 'home') focusScenarioIndex = null;
     updateChrome();
     const main = document.getElementById('main-content');
     const viewChanged = (prevNavTab !== null && prevNavTab !== state.navTab) || (prevFocusView !== null && prevFocusView !== state.focusView);
@@ -3977,9 +4047,16 @@
   }
 
   function loadDemoExample() {
-    stopAllTimers(false);
-    stopGroundingTimer();
-    cancelVoiceInput();
+    if (state.workRunning || state.pausedMode || state.alarmWaiting || state.focusView !== 'home') {
+      showToast('Сначала заверши текущий подход');
+      return;
+    }
+    if (state.tasks.length || state.victoriesArchive.length || state.totalFocusMinutes) {
+      showToast('Демо не загружено, чтобы сохранить твои данные');
+      return;
+    }
+    focusScenarioIndex = null;
+    resetSessionState();
     state.tasks = createDemoTasks();
     state.victoriesArchive = createDemoVictories();
     state.totalFocusMinutes = 12;
@@ -4022,17 +4099,10 @@
     if (homeScenarioBtn) homeScenarioBtn.onclick = () => openFocusScenarioPicker(homeScenarioBtn);
 
     const quick5m = document.getElementById('quick-start-5m-btn');
-    if (quick5m) quick5m.onclick = () => {
-      const scenario = LOCAL_SCENARIOS[focusScenarioIndex];
-      if (scenario) beginFastFocus(scenario[0], 300, scenario[2][0], false, false, scenario[0]);
-      else beginFastFocus(null, 300);
-    };
+    if (quick5m) quick5m.onclick = () => openFocusStart(quick5m, 300);
 
     const hardBtn = document.getElementById('hard-start-btn');
-    if (hardBtn) hardBtn.onclick = () => {
-      const name = LOCAL_SCENARIOS[focusScenarioIndex]?.[0] || null;
-      openHardToStartFlow(name, name);
-    };
+    if (hardBtn) hardBtn.onclick = () => openFocusStart(hardBtn, 120);
 
     document.querySelectorAll('[data-quick-focus-id]').forEach(btn => {
       btn.onclick = () => {

@@ -7,27 +7,32 @@
   --border-subtle: #6c6c75;
   --text-primary: #fafafa;
   --text-secondary: #d4d4dc;
-  --text-muted: #b4b4be;
+  --text-muted: #d0d0da;
   --accent-primary: #ffffff;
   --curve-default: var(--accent-primary);
   --ship-hull: #f4f4f5;
   --ship-cabin: #1c1c20;
-  --lighthouse-stripe: #e08667;
+  --lighthouse-stripe: #ffc184;
+  --peach-fill: #ffc184;
+  --peach-hover: #ffcf9e;
+  --peach-edge: #ffbb79;
+  --peach-surface: #38291f;
+  --peach-label: #ffcf9e;
   --lighthouse-lamp: #fbbf24;
   --lighthouse-rock: #27272a;
   --accent-on-primary: #09090b;
   --accent-soft: rgba(255, 255, 255, 0.14);
   --accent-green: #4ade80;
   --accent-green-soft: rgba(74, 222, 128, 0.16);
-  --accent-amber: #fbbf24;
-  --accent-amber-soft: rgba(251, 191, 36, 0.18);
+  --accent-amber: #ffd099;
+  --accent-amber-soft: #402e20;
   --accent-red: #fca5a5;
   --accent-red-soft: rgba(252, 165, 165, 0.18);
   --glass-bg: linear-gradient(150deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.04) 100%);
   --glass-bg-strong: linear-gradient(150deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.08) 100%);
   --glass-static-bg: rgba(255,255,255,0.05);
   --glass-inset-bg: rgba(255,255,255,0.075);
-  --glass-border: rgba(255,255,255,0.44);
+  --glass-border: rgba(255,255,255,0.52);
   --glass-static-border: rgba(255,255,255,0.40);
   --glass-highlight-top: rgba(255,255,255,0.48);
   --glass-highlight-bottom: rgba(255,255,255,0.12);
@@ -35,12 +40,12 @@
   --glass-bar-bg: rgba(10,10,11,0.88);
   --glass-modal-bg: rgba(20,20,22,0.97);
   --glass-orb-bg: rgba(255,255,255,0.11);
-  --glass-ambient-1: rgba(255,255,255,0.35);
-  --glass-ambient-2: rgba(255,255,255,0.12);
+  --glass-ambient-1: rgba(255,255,255,0.18);
+  --glass-ambient-2: rgba(255,255,255,0.06);
   --glass-dot-bg: rgba(255,255,255,0.06);
   --glass-dot-border: rgba(255,255,255,0.46);
   --bottom-glow: radial-gradient(ellipse 120% 58% at 50% 94%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.1) 32%, rgba(255, 255, 255, 0.03) 58%, transparent 82%);
-  --focus-ring: #ffffff;
+  --focus-ring: #ffd29f;
 }
 
 html.light {
@@ -51,20 +56,25 @@ html.light {
   --border-subtle: rgba(45, 68, 53, 0.62);
   --text-primary: #1b2820;
   --text-secondary: #34473b;
-  --text-muted: #465a4e;
+  --text-muted: #3d5045;
   --accent-primary: #375e46;
   --curve-default: #375e46;
   --ship-hull: #1b3828;
   --ship-cabin: #ffffff;
-  --lighthouse-stripe: #b84b2a;
+  --lighthouse-stripe: #ffad63;
+  --peach-fill: #ffbc79;
+  --peach-hover: #ffca91;
+  --peach-edge: #954a13;
+  --peach-surface: #fff3e6;
+  --peach-label: #763706;
   --lighthouse-lamp: #d97706;
   --lighthouse-rock: #3b5344;
   --accent-on-primary: #ffffff;
   --accent-soft: rgba(55, 94, 70, 0.14);
   --accent-green: #1b5c38;
   --accent-green-soft: rgba(27, 92, 56, 0.13);
-  --accent-amber: #8a4802;
-  --accent-amber-soft: rgba(138, 72, 2, 0.13);
+  --accent-amber: #713506;
+  --accent-amber-soft: #ffead3;
   --accent-red: #a62424;
   --accent-red-soft: rgba(166, 36, 36, 0.12);
   --glass-bg: linear-gradient(155deg, rgba(255,255,255,0.97) 0%, rgba(255,255,255,0.88) 100%);
@@ -86,7 +96,7 @@ html.light {
   --bottom-glow:
     radial-gradient(ellipse 130% 42% at 50% -6%, rgba(168, 202, 178, 0.28) 0%, rgba(215, 232, 220, 0.14) 42%, transparent 74%),
     radial-gradient(ellipse 120% 52% at 50% 98%, rgba(55, 94, 70, 0.16) 0%, rgba(122, 166, 138, 0.08) 44%, transparent 78%);
-  --focus-ring: #375e46;
+  --focus-ring: #703406;
 }
 
 /* ---- Base Reset (Zero CDN Dependency) ---- */
@@ -101,7 +111,7 @@ svg { display: block; }
 
 /* Focus Accessibility */
 :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-input:focus, input:focus-visible, textarea:focus, textarea:focus-visible, select:focus, select:focus-visible { outline: none; }
+input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1; }
 .glass-inset:focus, .glass-inset:focus-visible, .glass-inset:focus-within {
   border-color: var(--accent-primary);
   box-shadow: 0 0 0 2px var(--accent-soft);
@@ -270,7 +280,7 @@ html.light body { background: linear-gradient(180deg, #e7efe8 0%, #eef3ee 48%, #
   min-height: 44px;
   cursor: pointer;
 }
-.menu-item-btn:hover { opacity: 0.82; }
+.menu-item-btn:hover { background: var(--glass-inset-bg); }
 .menu-divider { margin: 0.25rem 0; border-bottom: 1px solid var(--glass-border); }
 .badge-danger { color: var(--accent-red); border-color: var(--accent-red); }
 
@@ -521,7 +531,7 @@ html.light .modal-backdrop { background-color: rgba(27, 40, 32, 0.34); }
 .glass-hero { border-radius: 30px; }
 .glass-tile { border-radius: 24px; transition: transform .16s ease, border-color .16s ease, background .16s ease; }
 button.glass-tile { cursor: pointer; }
-button.glass-tile:hover { border-color: var(--glass-highlight-top); }
+button.glass-tile:hover { border-color: var(--focus-ring); }
 .glass-tile-active { background: var(--glass-bg-strong); border-color: var(--accent-primary); }
 .glass-modal-panel { border-radius: 30px; background-color: var(--glass-modal-bg); background-image: var(--glass-bg); -webkit-backdrop-filter: blur(28px) saturate(120%); backdrop-filter: blur(28px) saturate(120%); }
 #header-dropdown { background: var(--glass-modal-bg); box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55), inset 0 1px 1px var(--glass-highlight-top); }
@@ -705,7 +715,7 @@ html.light #top-timer-pill {
   border-color: var(--glass-border);
   box-shadow: 0 4px 14px rgba(55, 94, 70, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.98);
 }
-html.light .glass-tile-active {
+html.light .glass-tile-active:not(.cta-primary) {
   border-color: rgba(45, 68, 53, 0.85);
   box-shadow: 0 12px 28px rgba(55, 94, 70, 0.1), inset 0 1.5px 1px rgba(255, 255, 255, 0.98);
 }
@@ -738,18 +748,26 @@ html.light .nav-btn.active-nav {
   box-shadow: 0 4px 12px rgba(55, 94, 70, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.95);
 }
 
-/* Unified .cta-primary Terracotta in Light Theme */
-html.light .cta-primary .glass-orb-primary {
-  background: linear-gradient(145deg, #b84b2a 0%, #9a391b 100%);
-  border-color: rgba(154, 57, 27, 0.82);
-  color: #ffffff;
-  box-shadow: 0 8px 20px rgba(184, 75, 42, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+/* Warm action surfaces keep dark ink, even in dark mode. */
+button.cta-primary, #home-scenario-btn, button[data-focus-scenario][aria-pressed="true"] {
+  background: var(--peach-surface);
+  border-color: var(--peach-edge);
 }
-html.light .cta-primary {
-  background: linear-gradient(150deg, rgba(255, 255, 255, 0.98) 0%, rgba(253, 243, 238, 0.94) 100%);
-  border-color: rgba(154, 57, 27, 0.72);
-  box-shadow: 0 12px 26px rgba(184, 75, 42, 0.14), inset 0 1.5px 1px rgba(255, 255, 255, 0.98);
+#home-scenario-btn, button[data-focus-scenario][aria-pressed="true"] {
+  color: var(--peach-label);
 }
+.cta-primary .glass-orb-primary, #quick-start-5m-btn {
+  background: var(--peach-fill);
+  border-color: var(--peach-edge);
+  color: #321c0b;
+  box-shadow: 0 4px 12px rgba(99, 50, 14, 0.14), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+}
+#quick-start-5m-btn .text-secondary { color: #543119; }
+.cta-primary:hover .glass-orb-primary, #quick-start-5m-btn:hover {
+  background: var(--peach-hover);
+}
+button.glass-tile.text-amber, .glass-badge.text-amber { color: var(--accent-amber); }
+button.glass-tile.text-amber, .glass-badge.bg-amber-soft { background: var(--accent-amber-soft); }
 /* ---- Audit #2: iOS Standalone Chin Gap Fix (100vh in standalone) ---- */
 @media (display-mode: standalone) {
   html, body, .app-shell {
