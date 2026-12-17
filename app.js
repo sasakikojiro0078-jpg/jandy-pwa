@@ -2991,13 +2991,13 @@
     return { W, H, x0, x1, d, sx, by, angle };
   }
 
-  function curveSvgRatio(shape, accent, ratio, isLiveStage4 = false, showLighthouse = true) {
+  function curveSvgRatio(shape, accent, ratio, isLiveStage4 = false, showLighthouse = true, warmLighthouse = false) {
     const c = accent === 'var(--accent-primary)' ? 'var(--curve-default)' : accent;
     const id = 'cg' + (++curveSeq);
     const rawProgress = Math.max(0, Math.min(1, Number(ratio) || 0));
     const { W, H, x0, x1, d, sx, by, angle } = computeWavePoint(shape, rawProgress, showLighthouse ? 0.695 : 0.84);
 
-    const lampColor = rawProgress >= 0.999 ? 'var(--accent-green)' : 'var(--lighthouse-lamp)';
+    const lampColor = rawProgress >= 0.999 && !warmLighthouse ? 'var(--accent-green)' : 'var(--lighthouse-lamp)';
     const lighthouseDefs = showLighthouse ? `
         <linearGradient id="${id}_beam" x1="1" y1="0.5" x2="0" y2="0.5">
           <stop offset="0%" stop-color="${lampColor}" stop-opacity="0.42"/>
@@ -3560,7 +3560,7 @@
           </div>
           ${orb(ic('check', 20, 2.4), 'text-green')}
         </div>
-        ${curveSvgRatio('peak', 'var(--accent-green)', 1, false, true)}
+        ${curveSvgRatio('peak', 'var(--accent-green)', 1, false, true, true)}
         <div class="flex flex-wrap gap-2">
           <span class="glass-badge glass-badge-wrap bg-green-soft text-green">✓ ${escHtml(v.taskTitle)}</span>
           <span class="glass-badge mono">${formatFocusShortLabel(v.focusMinutes, v.focusSeconds)} фокуса</span>
