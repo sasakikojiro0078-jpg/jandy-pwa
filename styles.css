@@ -560,16 +560,6 @@ html.light #header-dropdown { background: rgba(255, 255, 255, 0.98); box-shadow:
   box-shadow: inset 0 1px 1px var(--glass-highlight-top);
   color: var(--accent-on-primary); transition: all .15s ease;
 }
-.glass-checkbox.checked .glass-checkbox-circle,
-.glass-checkbox-circle.is-done {
-  background: var(--accent-primary); border-color: var(--accent-primary);
-  box-shadow: 0 0 14px var(--glass-ambient-1);
-}
-.glass-checkbox-circle.is-done-green {
-  background: var(--accent-green); border-color: var(--accent-green);
-  color: var(--accent-on-primary);
-}
-
 .glass-pill-input { border-radius: 9999px; }
 .glass-pill-input input { border: 0; background: transparent; }
 .glass-inset { background: var(--glass-inset-bg); border: 1px solid var(--glass-border); border-radius: 20px; }
@@ -731,12 +721,6 @@ html.light .glass-orb-primary {
   border-color: rgba(45, 68, 53, 0.85);
   box-shadow: 0 8px 18px rgba(55, 94, 70, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.34);
 }
-html.light .glass-checkbox.checked .glass-checkbox-circle,
-html.light .glass-checkbox-circle.is-done {
-  background: linear-gradient(145deg, #477459 0%, #375e46 100%);
-  border-color: #375e46;
-  box-shadow: 0 4px 12px rgba(55, 94, 70, 0.28);
-}
 html.light .glass-badge {
   color: #244230;
   background: rgba(238, 245, 240, 0.96);
@@ -764,6 +748,7 @@ button.cta-primary, #home-scenario-btn, button[data-focus-scenario][aria-pressed
   color: var(--peach-label);
 }
 .cta-primary .glass-orb-primary,
+button.sage-confirm.cta-primary .glass-orb-primary,
 :is(#step-done-btn, #continue-next-step-btn) .glass-orb-primary,
 #quick-start-5m-btn {
   background: var(--peach-fill);
@@ -773,18 +758,51 @@ button.cta-primary, #home-scenario-btn, button[data-focus-scenario][aria-pressed
 }
 #quick-start-5m-btn .text-secondary { color: #543119; }
 .cta-primary:hover .glass-orb-primary,
+button.sage-confirm.cta-primary:hover .glass-orb-primary,
 :is(#step-done-btn, #continue-next-step-btn):hover .glass-orb-primary,
 #quick-start-5m-btn:hover {
   background: var(--peach-hover);
 }
-/* Completion and continuation share a sage pill and the standard peach icon. */
+/* Ordinary confirmation, completion, and continuation use sage and peach. */
+button.sage-confirm.cta-primary,
 :is(#step-done-btn, #continue-next-step-btn) {
   background: var(--sage-surface);
   border-color: var(--sage-edge);
 }
+button.sage-confirm.cta-primary:hover,
 :is(#step-done-btn, #continue-next-step-btn):hover {
   background: var(--sage-hover);
   border-color: var(--sage-edge);
+}
+/* Completed items are distinct from the untouched glass rows. */
+[data-toggle-subtask] {
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+.task-card.is-complete,
+[data-toggle-subtask][aria-checked="true"],
+#toggle-victory-task-done[aria-pressed="true"],
+button[data-victory-feeling][aria-pressed="true"] {
+  background: var(--sage-surface);
+  border-color: var(--sage-edge);
+}
+[data-toggle-subtask][aria-checked="true"]:hover,
+#toggle-victory-task-done[aria-pressed="true"]:hover,
+button[data-victory-feeling][aria-pressed="true"]:hover {
+  background: var(--sage-hover);
+  border-color: var(--sage-edge);
+}
+[aria-checked="true"] > .glass-checkbox-circle,
+#toggle-victory-task-done[aria-pressed="true"] > .glass-checkbox-circle {
+  background: var(--peach-fill);
+  border-color: var(--peach-edge);
+  color: #321c0b;
+}
+button[data-victory-feeling][aria-pressed="true"] .victory-feeling-badge {
+  /* Color only the marker, not the space reserved for the unselected label. */
+  background: radial-gradient(circle at center, var(--peach-fill) 0 9px, var(--peach-edge) 9px 10px, transparent 10px);
+  border-color: transparent;
+  color: #321c0b;
 }
 button.glass-tile.text-amber, .glass-badge.text-amber { color: var(--accent-amber); }
 button.glass-tile.text-amber, .glass-badge.bg-amber-soft { background: var(--accent-amber-soft); }

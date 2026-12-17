@@ -1998,7 +1998,7 @@
         </div>
         <div class="glass-inset p-3 text-[13px] mb-4 text-primary">${escHtml(state.simplifiedStep)}</div>
         <div class="flex flex-col gap-2">
-          <button type="button" id="confirm-simp-btn" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
+          <button type="button" id="confirm-simp-btn" class="glass-tile glass-tile-active cta-primary sage-confirm w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
             <span class="text-[14px] font-semibold">Да, заменить на более простой</span>
             <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span>
           </button>
@@ -2537,7 +2537,7 @@
           <label for="llm-key-input" class="block text-[11px] mb-1 pl-1 text-secondary">API-ключ (хранится только в твоём браузере)</label>
           <input id="llm-key-input" type="password" value="${escHtml(cfg.apiKey)}" placeholder="sk-..." class="w-full px-3.5 py-2.5 glass-inset text-primary" />
         </div>
-        <button type="button" id="save-llm-btn" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
+        <button type="button" id="save-llm-btn" class="glass-tile glass-tile-active cta-primary sage-confirm w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
           <span class="text-[14px] font-semibold">Сохранить</span>
           <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span>
         </button>
@@ -2669,7 +2669,7 @@
           <div id="edit-subtasks-list" class="space-y-2"></div>
         </div>
         <div class="flex flex-col gap-2 pt-2">
-          <button type="button" id="save-edit-task-btn" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill"><span class="text-[14px] font-semibold">Сохранить</span><span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span></button>
+          <button type="button" id="save-edit-task-btn" class="glass-tile glass-tile-active cta-primary sage-confirm w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill"><span class="text-[14px] font-semibold">Сохранить</span><span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span></button>
           <button type="button" id="delete-edit-task-btn" class="glass-tile w-full pl-5 pr-3 py-2.5 flex items-center justify-between text-left radius-pill min-h-44 text-red border-red-soft"><span class="text-[13.5px] font-medium">Удалить задачу</span><span class="shrink-0">${ic('trash', 16)}</span></button>
         </div>
       </div>
@@ -2765,7 +2765,7 @@
       </div>
       <p class="text-[13px] mb-3 text-secondary">${escHtml(qObj.question)}</p>
       <textarea id="edit-slot-input" rows="3" aria-label="${escHtml(qObj.label)}" class="w-full p-3.5 text-[16px] outline-none mb-3 glass-inset text-primary radius-20">${escHtml(prevVal)}</textarea>
-      <button type="button" id="save-slot-edit" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill"><span class="text-[14px] font-semibold">Сохранить</span><span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span></button>
+      <button type="button" id="save-slot-edit" class="glass-tile glass-tile-active cta-primary sage-confirm w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill"><span class="text-[14px] font-semibold">Сохранить</span><span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span></button>
     `, saveSlot, triggerEl);
     document.getElementById('close-slot-x').onclick = () => closeModal();
     document.getElementById('save-slot-edit').onclick = saveSlot;
@@ -2868,7 +2868,7 @@
           <button type="button" id="close-switch-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
         </div>
         <div class="flex flex-col gap-2">
-          <button type="button" id="switch-save-btn" class="glass-tile glass-tile-active cta-primary w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
+          <button type="button" id="switch-save-btn" class="glass-tile glass-tile-active cta-primary sage-confirm w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
             <span class="text-[14px] font-semibold">Сохранить минуты и начать новую</span>
             <span class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center">${ic('check', 18, 2.4)}</span>
           </button>
@@ -3371,7 +3371,7 @@
         <div class="text-[11px] font-semibold uppercase tracking-wider px-1 text-muted">Подшаги задачи</div>
         ${subtasks.map(s => `
           <button type="button" data-toggle-subtask="${escHtml(s.id)}" role="checkbox" aria-checked="${s.done}" class="w-full flex items-center gap-2 py-1.5 px-1 text-left cursor-pointer min-h-44">
-            <span class="glass-checkbox-circle shrink-0 ${s.done ? 'is-done' : ''}">${s.done ? ic('check', 13, 3) : ''}</span>
+            <span class="glass-checkbox-circle shrink-0">${s.done ? ic('check', 13, 3) : ''}</span>
             <span class="text-[13.5px] leading-snug ${s.done ? 'line-through text-muted' : 'text-primary'}">${escHtml(s.title)}</span>
           </button>`).join('')}
       </div>` : '';
@@ -3576,7 +3576,7 @@
           <div class="text-[14px] font-semibold">${isWholeDone ? 'Вся задача отмечена выполненной' : 'Отметить всю задачу выполненной'}</div>
           <div class="text-[12px] mt-0.5 text-secondary">${isWholeDone ? 'Нажми ещё раз, если нужно вернуть в список' : 'Оставь выключенным, если ещё вернёшься к ней'}</div>
         </div>
-        <span class="glass-checkbox-circle shrink-0 ${isWholeDone ? 'is-done-green' : ''}">${isWholeDone ? ic('check', 13, 3) : ''}</span>
+        <span class="glass-checkbox-circle shrink-0">${isWholeDone ? ic('check', 13, 3) : ''}</span>
       </button>` : ''}
 
       <div class="space-y-2">
@@ -3735,9 +3735,9 @@
           ? ` · подшаги ${task.subtasks.filter(s => s.done).length}/${task.subtasks.length}`
           : '';
         return `
-        <div class="glass-static p-3.5 space-y-2.5 radius-22">
+        <div class="glass-static p-3.5 space-y-2.5 radius-22 task-card${task.completed ? ' is-complete' : ''}">
           <div class="flex items-center gap-1.5">
-            <button type="button" data-toggle-task="${escHtml(task.id)}" role="checkbox" aria-checked="${task.completed}" aria-label="Отметить «${escHtml(task.title)}» выполненной" class="glass-checkbox ${task.completed ? 'checked' : ''}">
+            <button type="button" data-toggle-task="${escHtml(task.id)}" role="checkbox" aria-checked="${task.completed}" aria-label="Отметить «${escHtml(task.title)}» выполненной" class="glass-checkbox">
               <span class="glass-checkbox-circle">${task.completed ? ic('check', 13, 3) : ''}</span>
             </button>
             <div class="flex-1 min-w-0 text-[15px] font-medium leading-snug word-break-wrap ${task.completed ? 'line-through text-muted' : 'text-primary'}">${escHtml(task.title)}</div>
