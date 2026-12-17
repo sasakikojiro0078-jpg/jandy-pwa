@@ -753,6 +753,27 @@ html.dark button[data-victory-feeling][aria-pressed="true"] .victory-feeling-bad
 }
 html.dark #step-done-btn { border-color: var(--accent-green); }
 
+/* Give the dark Focus actions the same hierarchy without using the light palette. */
+html.dark #home-scenario-btn {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.54);
+  box-shadow: var(--glass-shadow), inset 0 1px 1px var(--glass-highlight-top), 0 0 12px rgba(255, 255, 255, 0.08);
+}
+html.dark #quick-start-5m-btn {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: var(--accent-on-primary);
+  box-shadow: var(--glass-shadow), 0 0 14px rgba(255, 255, 255, 0.16);
+}
+html.dark #quick-start-5m-btn .text-secondary { color: #484850; }
+@media (hover: hover) {
+  html.dark #home-scenario-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.72);
+  }
+  html.dark #quick-start-5m-btn:hover { background: #ededf1; }
+}
+
 /* Warm action surfaces belong to the light theme. */
 :where(html.light) button.cta-primary, :where(html.light) #home-scenario-btn, :where(html.light) button[data-focus-scenario][aria-pressed="true"] {
   background: var(--peach-surface);
