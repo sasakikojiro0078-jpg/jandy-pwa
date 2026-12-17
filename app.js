@@ -328,8 +328,8 @@
   function formatFocusShortLabel(mins, secs) {
     const m = safeNonNegNum(mins, 0);
     const s = secs != null ? safeNonNegNum(secs, m * 60) : m * 60;
-    if (m === 0 && s < 30) return '< 1 мин';
-    return `${m} мин`;
+    if (m === 0 && s < 30) return '< 1\u00a0мин';
+    return `${m}\u00a0мин`;
   }
 
   /* ---- IndexedDB Mirror (P0-5: Higher Quota + Resilient Fallback) ---- */
@@ -746,8 +746,8 @@
   /* ---- Audit #2: Local Error Ring Buffer (Zero Telemetry) ---- */
   const ERROR_LOG_KEY = 'jandy_error_log_v1';
   const MAX_ERROR_LOGS = 50;
-  const APP_VERSION = '2.1.2';
-  const RELEASE_SUMMARY = 'Улучшили читаемость, установку и подсказки об обновлении.';
+  const APP_VERSION = '2.1.3';
+  const RELEASE_SUMMARY = 'Исправили окна, поиск и нижнюю навигацию. Уточнили время задач.';
 
   function readErrorLogs() {
     try {
@@ -1947,7 +1947,7 @@
     const selected = LOCAL_SCENARIOS[focusScenarioIndex];
     if (selected) return start(selected[0], selected);
 
-    const close = '<button type="button" id="close-focus-start" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 text-secondary" aria-label="Закрыть">✕</button>';
+    const close = modalCloseButton('close-focus-start');
     const action = short ? 'Начать на 2 минуты' : 'Начать на 5 минут';
     openModal(`
       <div class="flex items-center justify-between gap-3 mb-3.5">
@@ -2001,7 +2001,7 @@
           <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Выбрать сценарий</h3>
           <p class="text-[12px] mt-1 text-muted">${seconds === 300 ? 'Выбери сценарий, чтобы начать на 5 минут.' : seconds === 120 ? 'Выбери сценарий, затем барьер для шага на 2 минуты.' : `${LOCAL_SCENARIOS.length} готовых сценария. У каждого три шага.`}</p>
         </div>
-        <button type="button" id="close-focus-scenarios" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+        ${modalCloseButton('close-focus-scenarios')}
       </div>
       <div id="focus-scenario-menu" class="space-y-3">${groups}</div>
     `, null, triggerEl);
@@ -2232,7 +2232,7 @@
             <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Заменить твой шаг?</h3>
             <p class="text-[12px] mt-1 text-muted">Ты редактировал формулировку вручную</p>
           </div>
-          <button type="button" id="close-simp-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+          ${modalCloseButton('close-simp-x')}
         </div>
         <div class="glass-inset p-3 text-[13px] mb-4 text-primary">${escHtml(state.simplifiedStep)}</div>
         <div class="flex flex-col gap-2">
@@ -2332,6 +2332,10 @@
   let modalEnterHandler = null;
   let modalBackground = [];
 
+  function modalCloseButton(id) {
+    return `<button type="button" id="${id}" class="modal-close-btn" aria-label="Закрыть">${ic('close', 20, 2.4)}</button>`;
+  }
+
   function getFocusableInModal() {
     const panel = document.getElementById('modal-panel');
     if (!panel) return [];
@@ -2428,7 +2432,7 @@
     openModal(`
       <div class="flex items-start justify-between gap-3 mb-3.5">
         <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Установить JANDY на iPhone или iPad</h3>
-        <button type="button" id="close-install-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+        ${modalCloseButton('close-install-x')}
       </div>
       <ol class="space-y-2 pl-5 text-[13.5px] text-secondary">
         <li>В Safari нажми «Поделиться» (квадрат со стрелкой вверх). Если кнопки не видно, поищи её в меню «Ещё».</li>
@@ -2455,7 +2459,7 @@
           <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Как работает JANDY</h3>
           <p class="text-[12px] mt-1 text-muted">Краткая памятка на 30 секунд</p>
         </div>
-        <button type="button" id="close-help-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+        ${modalCloseButton('close-help-x')}
       </div>
       <div class="space-y-2.5">${items}</div>
     `, null, triggerEl);
@@ -2482,7 +2486,7 @@
           <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Напомнить позже</h3>
           <p class="text-[12px] mt-1 text-muted">Выбери, где получить напоминание</p>
         </div>
-        <button type="button" id="close-alarm-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+        ${modalCloseButton('close-alarm-x')}
       </div>
       <div class="space-y-3">
         <div class="glass-pill-input px-5 py-2.5 flex items-center justify-between gap-2">
@@ -2520,7 +2524,7 @@
             <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Эта или та?</h3>
             <p class="text-[12px] mt-1 text-muted">Выбери одну из двух — снимем усталость от выбора</p>
           </div>
-          <button type="button" id="close-pick-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+          ${modalCloseButton('close-pick-x')}
         </div>
         <div class="space-y-2.5">
           ${pair.map(t => `
@@ -2575,7 +2579,7 @@
           <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Восстановить бэкап?</h3>
           <p class="text-[12px] mt-1 text-muted">Добавь новые записи или замени текущие данные</p>
         </div>
-        <button type="button" id="close-import-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+        ${modalCloseButton('close-import-x')}
       </div>
       <div class="glass-inset p-3.5 space-y-1.5 mb-4 text-[13.5px]">
         <div>Найдено: <strong>${preview.tasks.length} ${taskWord}</strong> и <strong>${preview.victoriesArchive.length} ${vicWord}</strong></div>
@@ -2645,7 +2649,7 @@
           <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Удаление данных</h3>
           <p class="text-[12px] mt-1 text-muted">Шаг 1 из 2</p>
         </div>
-        <button type="button" id="close-clear-options" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+        ${modalCloseButton('close-clear-options')}
       </div>
       <p class="text-[13px] mb-4 text-secondary">Будут удалены задачи, история фокуса и настройки на этом устройстве. Скачай копию, если хочешь сохранить свои записи.</p>
       <div class="flex flex-col gap-2">
@@ -2665,7 +2669,7 @@
           <h3 id="modal-title" class="text-[18px] font-semibold leading-tight text-red">Очистить все данные?</h3>
           <p class="text-[12px] mt-1 text-muted">Шаг 2 из 2</p>
         </div>
-        <button type="button" id="close-clear-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+        ${modalCloseButton('close-clear-x')}
       </div>
       <p class="text-[13px] mb-4 text-secondary">Задачи, история фокуса и настройки будут удалены с этого устройства. Без резервной копии вернуть их не получится.</p>
       <div class="flex flex-col gap-2">
@@ -2783,7 +2787,7 @@
           <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Резервная копия с паролем</h3>
           <p class="text-[12px] mt-1 text-muted">Скопируй данные в защищённый файл</p>
         </div>
-        <button type="button" id="close-enc-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+        ${modalCloseButton('close-enc-x')}
       </div>
       ${!hasCrypto
         ? `<p class="text-[13px] text-amber">Web Crypto API доступен только по HTTPS или на localhost.</p>`
@@ -2846,7 +2850,7 @@
           <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Открыть копию с паролем</h3>
           <p class="text-[12px] mt-1 text-muted">Для восстановления нужен пароль от файла</p>
         </div>
-        <button type="button" id="close-dec-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+        ${modalCloseButton('close-dec-x')}
       </div>
       <div class="space-y-3">
         <input id="dec-pass-input" type="password" placeholder="Введи пароль от бэкапа" aria-label="Пароль от копии" class="w-full px-4 py-2.5 glass-inset text-primary" />
@@ -2880,7 +2884,7 @@
           <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Умная разбивка задач</h3>
           <p class="text-[12px] mt-1 text-muted">Опциональное подключение своей LLM (BYOK)</p>
         </div>
-        <button type="button" id="close-llm-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+        ${modalCloseButton('close-llm-x')}
       </div>
       <div class="space-y-3">
         <p class="text-[12.5px] text-secondary">По умолчанию JANDY работает 100% локально с контекстными шаблонами. При желании укажи OpenAI-совместимый API-ключ для AI-разбивки сложных задач.</p>
@@ -2933,7 +2937,7 @@
           <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Новый проект</h3>
           <p class="text-[12px] mt-1 text-muted">Группируй дела по своим сферам</p>
         </div>
-        <button type="button" id="close-proj-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+        ${modalCloseButton('close-proj-x')}
       </div>
       <div class="space-y-3">
         <input id="new-project-name" type="text" placeholder="Например: Стартап, Здоровье, Дом" aria-label="Название проекта" class="w-full px-4 py-2.5 glass-inset text-primary" />
@@ -2981,9 +2985,21 @@
     const saveEdit = () => {
       const title = safeStr(document.getElementById('edit-task-title').value.trim(), '', MAX_TITLE_LEN);
       if (!title) { showToast('Введите название задачи'); return; }
+      const timeInput = document.getElementById('edit-task-time');
+      const timeDraft = timeInput.value.trim();
+      // Accept HH:MM or a four-digit value from the mobile number keyboard.
+      const normalizedTime = /^\d{4}$/.test(timeDraft) ? `${timeDraft.slice(0, 2)}:${timeDraft.slice(2)}` : timeDraft;
+      if (timeDraft && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(normalizedTime)) {
+        timeInput.setAttribute('aria-invalid', 'true');
+        const timeError = document.getElementById('edit-task-time-error');
+        timeError.textContent = 'Укажи время от 00:00 до 23:59.';
+        timeError.classList.remove('hidden');
+        timeInput.focus();
+        return;
+      }
       task.title = title;
       task.project = safeStr(document.getElementById('edit-task-project').value, 'Личное', MAX_PROJECT_LEN);
-      task.time = document.getElementById('edit-task-time').value || task.time;
+      task.time = normalizedTime || task.time;
       task.meaning = safeStr(document.getElementById('edit-task-meaning').value.trim(), '', MAX_TEXT_LEN);
       task.reward = safeStr(document.getElementById('edit-task-reward').value.trim(), '', MAX_TITLE_LEN);
       task.subtasks = sanitizeSubtasks(draftSubtasks);
@@ -3001,13 +3017,13 @@
     openModal(`
       <div class="flex items-start justify-between gap-3 mb-4">
         <div><h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Изменить задачу</h3><p class="text-[12px] mt-1 text-muted">Смысл, награда и подшаги</p></div>
-        <button type="button" id="close-edit-task-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+        ${modalCloseButton('close-edit-task-x')}
       </div>
       <div class="space-y-3">
         <input id="edit-task-title" type="text" value="${escHtml(task.title)}" aria-label="Название задачи" class="${fld}" />
         <div class="grid grid-cols-2 gap-2.5">
           <div><label for="edit-task-project" class="block text-[11px] mb-1.5 pl-1 text-secondary">Проект</label><select id="edit-task-project" class="${fld}">${projOpts}</select></div>
-          <div><label for="edit-task-time" class="block text-[11px] mb-1.5 pl-1 text-secondary">Время</label><input id="edit-task-time" type="time" value="${escHtml(task.time)}" class="${fld}" /></div>
+          <div><label for="edit-task-time" class="block text-[11px] mb-1.5 pl-1 text-secondary">Время (ЧЧ:ММ)</label><input id="edit-task-time" type="text" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="edit-task-time-error" placeholder="18:30" value="${escHtml(task.time)}" class="${fld}" /><p id="edit-task-time-error" class="hidden text-[12px] text-red" role="alert"></p></div>
         </div>
         <div>
           <label for="edit-task-meaning" class="block text-[11px] mb-1.5 pl-1 text-secondary">Зачем это важно (покажется в таймере)</label>
@@ -3037,6 +3053,12 @@
     renderSubtasksList();
     document.getElementById('close-edit-task-x').onclick = () => closeModal();
     document.getElementById('save-edit-task-btn').onclick = saveEdit;
+    document.getElementById('edit-task-time').oninput = (event) => {
+      event.currentTarget.removeAttribute('aria-invalid');
+      const timeError = document.getElementById('edit-task-time-error');
+      timeError.textContent = '';
+      timeError.classList.add('hidden');
+    };
     document.getElementById('add-subtask-btn').onclick = () => {
       if (draftSubtasks.length >= 4) { showToast('Максимум 4 подшага'); return; }
       draftSubtasks.push({ id: `sub-${Date.now()}`, title: '', done: false });
@@ -3113,7 +3135,7 @@
     openModal(`
       <div class="flex items-start justify-between gap-3 mb-3">
         <div><h3 id="modal-title" class="text-[18px] font-semibold leading-tight">${escHtml(qObj.label)}</h3><div class="text-[12px] mt-1 text-muted">Изменить ответ</div></div>
-        <button type="button" id="close-slot-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+        ${modalCloseButton('close-slot-x')}
       </div>
       <p class="text-[13px] mb-3 text-secondary">${escHtml(qObj.question)}</p>
       <textarea id="edit-slot-input" rows="3" aria-label="${escHtml(qObj.label)}" class="w-full p-3.5 text-[16px] outline-none mb-3 glass-inset text-primary radius-20">${escHtml(prevVal)}</textarea>
@@ -3220,7 +3242,7 @@
             <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Сохранить прошлый подход?</h3>
             <p class="text-[12px] mt-1 text-muted">Идёт фокус по задаче «${escHtml(curTitle)}» (${escHtml(elapsedLbl)})</p>
           </div>
-          <button type="button" id="close-switch-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+          ${modalCloseButton('close-switch-x')}
         </div>
         <div class="flex flex-col gap-2">
           <button type="button" id="switch-save-btn" class="glass-tile glass-tile-active cta-primary cta-confirm w-full pl-5 pr-2 py-2 flex items-center justify-between radius-pill">
@@ -3282,6 +3304,7 @@
   /* ---- Icons & SVG Waves (Zero inline style attributes in SVG) ---- */
   let curveSeq = 0;
   const ICONS = {
+    close: '<path d="m6 6 12 12M18 6 6 18"/>',
     task: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
     meaning: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>',
     resources: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
@@ -3609,7 +3632,7 @@
       ${alarmBanner}
       ${renderIosPwaHintCard(true)}
       <section class="maritime-feature" aria-labelledby="focus-heading">
-        <h2 id="focus-heading" class="maritime-feature-title">Что сдвинем<br>прямо сейчас?</h2>
+        <h2 id="focus-heading" class="maritime-feature-title" tabindex="-1">Что сдвинем<br>прямо сейчас?</h2>
         <p class="maritime-feature-intro">Выбери одно дело. Для начала хватит пяти минут.</p>
         <div class="maritime-feature-frame">
           <span class="maritime-feature-label">Маленький шаг</span>
@@ -3747,7 +3770,7 @@
 
     return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
       <div class="flex items-center justify-between gap-2">
-        <button type="button" id="hard-back-btn" class="glass-badge glass-chip flex items-center gap-1.5">${ic('back', 15)} <span>Назад</span></button>
+        <button type="button" id="hard-back-btn" class="glass-badge glass-chip flex items-center gap-1.5 shrink-0">${ic('back', 15)} <span>К «Фокусу»</span></button>
         <span class="text-[12px] truncate text-muted">${escHtml(taskTitle)}</span>
       </div>
 
@@ -4010,7 +4033,7 @@
         ${curveSvgRatio('peak', 'var(--accent-green)', 1, false, true, true)}
         <div class="flex flex-wrap gap-2">
           <span class="glass-badge glass-badge-wrap bg-green-soft text-green">✓ ${escHtml(v.taskTitle)}</span>
-          <span class="glass-badge mono">${formatFocusShortLabel(v.focusMinutes, v.focusSeconds)} фокуса</span>
+          <span class="glass-badge mono">${escHtml(formatFocusShortLabel(v.focusMinutes, v.focusSeconds))} фокуса</span>
           <span class="glass-badge">${stepsCount} ${pluralizeRu(stepsCount, 'подход', 'подхода', 'подходов')}</span>
         </div>
         ${contrastHtml}
@@ -4093,9 +4116,10 @@
         </div>`;
 
     return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
         <button type="button" id="deep-back-btn" class="glass-badge glass-chip flex items-center gap-1.5">${ic('back', 15)} <span>Назад</span></button>
         <span class="glass-badge">Детали задачи · ${filledCount}/4</span>
+        <button type="button" id="deep-focus-home-btn" class="glass-badge glass-chip">К «Фокусу»</button>
       </div>
 
       <section class="glass-hero p-4 space-y-3">
@@ -4203,8 +4227,10 @@
         </div>`;
       }).join('')
       : `<div class="glass-static p-5 text-[13px] text-center space-y-2.5 text-muted">
-          <div>${state.tasks.length === 0 ? 'Список пуст — добавь первую задачу сверху.' : 'По выбранным фильтрам задач нет.'}</div>
-          ${state.tasks.length === 0 ? `<button type="button" id="tasks-load-demo-btn" class="glass-badge touch-badge-btn">Загрузить демо-пример</button>` : ''}
+          <div>${state.tasks.length === 0 ? 'Список пуст — добавь первую задачу сверху.' : (!q && taskStatusFilter === 'completed' && taskProjectFilter === 'all' ? 'Пока нет выполненных задач.' : 'По выбранным фильтрам задач нет.')}</div>
+          ${state.tasks.length === 0
+            ? `<button type="button" id="tasks-load-demo-btn" class="glass-badge touch-badge-btn">Загрузить демо-пример</button>`
+            : `<button type="button" id="tasks-reset-filters-btn" class="glass-badge touch-badge-btn">Показать все задачи</button>`}
         </div>`;
 
     return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
@@ -4218,9 +4244,9 @@
       </div>
 
       ${state.tasks.length > 0 ? `
-      <div class="glass-inset px-3.5 py-1.5 flex items-center gap-2 radius-pill">
+      <div class="task-search glass-inset px-3.5 py-1.5 flex items-center gap-2 radius-pill">
         <span class="text-muted shrink-0">${ic('search', 16)}</span>
-        <input id="tasks-search-input" type="search" value="${escHtml(taskSearchQuery)}" placeholder="Поиск по задачам и проектам..." aria-label="Поиск по задачам" class="flex-1 min-w-0 bg-transparent py-2 text-[15px] outline-none text-primary" />
+        <input id="tasks-search-input" type="search" value="${escHtml(taskSearchQuery)}" placeholder="Поиск по задачам и проектам..." aria-label="Поиск по задачам" class="task-search-input flex-1 min-w-0 bg-transparent py-2 text-[15px] outline-none text-primary" />
       </div>
       <div class="space-y-2">
         <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -4315,7 +4341,7 @@
       ${patternsCard}
 
       <div class="flex items-center justify-between px-1 pt-0.5">
-        <span class="text-[12px] font-semibold uppercase tracking-wider text-secondary">Архив побед и якоря</span>
+        <h3 class="progress-archive-heading">Архив побед и якоря</h3>
         <span class="glass-badge mono">${victoriesCount}</span>
       </div>
       <div class="space-y-2.5">${victoriesHtml}</div>
@@ -4474,7 +4500,11 @@
     applyDynamicWidths(main);
     renderDesktopSidebar();
 
-    if (viewChanged) window.scrollTo({ top: 0, behavior: 'auto' });
+    if (viewChanged) {
+      const workspace = document.getElementById('app-workspace');
+      const scrollOwner = getComputedStyle(workspace).overflowY === 'auto' ? workspace : window;
+      scrollOwner.scrollTo({ top: 0, behavior: 'auto' });
+    }
 
     bindDynamicEvents();
 
@@ -4619,9 +4649,19 @@
       render();
     };
 
-    // Hard-to-start screen
+    // Leave a paused plan without deleting its draft or any running timer.
+    const returnToCleanFocus = () => {
+      stopGroundingTimer();
+      cancelVoiceInput();
+      focusScenarioIndex = null;
+      state.navTab = 'dialog';
+      state.focusView = 'home';
+      render({ focusSelector: '#focus-heading' });
+    };
     const hardBack = document.getElementById('hard-back-btn');
-    if (hardBack) hardBack.onclick = () => { stopGroundingTimer(); state.focusView = 'home'; render(); };
+    if (hardBack) hardBack.onclick = returnToCleanFocus;
+    const deepFocusHome = document.getElementById('deep-focus-home-btn');
+    if (deepFocusHome) deepFocusHome.onclick = returnToCleanFocus;
 
     document.querySelectorAll('[data-res-quick]').forEach(btn => {
       btn.onclick = () => {
@@ -5032,6 +5072,13 @@
       };
     }
 
+    const resetTaskFilters = document.getElementById('tasks-reset-filters-btn');
+    if (resetTaskFilters) resetTaskFilters.onclick = () => {
+      taskSearchQuery = '';
+      taskStatusFilter = 'all';
+      taskProjectFilter = 'all';
+      render({ focusSelector: '[data-status-filter="all"]' });
+    };
     document.querySelectorAll('[data-status-filter]').forEach(btn => {
       btn.onclick = () => {
         taskStatusFilter = btn.getAttribute('data-status-filter') || 'active';
@@ -5289,7 +5336,7 @@
           <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">О JANDY и твоих данных</h3>
           <p class="text-[12px] mt-1 text-muted">Версия ${escHtml(APP_VERSION)}</p>
         </div>
-        <button type="button" id="close-diag-x" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Закрыть">✕</button>
+        ${modalCloseButton('close-diag-x')}
       </div>
       <div class="space-y-3 text-[13px] leading-relaxed text-secondary">
         <p>${escHtml(RELEASE_SUMMARY)}</p>

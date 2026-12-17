@@ -1225,3 +1225,57 @@ button, a, input, textarea, select, [tabindex] { scroll-margin-block: .5rem; }
     max-height: calc(100dvh - var(--header-height) - var(--bottom-nav-height));
   }
 }
+
+/* Mobile: reserve the measured tab bar in the shell, not over the content. */
+@media (max-width: 899px) {
+  .app-shell { height: 100vh; height: 100dvh; }
+  .app-shell > header,
+  .app-shell > nav { flex-shrink: 0; }
+  .app-workspace {
+    min-height: 0;
+    overflow-y: auto;
+    scroll-padding-block: .5rem;
+  }
+}
+
+
+/* Cross-platform modal controls and visual refinements from app review. */
+.modal-close-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  inline-size: 44px;
+  block-size: 44px;
+  color: var(--text-primary);
+  border: 1px solid var(--control-secondary-edge);
+  border-radius: 50%;
+  background: var(--control-secondary);
+  cursor: pointer;
+}
+.task-search .task-search-input {
+  -webkit-appearance: none;
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  font-size: 1rem;
+}
+.task-search:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.progress-archive-heading {
+  color: var(--text-primary);
+  font-size: .875rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+html.dark button.maritime-feature-start {
+  box-shadow: 0 0 18px rgba(211, 238, 249, .24);
+}
+@media (hover: hover) {
+  .modal-close-btn:hover { background: var(--control-secondary-hover); }
+}
