@@ -2997,7 +2997,9 @@
     const rawProgress = Math.max(0, Math.min(1, Number(ratio) || 0));
     const { W, H, x0, x1, d, sx, by, angle } = computeWavePoint(shape, rawProgress, showLighthouse ? 0.695 : 0.84);
 
-    const lampColor = rawProgress >= 0.999 && !warmLighthouse ? 'var(--accent-green)' : 'var(--lighthouse-lamp)';
+    const lampColor = rawProgress >= 0.999
+      ? (warmLighthouse ? 'var(--lighthouse-completed)' : 'var(--accent-green)')
+      : 'var(--lighthouse-lamp)';
     const lighthouseDefs = showLighthouse ? `
         <linearGradient id="${id}_beam" x1="1" y1="0.5" x2="0" y2="0.5">
           <stop offset="0%" stop-color="${lampColor}" stop-opacity="0.42"/>

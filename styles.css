@@ -7,35 +7,28 @@
   --border-subtle: #6c6c75;
   --text-primary: #fafafa;
   --text-secondary: #d4d4dc;
-  --text-muted: #d0d0da;
+  --text-muted: #b4b4be;
   --accent-primary: #ffffff;
   --curve-default: var(--accent-primary);
   --ship-hull: #f4f4f5;
   --ship-cabin: #1c1c20;
-  --lighthouse-stripe: #ffc184;
-  --peach-fill: #ffc184;
-  --peach-hover: #ffcf9e;
-  --peach-edge: #ffbb79;
-  --peach-surface: #38291f;
-  --peach-label: #ffcf9e;
-  --sage-surface: #304635;
-  --sage-hover: #3a5340;
-  --sage-edge: #a1c098;
+  --lighthouse-stripe: #e08667;
   --lighthouse-lamp: #fbbf24;
+  --lighthouse-completed: var(--accent-green);
   --lighthouse-rock: #27272a;
   --accent-on-primary: #09090b;
   --accent-soft: rgba(255, 255, 255, 0.14);
   --accent-green: #4ade80;
   --accent-green-soft: rgba(74, 222, 128, 0.16);
-  --accent-amber: #ffd099;
-  --accent-amber-soft: #402e20;
+  --accent-amber: #fbbf24;
+  --accent-amber-soft: rgba(251, 191, 36, 0.18);
   --accent-red: #fca5a5;
   --accent-red-soft: rgba(252, 165, 165, 0.18);
   --glass-bg: linear-gradient(150deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.04) 100%);
   --glass-bg-strong: linear-gradient(150deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.08) 100%);
   --glass-static-bg: rgba(255,255,255,0.05);
   --glass-inset-bg: rgba(255,255,255,0.075);
-  --glass-border: rgba(255,255,255,0.52);
+  --glass-border: rgba(255,255,255,0.44);
   --glass-static-border: rgba(255,255,255,0.40);
   --glass-highlight-top: rgba(255,255,255,0.48);
   --glass-highlight-bottom: rgba(255,255,255,0.12);
@@ -43,12 +36,12 @@
   --glass-bar-bg: rgba(10,10,11,0.88);
   --glass-modal-bg: rgba(20,20,22,0.97);
   --glass-orb-bg: rgba(255,255,255,0.11);
-  --glass-ambient-1: rgba(255,255,255,0.18);
-  --glass-ambient-2: rgba(255,255,255,0.06);
+  --glass-ambient-1: rgba(255,255,255,0.35);
+  --glass-ambient-2: rgba(255,255,255,0.12);
   --glass-dot-bg: rgba(255,255,255,0.06);
   --glass-dot-border: rgba(255,255,255,0.46);
   --bottom-glow: radial-gradient(ellipse 120% 58% at 50% 94%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.1) 32%, rgba(255, 255, 255, 0.03) 58%, transparent 82%);
-  --focus-ring: #ffd29f;
+  --focus-ring: #ffffff;
 }
 
 html.light {
@@ -74,6 +67,7 @@ html.light {
   --sage-hover: #d1e1c9;
   --sage-edge: #57744e;
   --lighthouse-lamp: #d97706;
+  --lighthouse-completed: var(--lighthouse-lamp);
   --lighthouse-rock: #3b5344;
   --accent-on-primary: #ffffff;
   --accent-soft: rgba(55, 94, 70, 0.14);
@@ -117,7 +111,7 @@ svg { display: block; }
 
 /* Focus Accessibility */
 :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1; }
+:where(html.light) input::placeholder, :where(html.light) textarea::placeholder { color: var(--text-muted); opacity: 1; }
 .glass-inset:focus, .glass-inset:focus-visible, .glass-inset:focus-within {
   border-color: var(--accent-primary);
   box-shadow: 0 0 0 2px var(--accent-soft);
@@ -286,7 +280,8 @@ html.light body { background: linear-gradient(180deg, #e7efe8 0%, #eef3ee 48%, #
   min-height: 44px;
   cursor: pointer;
 }
-.menu-item-btn:hover { background: var(--glass-inset-bg); }
+.menu-item-btn:hover { opacity: 0.82; }
+:where(html.light) .menu-item-btn:hover { background: var(--glass-inset-bg); opacity: 1; }
 .menu-divider { margin: 0.25rem 0; border-bottom: 1px solid var(--glass-border); }
 .badge-danger { color: var(--accent-red); border-color: var(--accent-red); }
 
@@ -537,7 +532,8 @@ html.light .modal-backdrop { background-color: rgba(27, 40, 32, 0.34); }
 .glass-hero { border-radius: 30px; }
 .glass-tile { border-radius: 24px; transition: transform .16s ease, border-color .16s ease, background .16s ease; }
 button.glass-tile { cursor: pointer; }
-button.glass-tile:hover { border-color: var(--focus-ring); }
+button.glass-tile:hover { border-color: var(--glass-highlight-top); }
+:where(html.light) button.glass-tile:hover { border-color: var(--focus-ring); }
 .glass-tile-active { background: var(--glass-bg-strong); border-color: var(--accent-primary); }
 .glass-modal-panel { border-radius: 30px; background-color: var(--glass-modal-bg); background-image: var(--glass-bg); -webkit-backdrop-filter: blur(28px) saturate(120%); backdrop-filter: blur(28px) saturate(120%); }
 #header-dropdown { background: var(--glass-modal-bg); box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55), inset 0 1px 1px var(--glass-highlight-top); }
@@ -739,73 +735,86 @@ html.light .nav-btn.active-nav {
   box-shadow: 0 4px 12px rgba(55, 94, 70, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.95);
 }
 
-/* Warm action surfaces keep dark ink, even in dark mode. */
-button.cta-primary, #home-scenario-btn, button[data-focus-scenario][aria-pressed="true"] {
+/* Legacy dark completion colors; state and geometry come from the current controls. */
+html.dark [aria-checked="true"] > .glass-checkbox-circle {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 14px var(--glass-ambient-1);
+}
+html.dark #toggle-victory-task-done[aria-pressed="true"] > .glass-checkbox-circle {
+  background: var(--accent-green);
+  border-color: var(--accent-green);
+  color: var(--accent-on-primary);
+}
+html.dark #step-done-btn { border-color: var(--accent-green); }
+
+/* Warm action surfaces belong to the light theme. */
+:where(html.light) button.cta-primary, :where(html.light) #home-scenario-btn, :where(html.light) button[data-focus-scenario][aria-pressed="true"] {
   background: var(--peach-surface);
   border-color: var(--peach-edge);
 }
-#home-scenario-btn, button[data-focus-scenario][aria-pressed="true"] {
+:where(html.light) #home-scenario-btn, :where(html.light) button[data-focus-scenario][aria-pressed="true"] {
   color: var(--peach-label);
 }
-.cta-primary .glass-orb-primary,
-button.sage-confirm.cta-primary .glass-orb-primary,
-:is(#step-done-btn, #continue-next-step-btn, #restart-micro-btn, #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary) .glass-orb-primary,
-#quick-start-5m-btn {
+:where(html.light) .cta-primary .glass-orb-primary,
+:where(html.light) button.sage-confirm.cta-primary .glass-orb-primary,
+:where(html.light) :is(#step-done-btn, #continue-next-step-btn, #restart-micro-btn, #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary) .glass-orb-primary,
+:where(html.light) #quick-start-5m-btn {
   background: var(--peach-fill);
   border-color: var(--peach-edge);
   color: #321c0b;
   box-shadow: 0 4px 12px rgba(99, 50, 14, 0.14), inset 0 1px 1px rgba(255, 255, 255, 0.45);
 }
-#quick-start-5m-btn .text-secondary { color: #543119; }
-.cta-primary:hover .glass-orb-primary,
-button.sage-confirm.cta-primary:hover .glass-orb-primary,
-:is(#step-done-btn, #continue-next-step-btn, #restart-micro-btn, #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary):hover .glass-orb-primary,
-#quick-start-5m-btn:hover {
+:where(html.light) #quick-start-5m-btn .text-secondary { color: #543119; }
+:where(html.light) .cta-primary:hover .glass-orb-primary,
+:where(html.light) button.sage-confirm.cta-primary:hover .glass-orb-primary,
+:where(html.light) :is(#step-done-btn, #continue-next-step-btn, #restart-micro-btn, #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary):hover .glass-orb-primary,
+:where(html.light) #quick-start-5m-btn:hover {
   background: var(--peach-hover);
 }
 /* Ordinary confirmation, completion, and continuation use sage and peach. */
-button.sage-confirm.cta-primary,
-:is(#step-done-btn, #continue-next-step-btn, #restart-micro-btn, #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary) {
+:where(html.light) button.sage-confirm.cta-primary,
+:where(html.light) :is(#step-done-btn, #continue-next-step-btn, #restart-micro-btn, #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary) {
   background: var(--sage-surface);
   border-color: var(--sage-edge);
 }
-button.sage-confirm.cta-primary:hover,
-:is(#step-done-btn, #continue-next-step-btn, #restart-micro-btn, #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary):hover {
+:where(html.light) button.sage-confirm.cta-primary:hover,
+:where(html.light) :is(#step-done-btn, #continue-next-step-btn, #restart-micro-btn, #try-2min-btn, #deep-start-focus-btn, #goto-home-done.cta-primary):hover {
   background: var(--sage-hover);
   border-color: var(--sage-edge);
 }
 /* Completed items are distinct from the untouched glass rows. */
-[data-toggle-subtask] {
+:where(html.light) [data-toggle-subtask] {
   border: 1px solid transparent;
   border-radius: 12px;
 }
-.task-card.is-complete,
-[data-toggle-subtask][aria-checked="true"],
-#toggle-victory-task-done[aria-pressed="true"],
-button[data-victory-feeling][aria-pressed="true"] {
+:where(html.light) .task-card.is-complete,
+:where(html.light) [data-toggle-subtask][aria-checked="true"],
+:where(html.light) #toggle-victory-task-done[aria-pressed="true"],
+:where(html.light) button[data-victory-feeling][aria-pressed="true"] {
   background: var(--sage-surface);
   border-color: var(--sage-edge);
 }
-[data-toggle-subtask][aria-checked="true"]:hover,
-#toggle-victory-task-done[aria-pressed="true"]:hover,
-button[data-victory-feeling][aria-pressed="true"]:hover {
+:where(html.light) [data-toggle-subtask][aria-checked="true"]:hover,
+:where(html.light) #toggle-victory-task-done[aria-pressed="true"]:hover,
+:where(html.light) button[data-victory-feeling][aria-pressed="true"]:hover {
   background: var(--sage-hover);
   border-color: var(--sage-edge);
 }
-[aria-checked="true"] > .glass-checkbox-circle,
-#toggle-victory-task-done[aria-pressed="true"] > .glass-checkbox-circle {
+:where(html.light) [aria-checked="true"] > .glass-checkbox-circle,
+:where(html.light) #toggle-victory-task-done[aria-pressed="true"] > .glass-checkbox-circle {
   background: var(--peach-fill);
   border-color: var(--peach-edge);
   color: #321c0b;
 }
-button[data-victory-feeling][aria-pressed="true"] .victory-feeling-badge {
+:where(html.light) button[data-victory-feeling][aria-pressed="true"] .victory-feeling-badge {
   /* Color only the marker, not the space reserved for the unselected label. */
   background: radial-gradient(circle at center, var(--peach-fill) 0 9px, var(--peach-edge) 9px 10px, transparent 10px);
   border-color: transparent;
   color: #321c0b;
 }
-button.glass-tile.text-amber, .glass-badge.text-amber { color: var(--accent-amber); }
-button.glass-tile.text-amber, .glass-badge.bg-amber-soft { background: var(--accent-amber-soft); }
+:where(html.light) button.glass-tile.text-amber, :where(html.light) .glass-badge.text-amber { color: var(--accent-amber); }
+:where(html.light) button.glass-tile.text-amber, :where(html.light) .glass-badge.bg-amber-soft { background: var(--accent-amber-soft); }
 /* ---- Audit #2: iOS Standalone Chin Gap Fix (100vh in standalone) ---- */
 @media (display-mode: standalone) {
   html, body, .app-shell {
