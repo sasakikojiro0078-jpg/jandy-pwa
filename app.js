@@ -3441,6 +3441,28 @@
   }
 
   /* ---- Views: Focus Tab ---- */
+  function renderFocusMaritimeScene() {
+    return `<svg class="maritime-feature-scene" viewBox="0 0 376 225" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<linearGradient id="focus-scene-sky" x2=".8" y2="1"><stop stop-color="#0e1b2a"/><stop offset=".62" stop-color="#183340"/><stop offset="1" stop-color="#0c1822"/></linearGradient>
+<linearGradient id="focus-scene-sea" x2=".25" y2="1"><stop stop-color="#294650"/><stop offset="1" stop-color="#0d1b28"/></linearGradient>
+<linearGradient id="focus-scene-beam" x1="1" x2="0"><stop stop-color="#ffc98a" stop-opacity=".82"/><stop offset=".48" stop-color="#ffd297" stop-opacity=".19"/><stop offset="1" stop-color="#ffe6bb" stop-opacity="0"/></linearGradient>
+<linearGradient id="focus-scene-hull" x2=".4" y2="1"><stop stop-color="#bee9df"/><stop offset=".48" stop-color="#628e97"/><stop offset="1" stop-color="#203f57"/></linearGradient>
+<linearGradient id="focus-scene-tower"><stop stop-color="#809ca5"/><stop offset=".5" stop-color="#f2dfc6"/><stop offset="1" stop-color="#c29977"/></linearGradient>
+<radialGradient id="focus-scene-halo"><stop stop-color="#ffd591" stop-opacity=".63"/><stop offset="1" stop-color="#ffd591" stop-opacity="0"/></radialGradient></defs>
+<path d="M0 0H376V225H0Z" fill="url(#focus-scene-sky)"/>
+<g fill="#d9fbef" opacity=".55"><circle cx="77" cy="51" r="1"/><circle cx="143" cy="32" r="1.1"/><circle cx="188" cy="62" r=".9"/><circle cx="207" cy="35" r="1.4"/><circle cx="327" cy="34" r=".9"/><circle cx="356" cy="63" r="1"/><circle cx="47" cy="94" r=".8"/></g>
+<path d="M0 149Q72 111 147 144T273 135Q329 124 376 153V225H0Z" fill="url(#focus-scene-sea)"/>
+<g fill="none" stroke="#71a7ad" opacity=".32"><path d="M-10 178Q44 156 94 171T197 165T320 157Q352 158 389 174"/><path d="M-10 192Q30 177 66 189T164 186T286 176T389 190"/><path d="M10 211Q79 193 128 205T233 201T360 199"/></g>
+<path class="lighthouse-beam" d="M283 75L70 39 70 117 283 82Z" fill="url(#focus-scene-beam)"/><circle class="lighthouse-beam" cx="286" cy="78" r="32" fill="url(#focus-scene-halo)"/>
+<path d="M240 175l20-15 16-2 16-8 30 3 17 12-6 9-35 8z" fill="#213c45" stroke="#506165"/><path d="M240 175l58 7 35-8-11 10-53 5z" fill="#102433"/>
+<path d="M268 157l7-64h22l10 64z" fill="url(#focus-scene-tower)"/><path d="M297 93l8-5 12 62-10 7z" fill="#937965"/><path d="M272 119h29l9-5 2 11-10 7h-32zm-3 25h35l9-7 3 11-9 9h-39z" fill="#b26446"/><path d="M270 93h31l6-5h-31z" fill="#dad2b4"/>
+<path d="M277 70h19v19h-19z" fill="#ffd594" stroke="#e6b782"/><path d="M296 70l7-6v20l-7 5z" fill="#e29b58"/><path d="M271 70l16-15 15 13-4 3z" fill="#e8ab88"/><path d="M287 55l8-5 15 14-8 4z" fill="#ae725a"/><path d="M286 72v16" stroke="#fff4d0" stroke-width="1.2"/>
+<g transform="translate(92 124) rotate(-4)"><g class="ship-sail-bob"><path d="M2 37l18-8h53l15 5-13 11H17z" fill="#9ac2c1"/><path d="M2 37h86L72 55H18Q7 52 2 37" fill="url(#focus-scene-hull)" stroke="#a0cacc" stroke-width="1"/><path d="M17 46h62l-7 9H18z" fill="#1e3f55"/><path d="M20 36l6-13h39l7 13z" fill="#bcd9d2" stroke="#678b92"/><path d="M65 23l10-4 8 12-11 5z" fill="#597c86"/><path d="M29 23l5-10h24l6 10z" fill="#d8e9de"/><path d="M58 13l9-4 8 10-11 4z" fill="#799fa4"/><path d="M30 27h31m-25-11h19" stroke="#294b58" stroke-width="3" stroke-linecap="round"/><path d="M45 13V0" stroke="#dfebe3" stroke-width="2"/><path d="M46 1l13-3-3 6-10 1z" fill="#b7e8d7"/></g></g>
+<path d="M50 181q22-10 47-4m40 7q34-4 64-8" fill="none" stroke="#adcbc6" stroke-opacity=".67" stroke-linecap="round" stroke-width="1.4"/>
+</svg>
+    `;
+  }
+
   function renderFocusHome(anim) {
     const activeTasks = state.tasks.filter(t => !t.completed);
 
@@ -3524,30 +3546,35 @@
       ${missedAlarmBanner}
       ${alarmBanner}
       ${renderIosPwaHintCard(true)}
-      <section class="glass-hero home-banner">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-[17px] font-semibold leading-snug tracking-tight text-primary">Что нужно сделать прямо сейчас?</h2>
-        </div>
-        <div class="home-banner-svg">
-          ${curveSvgRatio('progress', 'var(--accent-primary)', 0.28, false, true)}
+      <section class="maritime-feature" aria-labelledby="focus-heading">
+        <h2 id="focus-heading" class="maritime-feature-title">Что сдвинем<br>прямо сейчас?</h2>
+        <p class="maritime-feature-intro">Выбери одно дело. Для начала хватит пяти минут.</p>
+        <div class="maritime-feature-frame">
+          <span class="maritime-feature-label">Маленький шаг</span>
+          ${renderFocusMaritimeScene()}
         </div>
       </section>
 
-      <div class="space-y-2.5">
-        <button type="button" id="home-scenario-btn" class="glass-tile glass-tile-active w-full p-3 text-left min-h-54 text-primary" aria-haspopup="dialog" aria-controls="modal-panel">
-          <span class="block text-[14px] font-semibold">Выбрать сценарий</span>
-          <span class="block text-[12px] text-secondary">${LOCAL_SCENARIOS.length} готовых сценария · по 3 шага</span>
+      <section class="maritime-feature-actions" aria-labelledby="focus-action-heading">
+        <h3 id="focus-action-heading" class="maritime-feature-eyebrow">Выбор действия</h3>
+        <button type="button" id="home-scenario-btn" class="glass-tile maritime-feature-action maritime-feature-picker" aria-haspopup="dialog" aria-controls="modal-panel">
+          <span class="maritime-feature-icon" aria-hidden="true">${ic('layers', 18)}</span>
+          <span class="maritime-feature-action-copy">
+            <span class="maritime-feature-action-title">Выбрать сценарий</span>
+            <span class="maritime-feature-action-hint">${LOCAL_SCENARIOS.length} готовых сценария · по 3 шага</span>
+          </span>
+          <span class="maritime-feature-chevron" aria-hidden="true">›</span>
         </button>
         <div id="home-breakdown-result" aria-live="polite">${renderFocusScenarioPreview()}</div>
-      </div>
-
-      <div class="space-y-2.5">
-        <button type="button" id="quick-start-5m-btn" class="glass-tile w-full p-3 text-left min-h-54 text-primary">
-          <span id="focus-start-caption" class="block text-[14px] font-semibold">${focusScenarioIndex === null ? 'Начать на 5 минут' : 'Начать с первого шага'}</span>
-          <span id="focus-start-hint" class="block text-[12px] text-secondary">${focusScenarioIndex === null ? 'Готовый сценарий или своя задача' : '5 минут фокуса'}</span>
+        <button type="button" id="quick-start-5m-btn" class="glass-tile maritime-feature-action maritime-feature-start">
+          <span class="maritime-feature-icon" aria-hidden="true">${ic('play', 16)}</span>
+          <span class="maritime-feature-action-copy">
+            <span id="focus-start-caption" class="maritime-feature-action-title">${focusScenarioIndex === null ? 'Начать на 5 минут' : 'Начать с первого шага'}</span>
+            <span id="focus-start-hint" class="maritime-feature-action-hint">${focusScenarioIndex === null ? 'Готовый сценарий или своя задача' : '5 минут фокуса'}</span>
+          </span>
         </button>
-        ${pillCta('hard-start-btn', 'Тяжело начать', 'Выбрать барьер → шаг на 2 минуты', ic('bolt', 18, 2), false)}
-      </div>
+        <button type="button" id="hard-start-btn" class="maritime-feature-brief">Тяжело начать? Попробовать 2 минуты</button>
+      </section>
 
       ${emptyOnboardingHtml}
       ${quickTasksHtml}
@@ -4203,10 +4230,10 @@
     const focusTotalMin = safeNonNegNum(state.totalFocusMinutes, 0);
 
     return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
-      <section class="glass-hero p-4 space-y-3">
+      <section class="glass-hero maritime-progress-hero p-4 space-y-3" aria-labelledby="progress-heading">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
-            <h2 class="text-[19px] font-semibold leading-tight">Твой прогресс</h2>
+            <h2 id="progress-heading" class="text-[19px] font-semibold leading-tight">Твой прогресс</h2>
             <p class="text-[12px] mt-0.5 text-muted">Выполнено ${completedCount} из ${totalTasks} ${tasksTotalWord}</p>
           </div>
           ${orb(pct + '%', accTextClass)}
@@ -4314,7 +4341,7 @@
     const themeLbl = document.getElementById('theme-label');
     if (themeLbl) themeLbl.textContent = state.theme === 'dark' ? 'Тёмная' : 'Светлая';
     const metaTheme = document.getElementById('meta-theme-color');
-    if (metaTheme) metaTheme.setAttribute('content', state.theme === 'dark' ? '#0a0a0b' : '#f7f9f7');
+    if (metaTheme) metaTheme.setAttribute('content', state.theme === 'dark' ? '#0a0d11' : '#fbf8f2');
     const slot = document.getElementById('header-logo-slot');
     if (slot) slot.innerHTML = state.theme === 'dark' ? LOGO_DARK_SVG : LOGO_LIGHT_SVG;
   }
