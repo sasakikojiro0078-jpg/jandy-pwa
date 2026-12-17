@@ -987,7 +987,8 @@ button.glass-static { border-color: var(--glass-border); }
   text-transform: uppercase;
   margin: 3px 0 0;
 }
-.maritime-feature-actions #home-breakdown-result:empty { display: none; }
+/* Keep the polite live region exposed before a scenario is selected, without a grid gap. */
+.maritime-feature-actions #home-breakdown-result:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }
 .maritime-feature-actions .maritime-feature-action {
   display: flex;
   align-items: center;
