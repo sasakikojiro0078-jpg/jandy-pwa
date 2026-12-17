@@ -735,15 +735,20 @@ html.light .nav-btn.active-nav {
   box-shadow: 0 4px 12px rgba(55, 94, 70, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.95);
 }
 
-/* Legacy dark completion colors; state and geometry come from the current controls. */
+/* Dark confirmation markers use white; cards keep their dark glass surfaces. */
 html.dark [aria-checked="true"] > .glass-checkbox-circle {
   background: var(--accent-primary);
   border-color: var(--accent-primary);
   box-shadow: 0 0 14px var(--glass-ambient-1);
 }
 html.dark #toggle-victory-task-done[aria-pressed="true"] > .glass-checkbox-circle {
-  background: var(--accent-green);
-  border-color: var(--accent-green);
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: var(--accent-on-primary);
+}
+html.dark button[data-victory-feeling][aria-pressed="true"] .victory-feeling-badge {
+  background: radial-gradient(circle at center, var(--accent-primary) 0 10px, transparent 10px);
+  border-color: transparent;
   color: var(--accent-on-primary);
 }
 html.dark #step-done-btn { border-color: var(--accent-green); }
