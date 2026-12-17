@@ -3552,13 +3552,13 @@
       </div>` : '';
 
     return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
-      <section class="glass-hero p-4 space-y-2.5 victory-hero">
+      <section class="glass-hero p-4 space-y-2.5 border-green">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
             <div class="text-[11px] font-semibold uppercase tracking-wider text-green">Подход засчитан</div>
             <h2 class="text-[20px] font-semibold leading-tight mt-0.5">Отлично! Задача сдвинулась</h2>
           </div>
-          ${orb(ic('check', 20, 2.4), 'victory-check-orb')}
+          ${orb(ic('check', 20, 2.4), 'text-green')}
         </div>
         ${curveSvgRatio('peak', 'var(--accent-green)', 1, false, true)}
         <div class="flex flex-wrap gap-2">
