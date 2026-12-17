@@ -3284,6 +3284,80 @@
     return { W, H, x0, x1, d, sx, by, angle };
   }
 
+  // Model profiles are in chart units. Positive depth projects up and to the right.
+  // The source stays reusable as geometry; the view only draws the visible faces.
+  const MARITIME_MODELS = {
+    hull: { face: [[-8.8,-7.2],[14.5,-6.4],[14.1,-3.1],[11.4,0.8],[-4.5,0.8],[-7.4,-2.3]], depth: 6, sides: [1, 2] },
+    lowerCabin: { face: [[-4.8,-11.2],[12.4,-11.2],[11.8,-6.2],[-5.2,-6.2]], depth: 4.5, sides: [1] },
+    upperCabin: { face: [[-1.5,-15.8],[9.5,-15.8],[10.3,-11.2],[-2.2,-11.2]], depth: 4, sides: [1] },
+    tower: { face: [[290,23],[298,23],[301.2,49],[286.8,49]], depth: 5, sides: [1] },
+    lens: { face: [[290.2,15.5],[297.8,15.5],[297.8,21.7],[290.2,21.7]], depth: 4.5, sides: [1] },
+    roof: { face: [[294,10],[299,15.8],[289,15.8]], depth: 4.5, sides: [0] }
+  };
+
+  const MARITIME_TREATMENT = { shipScale: 1.14, lighthouseScale: 1.08, highlight: .38, shadow: .43, accent: .86 };
+
+  function projectMaritimePoints(points) {
+    return points.map(([x, y, depth]) => `${(x + depth * .62).toFixed(2)},${(y - depth * .43).toFixed(2)}`).join(' ');
+  }
+
+  function maritimeFace(points, fill, attrs = '') {
+    return `<polygon points="${projectMaritimePoints(points)}" fill="${fill}" ${attrs}/>`;
+  }
+
+  function maritimePrism(model, fill, stroke, showTop = true) {
+    const { face, depth, sides } = model;
+    const atDepth = ([x, y], d = 0) => [x,y,d];
+    function edge(i) {
+      const a = face[i], b = face[(i + 1) % face.length];
+      return [atDepth(a),atDepth(b),atDepth(b,depth),atDepth(a,depth)];
+    }
+    const attrs = `stroke="${stroke}" stroke-width="0.72" stroke-linejoin="round"`;
+    function shade(points, shadow, alpha) {
+      return maritimeFace(points, fill, attrs) + maritimeFace(points, shadow, `fill-opacity="${alpha}"`);
+    }
+    return (showTop ? shade(edge(0),'#ffffff', MARITIME_TREATMENT.highlight) : '')
+      + sides.map(i => shade(edge(i),'#000000', MARITIME_TREATMENT.shadow)).join('')
+      + maritimeFace(face.map(point => atDepth(point)), fill, attrs);
+  }
+
+  function renderMaritimeShip(accent) {
+    return `
+      <g data-model="ship-3d" transform="scale(${MARITIME_TREATMENT.shipScale})">
+        <line x1="5.5" y1="-16.5" x2="5.5" y2="-24.5" stroke="var(--ship-hull)" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M5.8,-24.2 Q9.2,-23.4 12.2,-24.3 L11.1,-22.6 L12.2,-21.2 Q9.2,-21.9 5.8,-21.4 Z" fill="${accent}"/>
+        ${maritimePrism(MARITIME_MODELS.upperCabin, 'var(--ship-cabin)', 'var(--ship-hull)')}
+        ${maritimePrism(MARITIME_MODELS.lowerCabin, 'var(--ship-cabin)', 'var(--ship-hull)')}
+        ${maritimePrism(MARITIME_MODELS.hull, 'var(--ship-hull)', 'var(--ship-cabin)')}
+        <path d="M-5,-3.7 L11.6,-3.7" stroke="${accent}" stroke-opacity="${MARITIME_TREATMENT.accent}" stroke-width=".75" stroke-linecap="round"/>
+      </g>`;
+  }
+
+  function renderMaritimeLighthouse(lampColor) {
+    const tower = MARITIME_MODELS.tower;
+    const stripe = 'var(--lighthouse-stripe)';
+    function ring(y, height) {
+      const side = (yy, edge) => {
+        const idx = edge ? 1 : 0;
+        const a = tower.face[idx][0], b = tower.face[edge ? 2 : 3][0];
+        return a + (b - a) * (yy - 23) / 26;
+      };
+      const bottom = y + height;
+      const front = [[side(y, false), y, 0],[side(y, true), y, 0],
+        [side(bottom, true), bottom, 0],[side(bottom, false), bottom, 0]];
+      const panel = [front[1],front[2],[...front[2].slice(0,2),tower.depth],[...front[1].slice(0,2),tower.depth]];
+      return maritimeFace(front,stripe) + maritimeFace(panel,stripe) + maritimeFace(panel,'#000000',`fill-opacity="${MARITIME_TREATMENT.shadow}"`);
+    }
+    return `
+      <g data-model="lighthouse-3d" transform="translate(294 18) scale(${MARITIME_TREATMENT.lighthouseScale}) translate(-294 -18)">
+        ${maritimePrism(tower, 'var(--ship-hull)', 'var(--ship-cabin)')}
+        ${ring(28,4.8)}
+        ${ring(37.5,4.8)}
+        ${maritimePrism(MARITIME_MODELS.lens, lampColor, 'var(--ship-hull)')}
+        ${maritimePrism(MARITIME_MODELS.roof, stripe, 'var(--ship-hull)', false)}
+      </g>`;
+  }
+
   function curveSvgRatio(shape, accent, ratio, isLiveStage4 = false, showLighthouse = true, warmLighthouse = false) {
     const c = accent === 'var(--accent-primary)' ? 'var(--curve-default)' : accent;
     const id = 'cg' + (++curveSeq);
@@ -3299,7 +3373,6 @@
           <stop offset="45%" stop-color="${lampColor}" stop-opacity="0.14"/>
           <stop offset="100%" stop-color="${lampColor}" stop-opacity="0"/>
         </linearGradient>
-        <clipPath id="${id}_lh"><path d="M286.8,49 L290,23 L298,23 L301.2,49 Z"/></clipPath>
     ` : '';
 
     const lighthouseScene = showLighthouse ? `
@@ -3307,24 +3380,14 @@
         <polygon class="lighthouse-beam" points="291,16 132,2 132,38 291,20" fill="url(#${id}_beam)"/>
         <circle class="lighthouse-beam" cx="294" cy="18" r="10" fill="${lampColor}" fill-opacity="0.18"/>
         <path d="M266,57 Q274,50 282,49.5 L286,47.5 Q294,45.5 303,48 L314,51.5 L314,58.5 Q292,60.5 266,57 Z" fill="var(--lighthouse-rock)" stroke="${c}" stroke-opacity="0.32" stroke-width="0.9"/>
-        <path d="M286.8,49 L290,23 L298,23 L301.2,49 Z" fill="var(--ship-hull)" stroke="var(--ship-cabin)" stroke-width="0.9" stroke-linejoin="round"/>
-        <g clip-path="url(#${id}_lh)">
-          <rect x="285" y="28" width="18" height="4.8" fill="var(--lighthouse-stripe)"/>
-          <rect x="285" y="37.5" width="18" height="4.8" fill="var(--lighthouse-stripe)"/>
-        </g>
-        <rect x="290.2" y="15.5" width="7.6" height="6.2" rx="0.6" fill="${lampColor}" stroke="var(--ship-hull)" stroke-width="1"/>
-        <path d="M289,15.8 Q294,10 299,15.8 Z" fill="var(--lighthouse-stripe)" stroke="var(--ship-hull)" stroke-width="0.8"/>
+        ${renderMaritimeLighthouse(lampColor)}
       </g>
     ` : '';
 
     const ship = `
       <g data-role="ship" transform="translate(${sx.toFixed(1)}, ${by.toFixed(1)}) rotate(${angle.toFixed(1)})">
         <g class="ship-sail-bob">
-          <line x1="5.5" y1="-16.5" x2="5.5" y2="-24.5" stroke="var(--ship-hull)" stroke-width="1.2" stroke-linecap="round"/>
-          <path d="M5.8,-24.2 Q9.2,-23.4 12.2,-24.3 L11.1,-22.6 L12.2,-21.2 Q9.2,-21.9 5.8,-21.4 Z" fill="${c}"/>
-          <path d="M-1.5,-15.8 L9.5,-15.8 L10.3,-11.2 L-2.2,-11.2 Z" fill="var(--ship-cabin)" stroke="var(--ship-hull)" stroke-width="1.15" stroke-linejoin="round"/>
-          <path d="M-4.8,-11.2 L12.4,-11.2 L11.8,-6.2 L-5.2,-6.2 Z" fill="var(--ship-cabin)" stroke="var(--ship-hull)" stroke-width="1.15" stroke-linejoin="round"/>
-          <path d="M-8.8,-7.2 Q-4.5,-11.2 1.2,-6.4 L14.5,-6.4 Q15.4,-1.2 11.4,0.8 L-4.5,0.8 Q-8.4,-1.2 -8.8,-7.2 Z" fill="var(--ship-hull)"/>
+          ${renderMaritimeShip(c)}
         </g>
       </g>
     `;
