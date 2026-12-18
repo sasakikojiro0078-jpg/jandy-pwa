@@ -746,8 +746,8 @@
   /* ---- Audit #2: Local Error Ring Buffer (Zero Telemetry) ---- */
   const ERROR_LOG_KEY = 'jandy_error_log_v1';
   const MAX_ERROR_LOGS = 50;
-  const APP_VERSION = '2.1.5';
-  const RELEASE_SUMMARY = 'Обновили экран «Прогресс»: сводка подходов и лента последних шагов.';
+  const APP_VERSION = '2.1.6';
+  const RELEASE_SUMMARY = 'Обновили вкладки, кнопки и фильтры в стиле «Бортовой панели».';
 
   function readErrorLogs() {
     try {

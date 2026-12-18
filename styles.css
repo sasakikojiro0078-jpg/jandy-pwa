@@ -1304,3 +1304,126 @@ html.dark .progress-pattern-card { background: #15212a; }
   .progress-entry-more:hover { background: var(--control-secondary-hover); }
   .progress-entry-actions button:hover { background: var(--accent-red-soft); }
 }
+
+/* Board panel: use low-radius interface controls. The maritime art,
+   progress route markers, timer dial and meter tracks keep their shapes. */
+:root {
+  --panel-corner: 4px;
+  --panel-edge-accent: var(--accent-amber);
+}
+
+.radius-pill,
+.glass-pill-input,
+.glass-orb,
+.glass-dot,
+.glass-badge,
+.duration-pill,
+.filter-pill,
+.glass-checkbox-circle,
+#toast.toast-bar,
+.toast-undo-btn,
+.modal-close-btn,
+.progress-entry-more,
+.progress-entry-actions button {
+  border-radius: var(--panel-corner);
+}
+
+button:is(.glass-tile, .glass-inset, .glass-static, .glass-chip, .touch-badge-btn, .menu-item-btn),
+.sw-update-banner button,
+button.glass-tile:not(.maritime-feature-action) > .glass-orb,
+.maritime-feature-actions .maritime-feature-action,
+.maritime-feature-actions .maritime-feature-brief {
+  border-radius: var(--panel-corner);
+}
+
+/* An edge identifies the selected view without boxing in every label. */
+#bottom-nav .nav-pill-container {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.nav-btn {
+  min-width: 0;
+  flex-direction: row;
+  gap: .35rem;
+  border-radius: 0;
+}
+.nav-btn svg { flex-shrink: 0; }
+.nav-btn.active-nav {
+  border-color: transparent;
+  border-block-color: var(--current-edge);
+}
+
+#header-help-btn, #header-menu-btn {
+  background: transparent;
+  border-color: var(--divider);
+  box-shadow: none;
+  border-radius: var(--panel-corner);
+}
+@media (hover: hover) {
+  #header-help-btn:hover, #header-menu-btn:hover, #header-menu-btn[aria-expanded="true"] {
+    background: var(--control-secondary-hover);
+    opacity: 1;
+  }
+}
+#header-menu-btn[aria-expanded="true"] { background: var(--control-secondary-hover); }
+
+button.maritime-feature-picker {
+  border: 1px solid transparent;
+  border-inline-start: 2px solid var(--current-edge);
+  background: var(--control-secondary);
+  box-shadow: none;
+}
+@media (hover: hover) {
+  button.maritime-feature-picker:hover { border-color: transparent; border-inline-start-color: var(--current-edge); }
+}
+button.maritime-feature-start,
+button.cta-primary:not(:is(.cta-confirm, .maritime-feature-action, .completion-action, .text-red, .text-amber)),
+button.cta-main:not(:is(.cta-confirm, .completion-action)) {
+  border-inline-start: 3px solid var(--panel-edge-accent);
+}
+button.maritime-feature-start:hover,
+button.cta-primary:not(:is(.cta-confirm, .maritime-feature-action, .completion-action, .text-red, .text-amber)):hover,
+button.cta-main:not(:is(.cta-confirm, .completion-action)):hover {
+  border-inline-start-color: var(--panel-edge-accent);
+}
+html.dark button.maritime-feature-start { box-shadow: none; }
+button.maritime-feature-picker .maritime-feature-icon,
+button.maritime-feature-start .maritime-feature-icon {
+  background: transparent;
+  color: inherit;
+  border-radius: var(--panel-corner);
+}
+
+button[data-quick-focus-id] {
+  background: transparent;
+  border-width: 0 0 1px;
+  border-color: var(--divider);
+  border-radius: 0;
+  box-shadow: none;
+}
+@media (hover: hover) {
+  button[data-quick-focus-id]:hover { border-color: var(--current-edge); }
+}
+button[data-quick-focus-id] .glass-badge {
+  background: transparent;
+  border-color: var(--divider);
+  box-shadow: none;
+}
+.task-card { border-radius: 8px; }
+
+.filter-pill {
+  border-color: transparent;
+  background: transparent;
+}
+.filter-pill.active {
+  border-color: transparent;
+  border-block-end-color: var(--current-edge);
+  background: var(--current-bg);
+  color: var(--current-fg);
+}
+
+button.glass-orb, html.light button.glass-orb-primary,
+.glass-dot, html.light .glass-dot.active, .glass-dot.active, .glass-checkbox-circle { box-shadow: none; }
+
