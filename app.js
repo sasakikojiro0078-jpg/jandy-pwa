@@ -747,7 +747,7 @@
   const ERROR_LOG_KEY = 'jandy_error_log_v1';
   const MAX_ERROR_LOGS = 50;
   const APP_VERSION = '2.1.7';
-  const RELEASE_SUMMARY = 'Обновили «Фокус»: «Ночной кадр» в тёмной теме и «Тихий берег» в светлой.';
+  const RELEASE_SUMMARY = 'Обновили «Фокус»: в тёмной теме шапка поверх иллюстрации и новые кнопки.';
 
   function readErrorLogs() {
     try {
@@ -3663,6 +3663,7 @@
             <span id="focus-start-caption" class="maritime-feature-action-title">${focusScenarioIndex === null ? 'Начать на 5 минут' : 'Начать с первого шага'}</span>
             <span id="focus-start-hint" class="maritime-feature-action-hint">${focusScenarioIndex === null ? 'Готовый сценарий или своя задача' : '5 минут фокуса'}</span>
           </span>
+          <span class="night-action-arrow night-action-arrow-launch" aria-hidden="true">→</span>
         </button>
         <div class="night-quiet-alternates">
           <button type="button" id="home-scenario-btn" class="glass-tile maritime-feature-action maritime-feature-picker" aria-haspopup="dialog" aria-controls="modal-panel">
@@ -3670,8 +3671,9 @@
               <span class="maritime-feature-action-title">Выбрать сценарий</span>
               <span class="maritime-feature-action-hint">${LOCAL_SCENARIOS.length} готовых сценария · по 3 шага</span>
             </span>
+            <span class="night-action-arrow" aria-hidden="true">›</span>
           </button>
-          <button type="button" id="hard-start-btn" class="maritime-feature-brief">Попробовать 2 минуты</button>
+          <button type="button" id="hard-start-btn" class="maritime-feature-brief">Попробовать 2 минуты<span class="night-action-arrow" aria-hidden="true">›</span></button>
         </div>
         <div id="home-breakdown-result" class="scenario-preview-host" aria-live="polite">${renderFocusScenarioPreview()}</div>
       </section>

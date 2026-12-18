@@ -1601,3 +1601,89 @@ html.light .night-quiet-actions :is(.maritime-feature-picker, .maritime-feature-
   /* The count remains in the scenario picker itself. */
   html.dark .night-quiet-actions .maritime-feature-picker .maritime-feature-action-hint { display: none; }
 }
+
+/* Focus home only: overlay the same sticky app bar on the night artwork.
+   Any notice ahead of the art or a live header timer keeps normal spacing. */
+html.dark .app-shell:has(.night-quiet-home > .night-quiet-hero:first-child):not(:has(> :is(#webview-install-banner, #sw-update-banner):not(.hidden))):not(:has(> header #top-timer-pill:not(.hidden))) > header.glass-header {
+  margin-block-end: calc(-1 * var(--header-height));
+  padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
+  background: linear-gradient(180deg, rgba(9, 18, 27, .92), rgba(9, 18, 27, .72) 70%, transparent);
+  border-bottom-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.dark .app-shell:has(.night-quiet-home > .night-quiet-hero:first-child):not(:has(> :is(#webview-install-banner, #sw-update-banner):not(.hidden))):not(:has(> header #top-timer-pill:not(.hidden))) .night-quiet-home {
+  padding-block-start: 0;
+}
+
+/* Focus option 8, dark only: a typographic launch and two text commands. */
+.night-action-arrow { display: none; }
+html.dark .night-quiet-actions { gap: 4px; }
+html.dark .night-quiet-actions .maritime-feature-start {
+  position: relative;
+  min-height: 75px;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 9px 53px 9px 15px;
+  background: #fff;
+  box-shadow: inset 0 0 0 4px #dce9ec;
+  border-radius: 2px;
+}
+html.dark .night-quiet-actions .maritime-feature-start .maritime-feature-icon { display: none; }
+html.dark .night-quiet-actions .maritime-feature-start .maritime-feature-action-title {
+  font-size: clamp(1.25rem, 5.58vw, 1.438rem);
+  letter-spacing: -.037em;
+  line-height: 1.15;
+}
+html.dark .night-quiet-actions .night-action-arrow {
+  display: grid;
+  flex: 0 0 22px;
+  place-items: center;
+  color: currentColor;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+html.dark .night-quiet-actions .night-action-arrow-launch {
+  position: absolute;
+  inset-inline-end: 12px;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  inline-size: 30px;
+  block-size: 30px;
+  border: 1px solid #728993;
+  font-size: 19px;
+}
+html.dark .night-quiet-actions .night-quiet-alternates { grid-template-columns: 1fr; gap: 0; }
+html.dark .night-quiet-actions :is(.maritime-feature-picker, .maritime-feature-brief) {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-block-end: 1px solid #6a8a95;
+  text-align: start;
+  padding: 5px 2px;
+  font-weight: 650;
+}
+html.dark .night-quiet-actions .maritime-feature-picker .maritime-feature-action-hint {
+  /* Keep the scenario count available to assistive tech without a second visible row. */
+  display: block;
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-height: 620px) and (max-width: 600px) {
+  html.dark .night-quiet-actions .maritime-feature-start { min-height: 64px; padding-block: 6px; }
+}
+@media (hover: hover) {
+  html.dark .night-quiet-actions .maritime-feature-start:hover { background: #f0f7fa; }
+  html.dark .night-quiet-actions :is(.maritime-feature-picker, .maritime-feature-brief):hover {
+    background: #152832;
+    text-decoration: none;
+  }
+}
