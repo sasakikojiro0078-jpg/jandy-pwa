@@ -1,10 +1,10 @@
 'use strict';
 
 const CACHE_PREFIX = 'jandy-app-shell-';
-const CACHE_NAME = 'jandy-app-shell-v47';
+const CACHE_NAME = 'jandy-app-shell-v48';
 const RELEASE = {
   version: '2.1.7',
-  summary: 'Обновили «Фокус»: в тёмной теме шапка поверх иллюстрации и новые кнопки. Активная вкладка подсвечивается без рамки.'
+  summary: 'Обновили «Фокус»: в тёмной теме шапка поверх иллюстрации и новые кнопки. Кнопки получили мягкие формы без жёстких рамок.'
 };
 const APP_SHELL_ASSETS = [
   './',

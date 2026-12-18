@@ -1692,3 +1692,84 @@ html.dark .night-quiet-actions .maritime-feature-picker .maritime-feature-action
     text-decoration: none;
   }
 }
+
+/* Soft surfaces: distinguish actions by fill, not by a drawn frame.
+   This layer is scoped to controls; it does not restyle cards, fields or art. */
+:root { --soft-control-radius: 12px; --soft-launch-radius: 17px; }
+html.dark {
+  --soft-launch-bg: #edf6f8;
+  --soft-launch-hover: #fbfefe;
+}
+html.light {
+  --soft-launch-bg: #ffe3c9;
+  --soft-launch-hover: #ffead7;
+}
+html:is(.dark, .light) button:is(
+  .glass-tile, .glass-chip, .glass-static, .glass-orb, .glass-pill-input,
+  .touch-badge-btn, .menu-item-btn, .duration-pill, .filter-pill,
+  .modal-close-btn, .progress-entry-more, .toast-undo-btn, .webview-dismiss,
+  .maritime-feature-brief, [data-quick-focus-id], [data-victory-feeling],
+  .progress-entry-actions button, .sw-update-banner button
+):not(.nav-btn) {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  border-radius: var(--soft-control-radius);
+}
+html:is(.dark, .light) button:is(.cta-primary, .cta-main, .maritime-feature-start) {
+  border-radius: var(--soft-launch-radius);
+}
+html:is(.dark, .light) button:is(#header-help-btn, #header-menu-btn, .modal-close-btn) {
+  border-color: transparent;
+  border-radius: var(--soft-control-radius);
+}
+html:is(.dark, .light) button :is(.glass-orb, .glass-badge, .night-action-arrow-launch) {
+  border-color: transparent;
+  box-shadow: none;
+  border-radius: 9px;
+}
+html:is(.dark, .light) button[data-victory-feeling] .victory-feeling-badge {
+  border-color: transparent;
+  box-shadow: none;
+}
+html:is(.dark, .light) .night-quiet-actions button.maritime-feature-start {
+  background: var(--soft-launch-bg);
+  border-radius: var(--soft-launch-radius);
+}
+html.dark .night-quiet-actions .night-action-arrow-launch {
+  border: 0;
+  background: #d8e6ea;
+  border-radius: 10px;
+}
+html.dark .night-quiet-actions .night-quiet-alternates { gap: 5px; margin-block-start: 4px; }
+html.dark .night-quiet-actions button:is(.maritime-feature-picker, .maritime-feature-brief) {
+  background: color-mix(in srgb, var(--control-secondary) 65%, transparent);
+  padding-inline: .75rem;
+  border-radius: var(--soft-control-radius);
+}
+html:is(.dark, .light) button[data-quick-focus-id] {
+  background: color-mix(in srgb, var(--control-secondary) 65%, transparent);
+  border-radius: var(--soft-control-radius);
+}
+html:is(.dark, .light) button[data-quick-focus-id] .glass-badge {
+  background: var(--control-secondary);
+  border-color: transparent;
+}
+@media (hover: hover) {
+  html:is(.dark, .light) .night-quiet-actions button.maritime-feature-start:hover {
+    background: var(--soft-launch-hover);
+  }
+  html.dark .night-quiet-actions button:is(.maritime-feature-picker, .maritime-feature-brief):hover {
+    background: var(--control-secondary-hover);
+  }
+}
+html:is(.dark, .light) button:is(.glass-tile, .glass-chip, .glass-static, .glass-orb,
+ .menu-item-btn, .duration-pill, .filter-pill, .maritime-feature-brief,
+ [data-quick-focus-id], [data-victory-feeling]):active:not(:disabled) {
+  filter: brightness(1.09);
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  html:is(.dark, .light) button:is(.glass-tile, .glass-chip, .glass-static, .glass-orb,
+    .duration-pill, .maritime-feature-brief, [data-victory-feeling]):not(.nav-btn) {
+    border-color: currentColor !important;
+  }
+}
