@@ -746,7 +746,7 @@
   /* ---- Audit #2: Local Error Ring Buffer (Zero Telemetry) ---- */
   const ERROR_LOG_KEY = 'jandy_error_log_v1';
   const MAX_ERROR_LOGS = 50;
-  const APP_VERSION = '2.1.7';
+  const APP_VERSION = '2.1.8';
   const RELEASE_SUMMARY = 'Обновили «Фокус»: в тёмной теме шапка поверх иллюстрации и новые кнопки.';
 
   function readErrorLogs() {
