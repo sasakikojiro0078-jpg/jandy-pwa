@@ -1,10 +1,10 @@
 'use strict';
 
 const CACHE_PREFIX = 'jandy-app-shell-';
-const CACHE_NAME = 'jandy-app-shell-v36';
+const CACHE_NAME = 'jandy-app-shell-v38';
 const RELEASE = {
-  version: '2.1.4',
-  summary: 'Исправили прокрутку страниц на телефонах.'
+  version: '2.1.5',
+  summary: 'Обновили экран «Прогресс»: сводка подходов и лента последних шагов.'
 };
 const APP_SHELL_ASSETS = [
   './',
