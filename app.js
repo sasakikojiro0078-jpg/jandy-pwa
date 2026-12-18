@@ -746,8 +746,8 @@
   /* ---- Audit #2: Local Error Ring Buffer (Zero Telemetry) ---- */
   const ERROR_LOG_KEY = 'jandy_error_log_v1';
   const MAX_ERROR_LOGS = 50;
-  const APP_VERSION = '2.1.6';
-  const RELEASE_SUMMARY = 'Обновили вкладки, кнопки и фильтры в стиле «Бортовой панели».';
+  const APP_VERSION = '2.1.7';
+  const RELEASE_SUMMARY = 'Обновили морские иллюстрации: теперь они во всю ширину.';
 
   function readErrorLogs() {
     try {
@@ -3444,7 +3444,7 @@
       </g>`;
   }
 
-  function curveSvgRatio(shape, accent, ratio, isLiveStage4 = false, showLighthouse = true, warmLighthouse = false) {
+  function curveSvgRatio(shape, accent, ratio, isLiveStage4 = false, showLighthouse = true, warmLighthouse = false, edgeToEdge = false) {
     const c = accent === 'var(--accent-primary)' ? 'var(--curve-default)' : accent;
     const id = 'cg' + (++curveSeq);
     const rawProgress = Math.max(0, Math.min(1, Number(ratio) || 0));
@@ -3484,7 +3484,7 @@
       </g>
     `;
 
-    return `<svg class="curve-svg-el" ${isLiveStage4 ? 'data-live="stage4"' : ''} viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    return `<svg class="curve-svg-el" ${isLiveStage4 ? 'data-live="stage4"' : ''} viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="${edgeToEdge ? 'xMidYMin slice' : 'xMidYMid meet'}" aria-hidden="true">
       <defs>
         <linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="${c}" stop-opacity="0.28"/>
@@ -3528,7 +3528,7 @@
 
   /* ---- Views: Focus Tab ---- */
   function renderFocusMaritimeScene() {
-    return `<svg class="maritime-feature-scene" viewBox="0 0 376 225" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    return `<svg class="maritime-feature-scene" viewBox="0 0 376 225" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
 <linearGradient id="focus-scene-sky" x2=".8" y2="1"><stop stop-color="var(--focus-scene-sky-high, #0e1b2a)"/><stop offset=".62" stop-color="var(--focus-scene-sky-middle, #183340)"/><stop offset="1" stop-color="var(--focus-scene-sky-low, #0c1822)"/></linearGradient>
 <linearGradient id="focus-scene-sea" x2=".25" y2="1"><stop stop-color="var(--focus-scene-sea-high, #294650)"/><stop offset="1" stop-color="var(--focus-scene-sea-low, #0d1b28)"/></linearGradient>
 <linearGradient id="focus-scene-beam" x1="1" x2="0"><stop stop-color="#ffc98a" stop-opacity=".82"/><stop offset=".48" stop-color="#ffd297" stop-opacity=".19"/><stop offset="1" stop-color="#ffe6bb" stop-opacity="0"/></linearGradient>
@@ -4329,7 +4329,7 @@
             <span>${taskLabel}</span>
           </p>
         </div>
-        ${curveSvgRatio('peak', acc, ratio, false, true, true)}
+        <div class="progress-edge-art">${curveSvgRatio('peak', acc, ratio, false, true, true, true)}</div>
       </section>
       <section class="progress-section" aria-labelledby="recent-steps-heading">
         <h3 id="recent-steps-heading" class="progress-archive-heading" tabindex="-1">Морской журнал</h3>
