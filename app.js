@@ -4271,11 +4271,10 @@
     const minutes = Math.floor(safeNonNegNum(state.totalFocusMinutes, 0));
     const timeLabel = `${minutes} ${pluralizeRu(minutes, 'минута', 'минуты', 'минут')}`;
     const approachLabel = `${records.length} ${pluralizeRu(records.length, 'подход', 'подхода', 'подходов')}`;
-    const summaryLabel = records.length
-      ? `${approachLabel} в журнале · ${timeLabel} всего в фокусе`
-      : minutes ? `${timeLabel} всего в фокусе` : 'Прогресс начинается с одного шага';
+    const summaryLabel = (records.length || minutes)
+      ? `${timeLabel} в фокусе` : 'Прогресс начинается с одного шага';
     const taskLabel = totalTasks
-      ? `${completedCount} из ${totalTasks} ${pluralizeRu(totalTasks, 'задачи', 'задач', 'задач')} ${pluralizeRu(completedCount, 'завершена', 'завершены', 'завершено')}`
+      ? `Завершено ${completedCount} из ${totalTasks} ${pluralizeRu(totalTasks, 'задачи', 'задач', 'задач')}`
       : 'Пока нет задач';
     const topTrigger = getTopBreakdownTrigger();
     const contrastStats = getExpectancyContrastStats();
@@ -4300,9 +4299,9 @@
       </div>` : '';
 
     const stepsHtml = records.length
-      ? `<ol class="progress-timeline" aria-labelledby="recent-steps-heading">
+      ? `<ol class="progress-timeline" role="list" aria-labelledby="recent-steps-heading">
           ${records.map((v, idx) => `
-            <li class="glass-static progress-entry">
+            <li class="progress-entry">
               <div class="progress-entry-header">
                 <div class="progress-entry-copy">
                   <h4>${escHtml(v.taskTitle)}</h4>
@@ -4325,12 +4324,15 @@
       <section class="glass-hero maritime-progress-hero progress-snapshot" aria-labelledby="progress-heading">
         <div>
           <h2 id="progress-heading">${summaryLabel}</h2>
-          <p class="progress-snapshot-tasks">${taskLabel}</p>
+          <p class="progress-snapshot-tasks">
+            ${records.length ? `<span>В журнале ${approachLabel}</span>` : ''}
+            <span>${taskLabel}</span>
+          </p>
         </div>
         ${curveSvgRatio('peak', acc, ratio, false, true, true)}
       </section>
       <section class="progress-section" aria-labelledby="recent-steps-heading">
-        <h3 id="recent-steps-heading" class="progress-archive-heading" tabindex="-1">Последние шаги</h3>
+        <h3 id="recent-steps-heading" class="progress-archive-heading" tabindex="-1">Морской журнал</h3>
         ${stepsHtml}
       </section>
       ${contrastCard || patternsCard ? `<section class="progress-section" aria-labelledby="progress-patterns-heading">
