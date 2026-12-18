@@ -1472,3 +1472,17 @@ html.light .maritime-progress-hero {
   border-radius: 0;
   box-shadow: none;
 }
+
+/* Session art and its background reach the workspace edges. Only the chart
+   bleeds through the text padding; the header and controls retain their inset. */
+.glass-hero.session-hero {
+  --session-pad-left: max(2rem, env(safe-area-inset-left, 0px));
+  --session-pad-right: max(2rem, env(safe-area-inset-right, 0px));
+  margin-inline: -1rem;
+  padding-left: var(--session-pad-left);
+  padding-right: var(--session-pad-right);
+}
+.session-hero > .maritime-art-band {
+  margin-left: calc(-1 * (var(--session-pad-left) + 1px));
+  margin-right: calc(-1 * (var(--session-pad-right) + 1px));
+}

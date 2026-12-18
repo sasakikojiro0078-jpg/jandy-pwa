@@ -747,7 +747,7 @@
   const ERROR_LOG_KEY = 'jandy_error_log_v1';
   const MAX_ERROR_LOGS = 50;
   const APP_VERSION = '2.1.7';
-  const RELEASE_SUMMARY = 'Обновили морские иллюстрации и убрали рамки у таймера и экрана завершения.';
+  const RELEASE_SUMMARY = 'Обновили морские иллюстрации: они идут от края до края без обрезки.';
 
   function readErrorLogs() {
     try {
