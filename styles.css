@@ -1612,8 +1612,10 @@ html.light .night-quiet-actions :is(.maritime-feature-picker, .maritime-feature-
 html.dark .app-shell:has(.night-quiet-home > .night-quiet-hero:first-child):not(:has(> :is(#webview-install-banner, #sw-update-banner):not(.hidden))):not(:has(> header #top-timer-pill:not(.hidden))) > header.glass-header {
   margin-block-end: calc(-1 * var(--header-height));
   padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
-  background: linear-gradient(180deg, rgba(9, 18, 27, .92), rgba(9, 18, 27, .72) 70%, transparent);
-  border-bottom-color: transparent;
+  /* Fade into the artwork before the header ends; keep its measured height. */
+  background: linear-gradient(180deg, rgb(9 18 27 / 92%), rgb(9 18 27 / 56%) 52%, rgb(9 18 27 / 0%) 88%);
+  border-bottom: 0;
+  padding-block-end: calc(.5rem + 1px);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
