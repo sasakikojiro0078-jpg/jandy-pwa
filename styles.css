@@ -1464,3 +1464,140 @@ html.light .maritime-progress-hero {
   padding-left: max(0px, calc(env(safe-area-inset-left, 0px) - 1rem));
   padding-right: max(0px, calc(env(safe-area-inset-right, 0px) - 1rem));
 }
+
+/* Focus home: cinematic at night, quiet editorial in daylight. */
+.night-quiet-hero {
+  display: flex;
+  flex-direction: column;
+  margin-inline: -1rem;
+}
+.night-quiet-copy {
+  padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
+}
+.night-quiet-copy .maritime-feature-title { margin: 0; }
+.night-quiet-copy .maritime-feature-intro { margin: .42rem 0 0; }
+.night-quiet-art > svg { display: block; }
+.night-quiet-actions { gap: .5rem; }
+.night-quiet-alternates { display: grid; gap: .5rem; }
+.night-quiet-actions .maritime-feature-action,
+.night-quiet-actions .maritime-feature-brief {
+  min-width: 0;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  border-radius: 4px;
+}
+.night-quiet-actions .maritime-feature-start {
+  min-height: 54px;
+  justify-content: center;
+  text-align: center;
+  border-inline-start-width: 1px;
+}
+.night-quiet-actions .maritime-feature-start .maritime-feature-icon {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+}
+.night-quiet-actions .maritime-feature-picker { justify-content: center; }
+.night-quiet-actions .maritime-feature-picker { text-align: center; }
+.night-quiet-actions .maritime-feature-picker .maritime-feature-action-hint { font-size: .73rem; }
+
+html.dark .night-quiet-hero {
+  background: #0c1822;
+  border-bottom: 1px solid #45606b;
+}
+html.dark .night-quiet-art { order: -1; position: relative; }
+html.dark .night-quiet-art::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 24%;
+  background: linear-gradient(180deg, transparent, #0c1822);
+  pointer-events: none;
+}
+html.dark .night-quiet-copy { padding-block: .63rem .92rem; }
+html.dark .night-quiet-copy .maritime-feature-title {
+  color: #f6faff;
+  font-size: clamp(1.8rem, 8.5vw, 2.65rem);
+  line-height: .99;
+  font-weight: 700;
+}
+html.dark .night-quiet-copy .maritime-feature-intro { color: #c3d5dc; }
+html.dark .night-quiet-actions .maritime-feature-start {
+  background: #fff;
+  border-color: #fff;
+  color: #13202b;
+}
+html.dark .night-quiet-actions .maritime-feature-icon { color: #13202b; }
+html.dark .night-quiet-alternates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html.dark .night-quiet-actions :is(.maritime-feature-picker, .maritime-feature-brief) {
+  background: transparent;
+  color: #d7e8ef;
+  border: 1px solid #617d89;
+}
+html.dark .night-quiet-actions .maritime-feature-picker { padding-inline: .35rem; }
+html.dark .night-quiet-actions .maritime-feature-picker .maritime-feature-action-hint { color: #bacfd8; }
+
+html.light .night-quiet-hero {
+  align-items: center;
+  text-align: center;
+  background: #f4f0e7;
+  padding-block: .8rem .4rem;
+  color: #263735;
+}
+html.light .night-quiet-copy .maritime-feature-title {
+  color: #263735;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.73rem, 8.1vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.03;
+  letter-spacing: -.025em;
+}
+html.light .night-quiet-copy .maritime-feature-intro { color: #4a6058; }
+html.light .quiet-focus-scene {
+  width: clamp(9.75rem, 46vw, 12rem);
+  height: auto;
+  margin-top: .35rem;
+}
+html.light .night-quiet-actions .maritime-feature-start {
+  background: #fff2e3;
+  color: #653006;
+  border-color: #9a572d;
+  border-block-end: 2px solid #a45a2b;
+  box-shadow: none;
+}
+html.light .night-quiet-actions .maritime-feature-start .maritime-feature-action-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.15rem;
+}
+html.light .night-quiet-actions .maritime-feature-start .maritime-feature-icon { color: #653006; }
+html.light .night-quiet-actions .maritime-feature-start .maritime-feature-action-hint { color: #653b24; }
+html.light .night-quiet-actions :is(.maritime-feature-picker, .maritime-feature-brief) {
+  background: transparent;
+  color: #254c42;
+  border: 0;
+  border-block-end: 1px solid #9bab9e;
+  box-shadow: none;
+}
+@media (hover: hover) {
+  html.dark .night-quiet-actions .maritime-feature-start:hover { background: #edf5f8; }
+  html.dark .night-quiet-actions :is(.maritime-feature-picker, .maritime-feature-brief):hover { background: #1b323d; }
+  html.light .night-quiet-actions .maritime-feature-start:hover { background: #ffe4c8; }
+  html.light .night-quiet-actions :is(.maritime-feature-picker, .maritime-feature-brief):hover { background: #edf1e9; }
+}
+@media (min-width: 900px) {
+  html.dark .night-quiet-art > .maritime-feature-scene { max-block-size: 300px; object-fit: contain; }
+}
+
+@media (max-height: 620px) and (max-width: 600px) {
+  html.dark .night-quiet-copy {
+    margin-top: -.5rem;
+    position: relative;
+    padding-block: .25rem .48rem;
+  }
+  html.dark .night-quiet-copy .maritime-feature-title { font-size: clamp(1.6rem, 8.2vw, 1.9rem); }
+  html.dark .night-quiet-actions .maritime-feature-start { min-height: 48px; padding-block: .3rem; }
+  html.dark .night-quiet-actions .maritime-feature-picker,
+  html.dark .night-quiet-actions .maritime-feature-brief { padding-block: .2rem; }
+  /* The count remains in the scenario picker itself. */
+  html.dark .night-quiet-actions .maritime-feature-picker .maritime-feature-action-hint { display: none; }
+}

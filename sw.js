@@ -1,10 +1,10 @@
 'use strict';
 
 const CACHE_PREFIX = 'jandy-app-shell-';
-const CACHE_NAME = 'jandy-app-shell-v44';
+const CACHE_NAME = 'jandy-app-shell-v45';
 const RELEASE = {
   version: '2.1.7',
-  summary: 'Обновили морские иллюстрации: теперь они видны целиком. На «Фокусе» картинка теперь над заголовком.'
+  summary: 'Обновили «Фокус»: «Ночной кадр» в тёмной теме и «Тихий берег» в светлой.'
 };
 const APP_SHELL_ASSETS = [
   './',
