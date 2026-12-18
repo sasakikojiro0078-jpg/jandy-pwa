@@ -1226,15 +1226,11 @@ button, a, input, textarea, select, [tabindex] { scroll-margin-block: .5rem; }
   }
 }
 
-/* Mobile: reserve the measured tab bar in the shell, not over the content. */
+/* Keep the document as the mobile scroll surface. Reserve room at the end
+   for the sticky tabs and Android's bottom inset when the tabs are shown. */
 @media (max-width: 899px) {
-  .app-shell { height: 100vh; height: 100dvh; }
-  .app-shell > header,
-  .app-shell > nav { flex-shrink: 0; }
-  .app-workspace {
-    min-height: 0;
-    overflow-y: auto;
-    scroll-padding-block: .5rem;
+  .app-shell:has(> #bottom-nav:not(.hidden)) #main-content {
+    padding-bottom: calc(1.5rem + var(--bottom-nav-height));
   }
 }
 

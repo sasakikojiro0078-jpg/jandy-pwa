@@ -746,8 +746,8 @@
   /* ---- Audit #2: Local Error Ring Buffer (Zero Telemetry) ---- */
   const ERROR_LOG_KEY = 'jandy_error_log_v1';
   const MAX_ERROR_LOGS = 50;
-  const APP_VERSION = '2.1.3';
-  const RELEASE_SUMMARY = 'Исправили окна, поиск и нижнюю навигацию. Уточнили время задач.';
+  const APP_VERSION = '2.1.4';
+  const RELEASE_SUMMARY = 'Исправили прокрутку страниц на телефонах.';
 
   function readErrorLogs() {
     try {
@@ -4500,11 +4500,7 @@
     applyDynamicWidths(main);
     renderDesktopSidebar();
 
-    if (viewChanged) {
-      const workspace = document.getElementById('app-workspace');
-      const scrollOwner = getComputedStyle(workspace).overflowY === 'auto' ? workspace : window;
-      scrollOwner.scrollTo({ top: 0, behavior: 'auto' });
-    }
+    if (viewChanged) window.scrollTo({ top: 0, behavior: 'auto' });
 
     bindDynamicEvents();
 
