@@ -606,7 +606,6 @@ html.light .settings-popover { background: rgba(255, 255, 255, 0.98); box-shadow
 .glass-header { background: var(--glass-bar-bg); -webkit-backdrop-filter: blur(24px) saturate(115%); backdrop-filter: blur(24px) saturate(115%); border-bottom: 1px solid var(--divider); }
 
 .nav-btn { border-radius: 12px; border: 1px solid transparent; transition: all .18s ease; cursor: pointer; min-height: 46px; color: var(--text-muted); }
-.nav-btn.active-nav { color: var(--current-fg); background: var(--current-bg); border-color: var(--current-edge); }
 
 /* 44x44px Touch Target for Task Checkbox */
 .glass-checkbox {
@@ -1336,7 +1335,7 @@ button.glass-tile:not(.maritime-feature-action) > .glass-orb,
   border-radius: var(--panel-corner);
 }
 
-/* An edge identifies the selected view without boxing in every label. */
+/* Highlight the current tab by lighting its label and icon, not its container. */
 #bottom-nav .nav-pill-container {
   background: transparent;
   border: 0;
@@ -1350,10 +1349,16 @@ button.glass-tile:not(.maritime-feature-action) > .glass-orb,
   border-radius: 0;
 }
 .nav-btn svg { flex-shrink: 0; }
-.nav-btn.active-nav {
-  border-color: transparent;
-  border-block-color: var(--current-edge);
+.nav-btn:is(.active-nav, :active) {
+  color: var(--current-fg);
 }
+.nav-btn:is(.active-nav, :active) span {
+  text-shadow: 0 0 .55rem color-mix(in srgb, currentColor 34%, transparent);
+}
+.nav-btn:is(.active-nav, :active) svg {
+  filter: drop-shadow(0 0 .28rem color-mix(in srgb, currentColor 45%, transparent));
+}
+.nav-btn.active-nav span { font-weight: 650; }
 
 #header-help-btn, #header-menu-btn {
   background: transparent;
@@ -1427,3 +1432,344 @@ button[data-quick-focus-id] .glass-badge {
 button.glass-orb, html.light button.glass-orb-primary,
 .glass-dot, html.light .glass-dot.active, .glass-dot.active, .glass-checkbox-circle { box-shadow: none; }
 
+
+/* Artwork fills its containing column, or the inside width of a timer or
+   completion card, without changing card outlines or cropping the SVG. */
+.maritime-art-band,
+.maritime-progress-hero {
+  margin-inline: -1rem;
+  border: 0;
+  border-radius: 0;
+}
+html.dark .maritime-progress-hero,
+html.light .maritime-progress-hero {
+  box-shadow: none;
+}
+
+.maritime-feature-frame {
+  margin-block-end: 1rem;
+}
+.maritime-art-band > .maritime-feature-scene,
+.maritime-art-band > .curve-svg-el {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+}
+.maritime-art-band > .maritime-feature-scene {
+  aspect-ratio: 376 / 225;
+}
+.maritime-art-band > .curve-svg-el {
+  aspect-ratio: 320 / 96;
+}
+.maritime-feature-label {
+  inset-inline-start: max(1rem, env(safe-area-inset-left, 0px));
+}
+.maritime-progress-hero > div:first-child {
+  padding-left: max(0px, calc(env(safe-area-inset-left, 0px) - 1rem));
+  padding-right: max(0px, calc(env(safe-area-inset-right, 0px) - 1rem));
+}
+
+/* Focus home: cinematic at night, quiet editorial in daylight. */
+.night-quiet-hero {
+  display: flex;
+  flex-direction: column;
+  margin-inline: -1rem;
+}
+.night-quiet-copy {
+  padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
+}
+.night-quiet-copy .maritime-feature-title { margin: 0; }
+.night-quiet-copy .maritime-feature-intro { margin: .42rem 0 0; }
+.night-quiet-art > svg { display: block; }
+.night-quiet-actions { gap: .5rem; }
+.night-quiet-alternates { display: grid; gap: .5rem; }
+.night-quiet-actions .maritime-feature-action,
+.night-quiet-actions .maritime-feature-brief {
+  min-width: 0;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  border-radius: 4px;
+}
+.night-quiet-actions .maritime-feature-start {
+  min-height: 54px;
+  justify-content: center;
+  text-align: center;
+  border-inline-start-width: 1px;
+}
+.night-quiet-actions .maritime-feature-start .maritime-feature-icon {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+}
+.night-quiet-actions .maritime-feature-picker { justify-content: center; }
+.night-quiet-actions .maritime-feature-picker { text-align: center; }
+.night-quiet-actions .maritime-feature-picker .maritime-feature-action-hint { font-size: .73rem; }
+
+html.dark .night-quiet-hero {
+  background: #0c1822;
+  border-bottom: 1px solid #45606b;
+}
+html.dark .night-quiet-art { order: -1; position: relative; }
+html.dark .night-quiet-art::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 24%;
+  background: linear-gradient(180deg, transparent, #0c1822);
+  pointer-events: none;
+}
+html.dark .night-quiet-copy { padding-block: .63rem .92rem; }
+html.dark .night-quiet-copy .maritime-feature-title {
+  color: #f6faff;
+  font-size: clamp(1.8rem, 8.5vw, 2.65rem);
+  line-height: .99;
+  font-weight: 700;
+}
+html.dark .night-quiet-copy .maritime-feature-intro { color: #c3d5dc; }
+html.dark .night-quiet-actions .maritime-feature-start {
+  background: #fff;
+  border-color: #fff;
+  color: #13202b;
+}
+html.dark .night-quiet-actions .maritime-feature-icon { color: #13202b; }
+html.dark .night-quiet-alternates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html.dark .night-quiet-actions :is(.maritime-feature-picker, .maritime-feature-brief) {
+  background: transparent;
+  color: #d7e8ef;
+  border: 1px solid #617d89;
+}
+html.dark .night-quiet-actions .maritime-feature-picker { padding-inline: .35rem; }
+html.dark .night-quiet-actions .maritime-feature-picker .maritime-feature-action-hint { color: #bacfd8; }
+
+html.light .night-quiet-hero {
+  align-items: center;
+  text-align: center;
+  background: #f4f0e7;
+  padding-block: .8rem .4rem;
+  color: #263735;
+}
+html.light .night-quiet-copy .maritime-feature-title {
+  color: #263735;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.73rem, 8.1vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.03;
+  letter-spacing: -.025em;
+}
+html.light .night-quiet-copy .maritime-feature-intro { color: #4a6058; }
+html.light .quiet-focus-scene {
+  width: clamp(9.75rem, 46vw, 12rem);
+  height: auto;
+  margin-top: .35rem;
+}
+html.light .night-quiet-actions .maritime-feature-start {
+  background: #fff2e3;
+  color: #653006;
+  border-color: #9a572d;
+  border-block-end: 2px solid #a45a2b;
+  box-shadow: none;
+}
+html.light .night-quiet-actions .maritime-feature-start .maritime-feature-action-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.15rem;
+}
+html.light .night-quiet-actions .maritime-feature-start .maritime-feature-icon { color: #653006; }
+html.light .night-quiet-actions .maritime-feature-start .maritime-feature-action-hint { color: #653b24; }
+html.light .night-quiet-actions :is(.maritime-feature-picker, .maritime-feature-brief) {
+  background: transparent;
+  color: #254c42;
+  border: 0;
+  border-block-end: 1px solid #9bab9e;
+  box-shadow: none;
+}
+@media (hover: hover) {
+  html.dark .night-quiet-actions .maritime-feature-start:hover { background: #edf5f8; }
+  html.dark .night-quiet-actions :is(.maritime-feature-picker, .maritime-feature-brief):hover { background: #1b323d; }
+  html.light .night-quiet-actions .maritime-feature-start:hover { background: #ffe4c8; }
+  html.light .night-quiet-actions :is(.maritime-feature-picker, .maritime-feature-brief):hover { background: #edf1e9; }
+}
+@media (min-width: 900px) {
+  html.dark .night-quiet-art > .maritime-feature-scene { max-block-size: 300px; object-fit: contain; }
+}
+
+@media (max-height: 620px) and (max-width: 600px) {
+  html.dark .night-quiet-copy {
+    margin-top: -.5rem;
+    position: relative;
+    padding-block: .25rem .48rem;
+  }
+  html.dark .night-quiet-copy .maritime-feature-title { font-size: clamp(1.6rem, 8.2vw, 1.9rem); }
+  html.dark .night-quiet-actions .maritime-feature-start { min-height: 48px; padding-block: .3rem; }
+  html.dark .night-quiet-actions .maritime-feature-picker,
+  html.dark .night-quiet-actions .maritime-feature-brief { padding-block: .2rem; }
+  /* The count remains in the scenario picker itself. */
+  html.dark .night-quiet-actions .maritime-feature-picker .maritime-feature-action-hint { display: none; }
+}
+
+/* Focus home only: overlay the same sticky app bar on the night artwork.
+   Any notice ahead of the art or a live header timer keeps normal spacing. */
+html.dark .app-shell:has(.night-quiet-home > .night-quiet-hero:first-child):not(:has(> :is(#webview-install-banner, #sw-update-banner):not(.hidden))):not(:has(> header #top-timer-pill:not(.hidden))) > header.glass-header {
+  margin-block-end: calc(-1 * var(--header-height));
+  padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
+  background: linear-gradient(180deg, rgba(9, 18, 27, .92), rgba(9, 18, 27, .72) 70%, transparent);
+  border-bottom-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.dark .app-shell:has(.night-quiet-home > .night-quiet-hero:first-child):not(:has(> :is(#webview-install-banner, #sw-update-banner):not(.hidden))):not(:has(> header #top-timer-pill:not(.hidden))) .night-quiet-home {
+  padding-block-start: 0;
+}
+
+/* Focus option 8, dark only: a typographic launch and two text commands. */
+.night-action-arrow { display: none; }
+html.dark .night-quiet-actions { gap: 4px; }
+html.dark .night-quiet-actions .maritime-feature-start {
+  position: relative;
+  min-height: 75px;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 9px 53px 9px 15px;
+  background: #fff;
+  box-shadow: inset 0 0 0 4px #dce9ec;
+  border-radius: 2px;
+}
+html.dark .night-quiet-actions .maritime-feature-start .maritime-feature-icon { display: none; }
+html.dark .night-quiet-actions .maritime-feature-start .maritime-feature-action-title {
+  font-size: clamp(1.25rem, 5.58vw, 1.438rem);
+  letter-spacing: -.037em;
+  line-height: 1.15;
+}
+html.dark .night-quiet-actions .night-action-arrow {
+  display: grid;
+  flex: 0 0 22px;
+  place-items: center;
+  color: currentColor;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+html.dark .night-quiet-actions .night-action-arrow-launch {
+  position: absolute;
+  inset-inline-end: 12px;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  inline-size: 30px;
+  block-size: 30px;
+  border: 1px solid #728993;
+  font-size: 19px;
+}
+html.dark .night-quiet-actions .night-quiet-alternates { grid-template-columns: 1fr; gap: 0; }
+html.dark .night-quiet-actions :is(.maritime-feature-picker, .maritime-feature-brief) {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-block-end: 1px solid #6a8a95;
+  text-align: start;
+  padding: 5px 2px;
+  font-weight: 650;
+}
+html.dark .night-quiet-actions .maritime-feature-picker .maritime-feature-action-hint {
+  /* Keep the scenario count available to assistive tech without a second visible row. */
+  display: block;
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-height: 620px) and (max-width: 600px) {
+  html.dark .night-quiet-actions .maritime-feature-start { min-height: 64px; padding-block: 6px; }
+}
+@media (hover: hover) {
+  html.dark .night-quiet-actions .maritime-feature-start:hover { background: #f0f7fa; }
+  html.dark .night-quiet-actions :is(.maritime-feature-picker, .maritime-feature-brief):hover {
+    background: #152832;
+    text-decoration: none;
+  }
+}
+
+/* Soft surfaces: distinguish actions by fill, not by a drawn frame.
+   This layer is scoped to controls; it does not restyle cards, fields or art. */
+:root { --soft-control-radius: 12px; --soft-launch-radius: 17px; }
+html.dark {
+  --soft-launch-bg: #edf6f8;
+  --soft-launch-hover: #fbfefe;
+}
+html.light {
+  --soft-launch-bg: #ffe3c9;
+  --soft-launch-hover: #ffead7;
+}
+html:is(.dark, .light) button:is(
+  .glass-tile, .glass-chip, .glass-static, .glass-orb, .glass-pill-input,
+  .touch-badge-btn, .menu-item-btn, .duration-pill, .filter-pill,
+  .modal-close-btn, .progress-entry-more, .toast-undo-btn, .webview-dismiss,
+  .maritime-feature-brief, [data-quick-focus-id], [data-victory-feeling],
+  .progress-entry-actions button, .sw-update-banner button
+):not(.nav-btn) {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  border-radius: var(--soft-control-radius);
+}
+html:is(.dark, .light) button:is(.cta-primary, .cta-main, .maritime-feature-start) {
+  border-radius: var(--soft-launch-radius);
+}
+html:is(.dark, .light) button:is(#header-help-btn, #header-menu-btn, .modal-close-btn) {
+  border-color: transparent;
+  border-radius: var(--soft-control-radius);
+}
+html:is(.dark, .light) button :is(.glass-orb, .glass-badge, .night-action-arrow-launch) {
+  border-color: transparent;
+  box-shadow: none;
+  border-radius: 9px;
+}
+html:is(.dark, .light) button[data-victory-feeling] .victory-feeling-badge {
+  border-color: transparent;
+  box-shadow: none;
+}
+html:is(.dark, .light) .night-quiet-actions button.maritime-feature-start {
+  background: var(--soft-launch-bg);
+  border-radius: var(--soft-launch-radius);
+}
+html.dark .night-quiet-actions .night-action-arrow-launch {
+  border: 0;
+  background: #d8e6ea;
+  border-radius: 10px;
+}
+html.dark .night-quiet-actions .night-quiet-alternates { gap: 5px; margin-block-start: 4px; }
+html.dark .night-quiet-actions button:is(.maritime-feature-picker, .maritime-feature-brief) {
+  background: color-mix(in srgb, var(--control-secondary) 65%, transparent);
+  padding-inline: .75rem;
+  border-radius: var(--soft-control-radius);
+}
+html:is(.dark, .light) button[data-quick-focus-id] {
+  background: color-mix(in srgb, var(--control-secondary) 65%, transparent);
+  border-radius: var(--soft-control-radius);
+}
+html:is(.dark, .light) button[data-quick-focus-id] .glass-badge {
+  background: var(--control-secondary);
+  border-color: transparent;
+}
+@media (hover: hover) {
+  html:is(.dark, .light) .night-quiet-actions button.maritime-feature-start:hover {
+    background: var(--soft-launch-hover);
+  }
+  html.dark .night-quiet-actions button:is(.maritime-feature-picker, .maritime-feature-brief):hover {
+    background: var(--control-secondary-hover);
+  }
+}
+html:is(.dark, .light) button:is(.glass-tile, .glass-chip, .glass-static, .glass-orb,
+ .menu-item-btn, .duration-pill, .filter-pill, .maritime-feature-brief,
+ [data-quick-focus-id], [data-victory-feeling]):active:not(:disabled) {
+  filter: brightness(1.09);
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  html:is(.dark, .light) button:is(.glass-tile, .glass-chip, .glass-static, .glass-orb,
+    .duration-pill, .maritime-feature-brief, [data-victory-feeling]):not(.nav-btn) {
+    border-color: currentColor !important;
+  }
+}

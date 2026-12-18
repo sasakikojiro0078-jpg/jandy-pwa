@@ -746,8 +746,8 @@
   /* ---- Audit #2: Local Error Ring Buffer (Zero Telemetry) ---- */
   const ERROR_LOG_KEY = 'jandy_error_log_v1';
   const MAX_ERROR_LOGS = 50;
-  const APP_VERSION = '2.1.6';
-  const RELEASE_SUMMARY = 'Обновили вкладки, кнопки и фильтры в стиле «Бортовой панели».';
+  const APP_VERSION = '2.1.7';
+  const RELEASE_SUMMARY = 'Обновили «Фокус»: в тёмной теме шапка поверх иллюстрации и новые кнопки.';
 
   function readErrorLogs() {
     try {
@@ -3528,7 +3528,7 @@
 
   /* ---- Views: Focus Tab ---- */
   function renderFocusMaritimeScene() {
-    return `<svg class="maritime-feature-scene" viewBox="0 0 376 225" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    return `<svg class="maritime-feature-scene" viewBox="0 0 376 225" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
 <linearGradient id="focus-scene-sky" x2=".8" y2="1"><stop stop-color="var(--focus-scene-sky-high, #0e1b2a)"/><stop offset=".62" stop-color="var(--focus-scene-sky-middle, #183340)"/><stop offset="1" stop-color="var(--focus-scene-sky-low, #0c1822)"/></linearGradient>
 <linearGradient id="focus-scene-sea" x2=".25" y2="1"><stop stop-color="var(--focus-scene-sea-high, #294650)"/><stop offset="1" stop-color="var(--focus-scene-sea-low, #0d1b28)"/></linearGradient>
 <linearGradient id="focus-scene-beam" x1="1" x2="0"><stop stop-color="#ffc98a" stop-opacity=".82"/><stop offset=".48" stop-color="#ffd297" stop-opacity=".19"/><stop offset="1" stop-color="#ffe6bb" stop-opacity="0"/></linearGradient>
@@ -3547,6 +3547,20 @@
 <path d="M50 181q22-10 47-4m40 7q34-4 64-8" fill="none" stroke="#adcbc6" stroke-opacity=".67" stroke-linecap="round" stroke-width="1.4"/>
 </svg>
     `;
+  }
+
+  function renderQuietFocusScene() {
+    return `<svg class="quiet-focus-scene" viewBox="0 0 172 106" aria-hidden="true">
+      <g fill="none" stroke="#456d61" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 87q20-6 42 0t41 0 41 0 38-2M17 98q20-5 39-1t41 0 51-1"/>
+        <path d="m22 75 65 0-11 11H35zM37 65h34l11 10H28zM45 56h18l7 9H39zM53 56V37l14 5-14 4"/>
+        <path d="M117 81l3-46h12l6 46zM119 49h16m-17 16h18m-16-30v-8h13v8m-14-8 7-10 8 10"/>
+      </g>
+      <g fill="none" stroke="#a56838" stroke-width="1.5" stroke-linecap="round">
+        <path d="m120 29-29-12m29 15-33 6"/>
+      </g>
+      <circle cx="151" cy="24" r="6" fill="#d7a475"/>
+    </svg>`;
   }
 
   function renderFocusHome(anim) {
@@ -3627,39 +3641,41 @@
         </div>`
       : '';
 
-    return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
+    return `<div class="night-quiet-home dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
       ${returnBanner}
       ${missedAlarmBanner}
       ${alarmBanner}
       ${renderIosPwaHintCard(true)}
-      <section class="maritime-feature" aria-labelledby="focus-heading">
-        <h2 id="focus-heading" class="maritime-feature-title" tabindex="-1">Что сдвинем<br>прямо сейчас?</h2>
-        <p class="maritime-feature-intro">Выбери одно дело. Для начала хватит пяти минут.</p>
-        <div class="maritime-feature-frame">
-          <span class="maritime-feature-label">Маленький шаг</span>
-          ${renderFocusMaritimeScene()}
+      <section class="night-quiet-hero" aria-labelledby="focus-heading">
+        <div class="night-quiet-copy">
+          <h2 id="focus-heading" class="maritime-feature-title" tabindex="-1">${state.theme === 'light' ? 'Что сдвинем<br>прямо сейчас?' : 'Одно дело.<br>Пять минут.'}</h2>
+          <p class="maritime-feature-intro">${state.theme === 'light' ? 'Хватит одного небольшого шага.' : 'Выбери, с чего начать.'}</p>
+        </div>
+        <div class="night-quiet-art" aria-hidden="true">
+          ${state.theme === 'light' ? renderQuietFocusScene() : renderFocusMaritimeScene()}
         </div>
       </section>
 
-      <section class="maritime-feature-actions" aria-labelledby="focus-action-heading">
-        <h3 id="focus-action-heading" class="maritime-feature-eyebrow">Выбор действия</h3>
-        <button type="button" id="home-scenario-btn" class="glass-tile maritime-feature-action maritime-feature-picker" aria-haspopup="dialog" aria-controls="modal-panel">
-          <span class="maritime-feature-icon" aria-hidden="true">${ic('layers', 18)}</span>
-          <span class="maritime-feature-action-copy">
-            <span class="maritime-feature-action-title">Выбрать сценарий</span>
-            <span class="maritime-feature-action-hint">${LOCAL_SCENARIOS.length} готовых сценария · по 3 шага</span>
-          </span>
-          <span class="maritime-feature-chevron" aria-hidden="true">›</span>
-        </button>
-        <div id="home-breakdown-result" class="scenario-preview-host" aria-live="polite">${renderFocusScenarioPreview()}</div>
+      <section class="maritime-feature-actions night-quiet-actions" aria-label="Выбор действия">
         <button type="button" id="quick-start-5m-btn" class="glass-tile maritime-feature-action maritime-feature-start">
           <span class="maritime-feature-icon" aria-hidden="true">${ic('play', 16)}</span>
           <span class="maritime-feature-action-copy">
             <span id="focus-start-caption" class="maritime-feature-action-title">${focusScenarioIndex === null ? 'Начать на 5 минут' : 'Начать с первого шага'}</span>
             <span id="focus-start-hint" class="maritime-feature-action-hint">${focusScenarioIndex === null ? 'Готовый сценарий или своя задача' : '5 минут фокуса'}</span>
           </span>
+          <span class="night-action-arrow night-action-arrow-launch" aria-hidden="true">→</span>
         </button>
-        <button type="button" id="hard-start-btn" class="maritime-feature-brief">Тяжело начать? Попробовать 2 минуты</button>
+        <div class="night-quiet-alternates">
+          <button type="button" id="home-scenario-btn" class="glass-tile maritime-feature-action maritime-feature-picker" aria-haspopup="dialog" aria-controls="modal-panel">
+            <span class="maritime-feature-action-copy">
+              <span class="maritime-feature-action-title">Выбрать сценарий</span>
+              <span class="maritime-feature-action-hint">${LOCAL_SCENARIOS.length} готовых сценария · по 3 шага</span>
+            </span>
+            <span class="night-action-arrow" aria-hidden="true">›</span>
+          </button>
+          <button type="button" id="hard-start-btn" class="maritime-feature-brief">Попробовать 2 минуты<span class="night-action-arrow" aria-hidden="true">›</span></button>
+        </div>
+        <div id="home-breakdown-result" class="scenario-preview-host" aria-live="polite">${renderFocusScenarioPreview()}</div>
       </section>
 
       ${emptyOnboardingHtml}
@@ -3862,7 +3878,7 @@
 
         ${soundPopover}
 
-        <div id="stage4-curve-wrap">${curveSvgRatio('arc', accent, ratio, true, true)}</div>
+        <div id="stage4-curve-wrap" class="maritime-art-band">${curveSvgRatio('arc', accent, ratio, true, true)}</div>
 
         <div id="work-session-clock" class="mono text-[38px] font-semibold tracking-tight text-center leading-none">${formatMMSS(state.workRemainingSeconds)}</div>
 
@@ -4031,7 +4047,7 @@
           </div>
           ${orb(ic('check', 20, 2.4), 'text-green')}
         </div>
-        ${curveSvgRatio('peak', 'var(--accent-green)', 1, false, true, true)}
+        <div class="maritime-art-band">${curveSvgRatio('peak', 'var(--accent-green)', 1, false, true, true)}</div>
         <div class="flex flex-wrap gap-2">
           <span class="glass-badge glass-badge-wrap bg-green-soft text-green">✓ ${escHtml(v.taskTitle)}</span>
           <span class="glass-badge mono">${escHtml(formatFocusShortLabel(v.focusMinutes, v.focusSeconds))} фокуса</span>
@@ -4329,7 +4345,7 @@
             <span>${taskLabel}</span>
           </p>
         </div>
-        ${curveSvgRatio('peak', acc, ratio, false, true, true)}
+        <div class="maritime-art-band">${curveSvgRatio('peak', acc, ratio, false, true, true)}</div>
       </section>
       <section class="progress-section" aria-labelledby="recent-steps-heading">
         <h3 id="recent-steps-heading" class="progress-archive-heading" tabindex="-1">Морской журнал</h3>
