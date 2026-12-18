@@ -1192,7 +1192,7 @@ html.light button[data-focus-scenario][aria-pressed="true"] {
   --z-banner: 55;
   --z-modal: 60;
   --z-toast: 70;
-  scroll-padding-block: calc(var(--header-height) + .5rem) calc(var(--bottom-nav-height) + .5rem);
+  scroll-padding-block: calc(var(--header-height) + .5rem) calc(var(--bottom-nav-height) + var(--update-clearance, 0px) + .5rem);
 }
 .app-shell > header { z-index: var(--z-header); }
 .app-shell > nav { z-index: var(--z-nav); }
@@ -1201,14 +1201,30 @@ html.light button[data-focus-scenario][aria-pressed="true"] {
   max-height: calc(100vh - var(--header-height) - var(--bottom-nav-height) - .75rem);
   max-height: max(58px, calc(100dvh - var(--header-height) - var(--bottom-nav-height) - .75rem));
 }
+/* A late worker update must not move the hero or a running timer. */
 .sw-update-banner {
-  position: relative;
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(max(var(--bottom-nav-height), env(safe-area-inset-bottom, 0px)) + .5rem);
+  margin: 0 auto;
+  max-height: 42vh;
+  max-height: min(42dvh, calc(100dvh - var(--header-height) - var(--bottom-nav-height) - 1rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
   z-index: var(--z-banner);
   flex-wrap: wrap;
+  gap: .35rem;
 }
-.sw-update-banner > div:last-child { flex-wrap: wrap; }
+.sw-update-banner > div:last-child { flex-wrap: wrap; max-width: 100%; }
+/* Leave room to scroll the last action above the measured notification. */
+.app-shell:has(> #sw-update-banner:not(.hidden)) {
+  min-height: calc(100vh + var(--update-clearance, 0px));
+  min-height: calc(100dvh + var(--update-clearance, 0px));
+}
+.app-workspace { padding-block-end: var(--update-clearance, 0px); }
 #modal-backdrop { z-index: var(--z-modal); }
-.toast-bar { z-index: var(--z-toast); bottom: calc(max(var(--bottom-nav-height), env(safe-area-inset-bottom, 0px)) + .6rem); }
+.toast-bar { z-index: var(--z-toast); bottom: calc(max(var(--bottom-nav-height), env(safe-area-inset-bottom, 0px)) + var(--update-clearance, 0px) + .6rem); }
 #modal-backdrop:not([inert]) ~ .toast-bar {
   top: calc(env(safe-area-inset-top, 0px) + .55rem);
   bottom: auto;
@@ -1609,7 +1625,7 @@ html.light .night-quiet-actions :is(.maritime-feature-picker, .maritime-feature-
 
 /* Focus home only: overlay the same sticky app bar on the night artwork.
    Any notice ahead of the art or a live header timer keeps normal spacing. */
-html.dark .app-shell:has(.night-quiet-home > .night-quiet-hero:first-child):not(:has(> :is(#webview-install-banner, #sw-update-banner):not(.hidden))):not(:has(> header #top-timer-pill:not(.hidden))) > header.glass-header {
+html.dark .app-shell:has(.night-quiet-home > .night-quiet-hero:first-child):not(:has(> #webview-install-banner:not(.hidden))):not(:has(> header #top-timer-pill:not(.hidden))) > header.glass-header {
   margin-block-end: calc(-1 * var(--header-height));
   padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
   /* Fade into the artwork before the header ends; keep its measured height. */
@@ -1619,7 +1635,7 @@ html.dark .app-shell:has(.night-quiet-home > .night-quiet-hero:first-child):not(
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-html.dark .app-shell:has(.night-quiet-home > .night-quiet-hero:first-child):not(:has(> :is(#webview-install-banner, #sw-update-banner):not(.hidden))):not(:has(> header #top-timer-pill:not(.hidden))) .night-quiet-home {
+html.dark .app-shell:has(.night-quiet-home > .night-quiet-hero:first-child):not(:has(> #webview-install-banner:not(.hidden))):not(:has(> header #top-timer-pill:not(.hidden))) .night-quiet-home {
   padding-block-start: 0;
 }
 
@@ -1774,4 +1790,15 @@ html:is(.dark, .light) button:is(.glass-tile, .glass-chip, .glass-static, .glass
     .duration-pill, .maritime-feature-brief, [data-victory-feeling]):not(.nav-btn) {
     border-color: currentColor !important;
   }
+}
+
+/* Native app-tab links and focused, assistive-only labels. */
+a.nav-btn { text-decoration: none; }
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

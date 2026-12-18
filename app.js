@@ -136,7 +136,7 @@
     { id: 'tip-1', title: 'Две скорости старта', tag: 'Основа', body: 'Готов действовать — введи дело и нажми «Начать на 5 минут». Если тяжело начать, выбери причину, и JANDY подберёт мягкий шаг на 2 минуты, который можно сразу отредактировать.' },
     { id: 'tip-2', title: 'Шаг ≠ закрытие всей задачи', tag: 'Прогресс', body: 'Кнопка «Шаг сделан!» засчитывает рабочий подход по задаче и ведёт на экран победы. Крупную задачу можно закрыть целиком отдельным переключателем, когда она реально готова.' },
     { id: 'tip-3', title: 'Ожидание vs Реальность', tag: 'КПТ', body: 'Перед стартом задачи почти всегда кажутся тяжелее, чем оказываются в процессе. Отмечая тяжесть до и после, ты собираешь личные доказательства для мозга.' },
-    { id: 'tip-4', title: 'Сохранность данных на iPhone', tag: 'iPhone', body: 'В Safari нажми «Поделиться» (квадрат со стрелкой вверх) → «На экран „Домой“» → «Добавить». Для важных записей скачай копию в настройках.' }
+    { id: 'tip-4', title: 'Сохранность данных на iPhone', tag: 'iPhone', body: 'Перед установкой на экран «Домой» скачай копию в настройках. В установленном JANDY восстанови записи из этого файла.' }
   ];
 
   function getLocalDateIso(offsetDays = 0) {
@@ -234,6 +234,7 @@
       alarmTargetAt: null,
       alarmMissed: null,
       soundEnabled: true,
+      keepScreenAwake: true,
       tickEnabled: false,
       soundPanelOpen: false,
       workTargetSeconds: 300,
@@ -426,6 +427,7 @@
       expectedLocalSnapshot = raw;
       localSaved = true;
       storageErrorNotified = false;
+      document.getElementById('storage-save-warning')?.remove();
     } catch (_) {}
     // Serialize mirror writes so a slower previous transaction cannot win.
     pendingMirror = pendingMirror.then(async () => {
@@ -434,14 +436,26 @@
           try { if (localStorage.getItem(STORAGE_KEY) !== raw) return; } catch (_) {}
         }
         await runIdbRequest('readwrite', store => store.put(JSON.parse(raw), IDB_KEY));
+        document.getElementById('storage-save-warning')?.remove();
         if (!localSaved && !storageErrorNotified) {
           storageErrorNotified = true;
           showToast('Данные сохранены в резервном хранилище браузера');
         }
       } catch (_) {
-        if (!localSaved && !storageErrorNotified) {
+        if (!localSaved && !document.getElementById('storage-save-warning')) {
           storageErrorNotified = true;
-          showToast('Не удалось сохранить данные. Скачай резервную копию перед закрытием.');
+          const warning = document.createElement('section');
+          warning.id = 'storage-save-warning';
+          warning.setAttribute('role', 'alert');
+          warning.className = 'glass-inset px-4 py-3 mx-4 mt-2 text-primary';
+          warning.append('Не удалось сохранить последние изменения. ');
+          const download = document.createElement('button');
+          download.type = 'button';
+          download.className = 'glass-tile px-3 min-h-44';
+          download.textContent = 'Скачать копию';
+          download.onclick = exportBackupJson;
+          warning.append(download);
+          if (!document.getElementById(warning.id)) document.getElementById('main-content').before(warning);
         }
         if (!localSaved && lastQueuedSnapshot === content) lastQueuedSnapshot = null;
       }
@@ -616,6 +630,7 @@
     }
 
     base.soundEnabled = parsed.soundEnabled !== undefined ? Boolean(parsed.soundEnabled) : true;
+    base.keepScreenAwake = parsed.keepScreenAwake !== false;
     base.tickEnabled = Boolean(parsed.tickEnabled);
 
     base.workTargetSeconds = Math.max(3, clampInt(parsed.workTargetSeconds, 3, 7200, 300));
@@ -746,8 +761,8 @@
   /* ---- Audit #2: Local Error Ring Buffer (Zero Telemetry) ---- */
   const ERROR_LOG_KEY = 'jandy_error_log_v1';
   const MAX_ERROR_LOGS = 50;
-  const APP_VERSION = '2.1.8';
-  const RELEASE_SUMMARY = 'Обновили «Фокус»: в тёмной теме шапка поверх иллюстрации и новые кнопки.';
+  const APP_VERSION = '2.1.9';
+  const RELEASE_SUMMARY = 'Упростили установку и навигацию, добавили защиту при восстановлении копий и экспорт задач.';
 
   function readErrorLogs() {
     try {
@@ -812,22 +827,25 @@
     if (!banner) return;
     const title = document.getElementById('sw-update-title');
     const notes = document.getElementById('sw-update-summary');
-    title.textContent = 'Доступна новая версия JANDY';
-    notes.textContent = '';
-    swBannerRequested = true;
-    syncSwBannerVisibility();
-    if (typeof MessageChannel === 'undefined') return;
+    // Paint once with the worker's notes, or the generic fallback if it is silent.
+    const reveal = (data) => {
+      if (pendingSwWorker !== worker) return;
+      const valid = /^\d{1,6}(?:\.\d{1,6}){2}$/.test(data?.version || '');
+      title.textContent = valid ? `Доступна JANDY ${data.version}` : 'Доступна новая версия JANDY';
+      notes.textContent = valid && typeof data.summary === 'string' ? safeStr(data.summary, '', 160) : '';
+      swBannerRequested = true;
+      syncSwBannerVisibility();
+    };
+    if (typeof MessageChannel === 'undefined') { reveal(); return; }
     const channel = new MessageChannel();
-    const timeout = setTimeout(() => channel.port1.close(), 1200);
+    const timeout = setTimeout(() => { channel.port1.close(); reveal(); }, 1200);
     channel.port1.onmessage = ({ data }) => {
       clearTimeout(timeout);
       channel.port1.close();
-      if (pendingSwWorker !== worker || !/^\d{1,6}(?:\.\d{1,6}){2}$/.test(data?.version || '')) return;
-      title.textContent = `Доступна JANDY ${data.version}`;
-      if (typeof data.summary === 'string') notes.textContent = safeStr(data.summary, '', 160);
+      reveal(data);
     };
     try { worker.postMessage({ type: 'GET_RELEASE' }, [channel.port2]); }
-    catch (_) { clearTimeout(timeout); channel.port1.close(); channel.port2.close(); }
+    catch (_) { clearTimeout(timeout); channel.port1.close(); channel.port2.close(); reveal(); }
   }
 
   function hideSwUpdateBanner() {
@@ -874,18 +892,31 @@
   /* ---- Audit #2: Storage Persistence, Install Prompt & iOS WebView Detection ---- */
   let deferredInstallPrompt = null;
 
-  function requestPersistentStorage() {
+  async function getStorageStatus() {
+    const storage = navigator.storage;
+    let persisted = null, estimate = null;
+    try { if (typeof storage?.persisted === 'function') persisted = await storage.persisted(); } catch (_) {}
+    try { if (typeof storage?.estimate === 'function') estimate = await storage.estimate(); } catch (_) {}
+    const usage = estimate?.usage;
+    const quota = estimate?.quota;
+    return {
+      persisted,
+      usage: Number.isFinite(usage) && usage >= 0 ? usage : null,
+      quota: Number.isFinite(quota) && quota > 0 ? quota : null
+    };
+  }
+
+  async function requestPersistentStorage(justInstalled = false) {
     try {
-      if (navigator.storage && typeof navigator.storage.persist === 'function') {
-        navigator.storage.persist().catch(() => {});
-      }
-    } catch (e) {}
+      if ((!IS_STANDALONE && !justInstalled) || typeof navigator.storage?.persist !== 'function') return;
+      if (typeof navigator.storage.persisted === 'function' && await navigator.storage.persisted()) return;
+      await navigator.storage.persist();
+    } catch (_) {}
   }
 
   function initInstallAndWebViewHints() {
     const installBtn = document.getElementById('install-pwa-btn');
-    const showSafariInstructions = IS_IOS_SAFARI && !IS_STANDALONE;
-    if (showSafariInstructions && installBtn) installBtn.classList.remove('hidden');
+    if (installBtn && !IS_STANDALONE) installBtn.classList.remove('hidden');
     window.addEventListener('beforeinstallprompt', (e) => {
       if (IS_STANDALONE || IS_APPLE_MOBILE) return;
       e.preventDefault();
@@ -896,23 +927,26 @@
     window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
       if (installBtn) installBtn.classList.add('hidden');
+      void requestPersistentStorage(true);
       showToast('JANDY установлено');
     });
 
     if (installBtn) {
       installBtn.onclick = async () => {
         closeDropdown(true);
+        if (IS_STANDALONE) return;
         if (!deferredInstallPrompt) {
-          if (showSafariInstructions) openSafariInstallModal(document.getElementById('header-menu-btn'));
+          openInstallHelpModal(document.getElementById('header-menu-btn'));
           return;
         }
         const prompt = deferredInstallPrompt;
         deferredInstallPrompt = null;
-        installBtn.classList.add('hidden');
         try {
           await prompt.prompt();
           await prompt.userChoice;
-        } catch (_) {}
+        } catch (_) {
+          openInstallHelpModal(document.getElementById('header-menu-btn'));
+        }
       };
     }
 
@@ -939,13 +973,13 @@
   let wakeLockGeneration = 0;
 
   async function requestWakeLock() {
-    if (!('wakeLock' in navigator) || document.hidden || !state.workRunning
+    if (!state.keepScreenAwake || !('wakeLock' in navigator) || document.hidden || !state.workRunning
       || wakeLockPending || (wakeLockSentinel && !wakeLockSentinel.released)) return;
     const generation = wakeLockGeneration;
     wakeLockPending = true;
     try {
       const sentinel = await navigator.wakeLock.request('screen');
-      if (generation !== wakeLockGeneration || document.hidden || !state.workRunning) {
+      if (generation !== wakeLockGeneration || document.hidden || !state.workRunning || !state.keepScreenAwake) {
         await sentinel.release();
         return;
       }
@@ -1169,7 +1203,7 @@
     return `
       <div class="glass-static p-3.5 flex items-start justify-between gap-2.5 border-amber">
         <div class="text-[12.5px] leading-relaxed text-secondary">
-          <strong class="text-primary">Защита данных на iPhone:</strong> в Safari нажми «Поделиться» (квадрат со стрелкой вверх) → «На экран „Домой“» → «Добавить». Для важных записей также скачай копию в настройках.
+          <strong class="text-primary">Перед установкой на iPhone:</strong> скачай копию записей. В установленном JANDY открой «Восстановить из файла»: данные браузера не переходят автоматически.
         </div>
         <button type="button" data-dismiss-ios-hint="1" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Скрыть совет">✕</button>
       </div>`;
@@ -1531,6 +1565,11 @@
   }
 
   /* ---- Direct Work Timer ---- */
+  function announceTimerMilestone(message) {
+    const live = document.getElementById('timer-announcement');
+    if (live) live.textContent = message;
+  }
+
   function startDirectWorkTimer(durationSec = 300, isResume = false, exactRemainingMs = null, skipAudio = false) {
     stopAllTimers(false);
     const durSec = Math.max(3, Math.floor(Number(durationSec) || 300));
@@ -1540,6 +1579,8 @@
       state.workRemainingSeconds = durSec;
       state.workCompletedTimer = false;
       if (!skipAudio) playSingingBowl();
+      const minutes = Math.round(durSec / 60);
+      if (minutes > 0) announceTimerMilestone(`Таймер запущен на ${minutes} ${pluralizeRu(minutes, 'минуту', 'минуты', 'минут')}.`);
       addToolLog('FocusTimer.start', {
         task: state.slots.task || state.activeTaskTitle || 'Задача',
         duration: formatMMSS(durSec)
@@ -1693,6 +1734,7 @@
       }
       const remSec = Math.ceil(remMs / 1000);
       if (remSec !== state.workRemainingSeconds) {
+        if (lastTickedSec > 60 && remSec <= 60) announceTimerMilestone('Осталась одна минута.');
         const delta = lastTickedSec != null ? lastTickedSec - remSec : 1;
         state.workRemainingSeconds = remSec;
         lastTickedSec = remSec;
@@ -1729,6 +1771,7 @@
         state.workCompletedTimer = true;
         stopAllTimers(false);
         state.focusView = 'active';
+        announceTimerMilestone('Время вышло.');
       } else {
         state.workRemainingSeconds = Math.ceil(remMs / 1000);
         lastTickedSec = state.workRemainingSeconds;
@@ -2021,12 +2064,13 @@
       const result = document.getElementById('home-breakdown-result');
       if (result) {
         result.innerHTML = renderFocusScenarioPreview(true);
-        result.querySelector('h3')?.focus();
+
       }
       const startLabel = document.getElementById('focus-start-caption');
       if (startLabel) startLabel.textContent = 'Начать с первого шага';
       const startHint = document.getElementById('focus-start-hint');
       if (startHint) startHint.textContent = '5 минут фокуса';
+      document.getElementById('quick-start-5m-btn')?.focus();
     };
   }
 
@@ -2429,19 +2473,42 @@
     }
   });
 
-  function openSafariInstallModal(triggerEl) {
+  function openInstallHelpModal(triggerEl) {
+    const ios = IS_APPLE_MOBILE;
+    const macSafari = /Macintosh/i.test(APP_USER_AGENT) && /Version\/[\d.]+.*Safari\//i.test(APP_USER_AGENT);
+    const android = /Android/i.test(APP_USER_AGENT);
+    const hasRecords = state.tasks.length || state.victoriesArchive.length || state.totalFocusMinutes > 0;
+    const steps = ios ? [
+      IS_IOS_SAFARI
+        ? 'В Safari открой меню страницы «…» и нажми «Поделиться». Если кнопка «Поделиться» уже на панели, нажми её.'
+        : 'Открой «Поделиться» или меню браузера. Если нет пункта добавления на экран «Домой», открой JANDY в Safari.',
+      'Выбери «На экран „Домой“». Если команды нет в списке, проверь «Ещё» или «Изменить действия».',
+      'Если есть переключатель «Открывать как веб-приложение», оставь его включённым. Нажми «Добавить».',
+      'Открой JANDY с экрана «Домой». Если сохранил копию, в настройках выбери «Восстановить из файла».'
+    ] : macSafari ? [
+      'В Safari на Mac выбери «Файл» → «Добавить в Dock». Эта же команда может быть в меню «Поделиться».',
+      'Подтверди добавление и открывай JANDY из Dock.'
+    ] : android ? [
+      'В Chrome открой меню «⋮» → «На главный экран» или «Установить приложение».',
+      'Подтверди установку, если браузер предложит её.'
+    ] : [
+      'В Chrome или Edge открой меню браузера и найди команду установки приложения. Иногда она доступна в адресной строке.',
+      'Если команды нет, JANDY по-прежнему можно открыть в обычной вкладке.'
+    ];
     openModal(`
       <div class="flex items-start justify-between gap-3 mb-3.5">
-        <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Установить JANDY на iPhone или iPad</h3>
+        <h3 id="modal-title" class="text-[18px] font-semibold leading-tight">Как установить JANDY</h3>
         ${modalCloseButton('close-install-x')}
       </div>
-      <ol class="space-y-2 pl-5 text-[13.5px] text-secondary">
-        <li>В Safari нажми «Поделиться» (квадрат со стрелкой вверх). Если кнопки не видно, поищи её в меню «Ещё».</li>
-        <li>Прокрути список действий и выбери «На экран „Домой“».</li>
-        <li>Нажми «Добавить». Значок JANDY появится на домашнем экране.</li>
-      </ol>
+      ${ios ? `<div class="glass-inset p-3 mb-3 space-y-2">
+        <p class="text-[13.5px] text-primary">Записи браузера не переносятся в установленный JANDY автоматически. Сохрани копию перед установкой.</p>
+        ${hasRecords ? '<button type="button" id="install-save-copy-btn" class="glass-chip glass-badge w-full min-h-44">Сохранить копию перед установкой</button>' : ''}
+      </div>` : ''}
+      <ol class="space-y-2 pl-5 text-[13.5px] text-secondary">${steps.map(step => `<li>${escHtml(step)}</li>`).join('')}</ol>
     `, null, triggerEl);
     document.getElementById('close-install-x').onclick = () => closeModal();
+    const copy = document.getElementById('install-save-copy-btn');
+    if (copy) copy.onclick = exportBackupJson;
   }
 
   function openHelpModal(triggerEl = null) {
@@ -2568,10 +2635,40 @@
     renderPickerBody();
   }
 
+  const SAFETY_COPY_KEY = 'jandy-pre-import-v1';
+
+  async function savePreImportCopy(raw) {
+    // Use the mirror DB first; localStorage is an independent fallback.
+    try {
+      await runIdbRequest('readwrite', store => store.put(raw, SAFETY_COPY_KEY));
+      return true;
+    } catch (_) {
+      try { localStorage.setItem(SAFETY_COPY_KEY, raw); return true; } catch (_) { return false; }
+    }
+  }
+
+  async function getPreImportCopy() {
+    const options = [];
+    try { options.push(await runIdbRequest('readonly', store => store.get(SAFETY_COPY_KEY))); } catch (_) {}
+    try { options.push(localStorage.getItem(SAFETY_COPY_KEY)); } catch (_) {}
+    return options.filter(raw => typeof raw === 'string' && raw.length <= MAX_IMPORT_BYTES)
+      .map(raw => { try { return { raw, data: requireBackupState(JSON.parse(raw)) }; } catch (_) { return null; } })
+      .filter(Boolean).sort((a, b) => (b.data.exportedAt || '').localeCompare(a.data.exportedAt || ''))[0]?.raw;
+  }
+
+  async function clearPreImportCopy() {
+    await Promise.allSettled([
+      Promise.resolve().then(() => localStorage.removeItem(SAFETY_COPY_KEY)),
+      runIdbRequest('readwrite', store => store.delete(SAFETY_COPY_KEY))
+    ]);
+  }
+
   function openImportConfirmModal(parsedObj) {
     const preview = sanitizeLoadedState(requireBackupState(parsedObj));
     const canMerge = [...parsedObj.tasks, ...parsedObj.victoriesArchive].every(item =>
       typeof item.id === 'string' && item.id.length > 0 && item.id.length <= 80);
+    const sample = preview.tasks.slice(0, 3).map(task => '<li>' + escHtml(task.title) + '</li>').join('');
+    const date = parsedObj.exportedAt ? new Date(parsedObj.exportedAt).toLocaleString('ru-RU') : '';
     const taskWord = pluralizeRu(preview.tasks.length, 'задача', 'задачи', 'задач');
     const vicWord = pluralizeRu(preview.victoriesArchive.length, 'победа', 'победы', 'побед');
     openModal(`
@@ -2583,10 +2680,14 @@
         ${modalCloseButton('close-import-x')}
       </div>
       <div class="glass-inset p-3.5 space-y-1.5 mb-4 text-[13.5px]">
+        ${date ? '<div>Копия от ' + escHtml(date) + '</div>' : ''}
         <div>Найдено: <strong>${preview.tasks.length} ${taskWord}</strong> и <strong>${preview.victoriesArchive.length} ${vicWord}</strong></div>
         <div class="text-secondary">В фокусе: ${preview.totalFocusMinutes} ${pluralizeRu(preview.totalFocusMinutes, 'минута', 'минуты', 'минут')}</div>
+        ${sample ? '<ul class="text-secondary">' + sample + '</ul>' : ''}
       </div>
       <div class="flex flex-col gap-2">
+        <p class="text-[12px] px-1 text-muted">Перед изменением JANDY сохранит текущие записи в браузере без ключа ИИ. Если сохранить копию не удастся, импорт не начнётся.</p>
+        <button type="button" id="download-pre-import-copy" class="glass-tile w-full py-2 text-center text-[13px] radius-pill min-h-44" hidden>Скачать копию до предыдущего импорта</button>
         ${canMerge ? `<button type="button" id="merge-import-btn" class="glass-tile w-full py-2.5 text-center text-[14px] font-semibold radius-pill min-h-44">Объединить записи</button>
         <p class="text-[12px] px-1 text-muted">Совпавшие записи, настройки и текущий подход останутся как есть.</p>`
         : '<p class="text-[12px] px-1 text-muted">У старой копии нет идентификаторов записей. Доступна только замена.</p>'}
@@ -2599,8 +2700,34 @@
     `, null, document.getElementById('header-menu-btn'));
     document.getElementById('close-import-x').onclick = () => closeModal();
     document.getElementById('cancel-import-btn').onclick = () => closeModal();
+    const recoveryButton = document.getElementById('download-pre-import-copy');
+    void getPreImportCopy().then(raw => {
+      if (!raw || !recoveryButton.isConnected) return;
+      recoveryButton.hidden = false;
+      recoveryButton.onclick = () => downloadBackupText(raw, 'jandy-before-import.json');
+    });
+    const replaceButton = document.getElementById('confirm-import-btn');
     const mergeButton = document.getElementById('merge-import-btn');
-    if (mergeButton) mergeButton.onclick = () => {
+    const beforeCommit = async (button) => {
+      if (!checkLocalSnapshot() || button.disabled) return false;
+      replaceButton.disabled = true;
+      if (mergeButton) mergeButton.disabled = true;
+      try {
+        const raw = serializeBackup();
+        if (new Blob([raw]).size > MAX_IMPORT_BYTES || !await savePreImportCopy(raw)) {
+          if (button.isConnected) showToast('Не удалось сохранить страховочную копию. Импорт отменён.');
+          return false;
+        }
+        return button.isConnected && checkLocalSnapshot();
+      } catch (_) {
+        if (button.isConnected) showToast('Не удалось создать страховочную копию. Импорт отменён.');
+        return false;
+      } finally {
+        replaceButton.disabled = false;
+        if (mergeButton) mergeButton.disabled = false;
+      }
+    };
+    if (mergeButton) mergeButton.onclick = async () => {
       if (!checkLocalSnapshot()) return;
       const newById = (active, incoming) => {
         const ids = new Set(active.map(item => item.id));
@@ -2616,6 +2743,12 @@
         showToast('Объединение превысит лимит записей. Данные не изменены.');
         return;
       }
+      if (!tasks.length && !victories.length) {
+        closeModal();
+        showToast('Все записи из копии уже есть');
+        return;
+      }
+      if (!await beforeCommit(mergeButton)) return;
       state.tasks = state.tasks.concat(tasks);
       state.victoriesArchive = state.victoriesArchive.concat(victories);
       state.totalFocusMinutes = safeNonNegNum(state.totalFocusMinutes, 0)
@@ -2625,8 +2758,8 @@
       showToast('Добавлено: ' + tasks.length + ' ' + pluralizeRu(tasks.length, 'задача', 'задачи', 'задач')
         + ' и ' + victories.length + ' ' + pluralizeRu(victories.length, 'победа', 'победы', 'побед'));
     };
-    document.getElementById('confirm-import-btn').onclick = () => {
-      if (!checkLocalSnapshot()) return;
+    replaceButton.onclick = async () => {
+      if (!await beforeCommit(replaceButton)) return;
       stopAllTimers(false);
       stopGroundingTimer();
       cancelVoiceInput();
@@ -2683,8 +2816,13 @@
     `, null, triggerEl);
     document.getElementById('close-clear-x').onclick = () => closeModal();
     document.getElementById('cancel-clear-all-btn').onclick = () => closeModal();
-    document.getElementById('confirm-clear-all-btn').onclick = () => {
-      if (!checkLocalSnapshot()) return;
+    document.getElementById('confirm-clear-all-btn').onclick = async (event) => {
+      const button = event.currentTarget;
+      if (button.disabled || !checkLocalSnapshot()) return;
+      button.disabled = true;
+      await clearPreImportCopy();
+      button.disabled = false;
+      if (!button.isConnected || !checkLocalSnapshot()) return;
       stopAllTimers(false);
       stopGroundingTimer();
       cancelVoiceInput();
@@ -2813,6 +2951,11 @@
         if (pwd.length < 6) { showToast('Введите пароль не короче 6 символов'); return; }
         if (runBtn.disabled) return;
         runBtn.disabled = true;
+        const status = document.createElement('p');
+        status.setAttribute('role', 'status');
+        status.className = 'text-secondary text-[13px]';
+        runBtn.after(status);
+        status.textContent = 'Шифруем копию…';
         try {
           await exportEncryptedBackup(pwd);
           if (runBtn.isConnected) closeModal();
@@ -2820,6 +2963,7 @@
         } catch (e) {
           showToast(e && e.message === 'size' ? 'Копия слишком большая для шифрованного экспорта. Попробуй JSON.' : 'Не удалось зашифровать бэкап');
         } finally {
+          status.remove();
           runBtn.disabled = false;
         }
       };
@@ -2833,6 +2977,11 @@
       const button = document.getElementById('confirm-dec-btn');
       if (!button || button.disabled) return;
       button.disabled = true;
+      const status = document.createElement('p');
+      status.setAttribute('role', 'status');
+      status.className = 'text-secondary text-[13px]';
+      button.after(status);
+      status.textContent = 'Проверяем копию…';
       try {
         const parsed = await decryptEncryptedBackup(envelope, pwd);
         if (button.isConnected && !document.getElementById('modal-backdrop').classList.contains('hidden')) {
@@ -2842,6 +2991,7 @@
       } catch (e) {
         if (button.isConnected) showToast('Неверный пароль или повреждённый файл');
       } finally {
+        status.remove();
         button.disabled = false;
       }
     };
@@ -3144,6 +3294,75 @@
     `, saveSlot, triggerEl);
     document.getElementById('close-slot-x').onclick = () => closeModal();
     document.getElementById('save-slot-edit').onclick = saveSlot;
+  }
+
+  // Human-readable exports deliberately exclude settings, API keys, tool
+  // logs and backup metadata. They are plain text, not restorable backups.
+  function exportReadableData(format) {
+    try {
+      const tasks = state.tasks || [];
+      const entries = state.victoriesArchive || [];
+      const text = value => String(value ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').trim();
+      const md = value => text(value)
+        .replace(/[\\\x60*_{}\[\]()#+.!|~-]/g, '\\$&')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const csv = value => {
+        const raw = text(value);
+        const safe = /^[=+\-@＝＋－＠]/u.test(raw) ? "'" + raw : raw;
+        return '"' + safe.replace(/"/g, '""') + '"';
+      };
+      const duration = v => formatFocusShortLabel(v.focusMinutes, v.focusSeconds);
+      let result;
+      if (format === 'md') {
+        const lines = ['# JANDY', '', 'Дата экспорта: ' + getLocalDateIso(0), '', '## Задачи'];
+        if (!tasks.length) lines.push('', 'Пока нет задач.');
+        for (const t of tasks) {
+          lines.push('- [' + (t.completed ? 'x' : ' ') + '] ' + md(t.title));
+          if (t.project) lines.push('  - Проект: ' + md(t.project));
+          for (const s of t.subtasks || []) lines.push('  - [' + (s.done ? 'x' : ' ') + '] ' + md(s.title));
+        }
+        lines.push('', '## Морской журнал');
+        if (!entries.length) lines.push('', 'Пока нет записей.');
+        for (const v of entries) {
+          lines.push('- ' + md(v.taskTitle) + ' · ' + md(duration(v)));
+          if (v.futureMotivationAnchor) lines.push('  - Заметка: ' + md(v.futureMotivationAnchor));
+        }
+        result = lines.join('\n') + '\n';
+      } else {
+        const rows = [['Тип', 'Название', 'Проект', 'Статус', 'Длительность', 'Заметка']];
+        for (const t of tasks) {
+          const status = t.completed ? 'Выполнено' : 'Не выполнено';
+          rows.push(['Задача', t.title, t.project, status, '', '']);
+          for (const s of t.subtasks || []) rows.push(['Подшаг', s.title, t.project, s.done ? 'Выполнено' : 'Не выполнено', '', 'Задача: ' + t.title]);
+        }
+        for (const v of entries) rows.push(['Подход', v.taskTitle, '', '', duration(v), v.futureMotivationAnchor]);
+        result = '\uFEFF' + rows.map(row => row.map(csv).join(',')).join('\r\n') + '\r\n';
+      }
+      const blob = new Blob([result], { type: format === 'md' ? 'text/markdown;charset=utf-8' : 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'jandy-export-' + getLocalDateIso(0) + '.' + format;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Экспорт ' + (format === 'md' ? 'Markdown' : 'CSV') + ' сохранён');
+    } catch (_) {
+      showToast('Не удалось экспортировать данные');
+    }
+  }
+
+  function downloadBackupText(raw, filename) {
+    const url = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    try { link.click(); } finally {
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
   }
 
   function exportBackupJson() {
@@ -3827,13 +4046,13 @@
 
     const soundPopover = state.soundPanelOpen ? `
       <div class="glass-inset p-3 flex items-center justify-between gap-2 flex-wrap animate-question">
-        <button type="button" id="toggle-sound-btn" aria-pressed="${state.soundEnabled}" class="glass-badge glass-chip flex-1 justify-between">
+        <button type="button" id="toggle-sound-btn" role="switch" aria-label="Поющая чаша" aria-checked="${state.soundEnabled}" class="glass-badge glass-chip flex-1 justify-between">
           <span>Поющая чаша</span>
-          <strong>${state.soundEnabled ? 'Вкл' : 'Выкл'}</strong>
+          <strong aria-hidden="true">${state.soundEnabled ? 'Вкл' : 'Выкл'}</strong>
         </button>
-        <button type="button" id="toggle-tick-btn" aria-pressed="${state.tickEnabled}" class="glass-badge glass-chip flex-1 justify-between">
+        <button type="button" id="toggle-tick-btn" role="switch" aria-label="Тиканье" aria-checked="${state.tickEnabled}" class="glass-badge glass-chip flex-1 justify-between">
           <span>Тиканье</span>
-          <strong>${state.tickEnabled ? 'Вкл' : 'Выкл'}</strong>
+          <strong aria-hidden="true">${state.tickEnabled ? 'Вкл' : 'Выкл'}</strong>
         </button>
       </div>` : '';
 
@@ -4251,6 +4470,7 @@
         </div>`;
 
     return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
+      <h2 id="tasks-heading" class="visually-hidden" tabindex="-1">Задачи</h2>
       ${renderIosPwaHintCard(true)}
       <div>
         <label for="quick-add-task-input" class="block text-[12px] text-secondary mb-1.5 pl-1">Новая задача</label>
@@ -4339,7 +4559,7 @@
     return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
       <section class="glass-hero maritime-progress-hero progress-snapshot" aria-labelledby="progress-heading">
         <div>
-          <h2 id="progress-heading">${summaryLabel}</h2>
+          <h2 id="progress-heading" tabindex="-1">${summaryLabel}</h2>
           <p class="progress-snapshot-tasks">
             ${records.length ? `<span>В журнале ${approachLabel}</span>` : ''}
             <span>${taskLabel}</span>
@@ -4434,6 +4654,18 @@
   }
 
   /* ---- Chrome & Render ---- */
+  const TAB_PATHS = { dialog: '/focus', tasks: '/tasks', counter: '/progress' };
+  const TAB_HEADINGS = { dialog: '#focus-heading', tasks: '#tasks-heading', counter: '#progress-heading' };
+
+  function tabFromPath(path) {
+    if (path === '/' || path === '/index.html') return 'dialog';
+    return Object.keys(TAB_PATHS).find(tab => TAB_PATHS[tab] === path);
+  }
+
+  function tabFocusSelector(tab) {
+    return document.querySelector(TAB_HEADINGS[tab]) ? TAB_HEADINGS[tab] : '#main-content';
+  }
+
   function syncThemeUi() {
     document.documentElement.classList.toggle('dark', state.theme === 'dark');
     document.documentElement.classList.toggle('light', state.theme === 'light');
@@ -4452,10 +4684,16 @@
     const labels = { dialog: 'Фокус', tasks: 'Задачи', counter: 'Прогресс' };
     document.getElementById('header-subtitle').textContent = labels[state.navTab] || labels.dialog;
 
+    const wakeBtn = document.getElementById('menu-screen-awake-btn');
+    if (wakeBtn) {
+      wakeBtn.classList.toggle('hidden', !('wakeLock' in navigator));
+      wakeBtn.setAttribute('aria-checked', String(state.keepScreenAwake));
+      document.getElementById('menu-screen-awake-label').textContent = state.keepScreenAwake ? 'Вкл.' : 'Выкл.';
+    }
     const menuSoundLbl = document.getElementById('menu-sound-label');
     if (menuSoundLbl) {
       menuSoundLbl.textContent = state.soundEnabled ? 'Включён' : 'Выключен';
-      menuSoundLbl.closest('button').setAttribute('aria-label', state.soundEnabled ? 'Звук: включён' : 'Звук: выключен');
+      menuSoundLbl.closest('button').setAttribute('aria-checked', String(state.soundEnabled));
     }
 
     const llmBadge = document.getElementById('llm-status-badge');
@@ -4491,12 +4729,47 @@
     });
   }
 
+  let renderFailed = false;
+
+  function showRecoveryView() {
+    if (renderFailed) return;
+    renderFailed = true;
+    storageReady = false;
+    const main = document.getElementById('main-content');
+    main.innerHTML = `<section class="glass-inset m-4 p-4 space-y-3" role="alert" aria-labelledby="recovery-title">
+      <h2 id="recovery-title" tabindex="-1" class="text-primary font-semibold">Не удалось открыть этот экран</h2>
+      <p class="text-secondary">Записи не удалены. Перед перезапуском можно скачать аварийную копию без ключа ИИ.</p>
+      <button type="button" id="emergency-export-btn" class="glass-tile p-3 min-h-44">Скачать аварийную копию</button>
+      <button type="button" id="recovery-reload-btn" class="glass-tile p-3 min-h-44">Перезапустить JANDY</button>
+    </section>`;
+    document.getElementById('recovery-title').focus();
+    document.getElementById('emergency-export-btn').onclick = () => {
+      try {
+        const snapshot = buildSerializableSnapshot();
+        delete snapshot.llmConfig;
+        downloadBackupText(JSON.stringify({
+          app: 'JANDY', schemaVersion: 1, exportedAt: new Date().toISOString(), ...snapshot
+        }), 'jandy-emergency.json');
+      } catch (_) { showToast('Не удалось скачать аварийную копию'); }
+    };
+    document.getElementById('recovery-reload-btn').onclick = () => location.reload();
+  }
+
   function render(opts = {}) {
+    if (renderFailed) return;
+    try { renderView(opts); } catch (_) { showRecoveryView(); }
+  }
+
+  function renderView(opts = {}) {
     // A preview is an explicit, one-visit choice, not part of a saved session.
     if (state.navTab !== 'dialog' || state.focusView !== 'home') focusScenarioIndex = null;
     updateChrome();
     const main = document.getElementById('main-content');
-    const viewChanged = (prevNavTab !== null && prevNavTab !== state.navTab) || (prevFocusView !== null && prevFocusView !== state.focusView);
+    const tabChanged = prevNavTab !== null && prevNavTab !== state.navTab;
+    const viewChanged = tabChanged || (prevFocusView !== null && prevFocusView !== state.focusView);
+    if (tabChanged && !opts.fromHistory && tabFromPath(location.pathname) !== state.navTab) {
+      try { history.pushState(null, '', TAB_PATHS[state.navTab]); } catch (_) {}
+    }
     prevNavTab = state.navTab;
     prevFocusView = state.focusView;
 
@@ -5211,21 +5484,35 @@
     openHelpModal(e.currentTarget);
   };
 
-  document.querySelectorAll('.nav-btn').forEach(btn => {
-    btn.onclick = () => {
-      cancelVoiceInput();
-      stopGroundingTimer();
-      state.navTab = btn.getAttribute('data-nav');
-      render();
+  function visitNavTab(tab, fromHistory = false, focusMain = false) {
+    if (!tab || tab === state.navTab) return;
+    closeModal(true);
+    closeDropdown();
+    cancelVoiceInput();
+    stopGroundingTimer();
+    state.navTab = tab;
+    render({ fromHistory });
+    if (focusMain) document.querySelector(tabFocusSelector(tab))?.focus();
+  }
+
+  document.querySelectorAll('.nav-btn').forEach(link => {
+    link.onclick = e => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.defaultPrevented) return;
+      e.preventDefault();
+      visitNavTab(link.dataset.nav, false, e.detail === 0);
     };
+  });
+
+  window.addEventListener('popstate', () => {
+    visitNavTab(tabFromPath(location.pathname), true);
   });
 
   const menuBtn = document.getElementById('header-menu-btn');
   const dropdown = document.getElementById('header-dropdown');
-  dropdown.querySelectorAll('[role="menuitem"]').forEach(item => { item.tabIndex = -1; });
+  dropdown.querySelectorAll('[role="menuitem"], [role="menuitemcheckbox"]').forEach(item => { item.tabIndex = -1; });
 
   function getVisibleMenuItems() {
-    return Array.from(dropdown.querySelectorAll('[role="menuitem"]')).filter(el => el.offsetParent !== null);
+    return Array.from(dropdown.querySelectorAll('[role="menuitem"], [role="menuitemcheckbox"]')).filter(el => el.offsetParent !== null);
   }
 
   function closeDropdown(restoreFocus = false) {
@@ -5295,6 +5582,17 @@
     closeDropdown(true);
   };
 
+  document.getElementById('menu-screen-awake-btn').onclick = (e) => {
+    e.stopPropagation();
+    state.keepScreenAwake = !state.keepScreenAwake;
+    if (state.keepScreenAwake) void requestWakeLock();
+    else releaseWakeLock();
+    updateChrome();
+    saveState();
+    closeDropdown(true);
+    showToast(state.keepScreenAwake ? 'Экран может оставаться включённым во время фокуса' : 'Экран блокируется по настройкам устройства');
+  };
+
   document.getElementById('menu-sound-btn').onclick = (e) => {
     e.stopPropagation();
     state.soundEnabled = !state.soundEnabled;
@@ -5312,6 +5610,15 @@
   document.getElementById('export-backup-btn').onclick = () => {
     closeDropdown(true);
     exportBackupJson();
+  };
+
+  document.getElementById('export-markdown-btn').onclick = () => {
+    closeDropdown(true);
+    exportReadableData('md');
+  };
+  document.getElementById('export-csv-btn').onclick = () => {
+    closeDropdown(true);
+    exportReadableData('csv');
   };
 
   const importInput = document.getElementById('import-backup-input');
@@ -5385,12 +5692,14 @@
       </div>
       <div class="space-y-3 text-[13px] leading-relaxed text-secondary">
         <p>${escHtml(RELEASE_SUMMARY)}</p>
+        <p id="diag-storage-status" class="text-[12px] text-muted">Копия данных поможет, если браузер очистит хранилище.</p>
         <p>Задачи, шаги и прогресс хранятся на этом устройстве в хранилищах браузера (localStorage и IndexedDB). Журнал ошибок тоже остаётся в браузере. JANDY не использует трекеры.</p>
         <p>Без подключённого сервиса ИИ «Умная разбивка» подбирает шаги по готовым сценариям и локальной модели, не отправляя задачу в интернет.</p>
-        <p class="text-[12px] text-muted">Если сообщаешь об ошибке, укажи версию. Перед отправкой диагностики проверь, нет ли в ней личных сведений.</p>
-        <p class="text-[12px] text-muted">При голосовом вводе браузер может передать аудио своему сервису. Если подключишь свой сервис ИИ, ему будет отправлен текст задачи для разбивки. <a href="./privacy.html" class="underline text-primary">Полная политика приватности</a></p>
+        <p>Перед установкой на экран «Домой» на iPhone скачай копию: Safari и установленное приложение могут хранить записи отдельно. Safari может очистить хранилище после семи дней использования браузера без взаимодействия с сайтом.</p>
+        <p class="text-[12px] text-muted">Диктовка может передавать аудио сервису браузера. Название задачи передаётся выбранному сервису ИИ, только когда ты явно запускаешь облачную разбивку. <a href="./privacy.html" class="underline text-primary">Полная политика приватности</a></p>
+        <p class="text-[12px] text-muted"><a href="https://github.com/sasakikojiro0078-jpg/jandy-pwa/issues" class="underline text-primary" rel="external noreferrer">Сообщить об ошибке на GitHub</a>. Укажи версию и не публикуй задачи, диагностику с личными данными, пароли или ключи.</p>
         <div class="pt-1">
-          <div class="text-[12px] font-semibold text-primary mb-2">Локальный журнал ошибок (${logs.length}/${MAX_ERROR_LOGS})</div>
+          <h4 class="text-[12px] font-semibold text-primary mb-2">Локальный журнал ошибок (${logs.length}/${MAX_ERROR_LOGS})</h4>
           <div class="space-y-1.5 max-h-44 overflow-y-auto">${logHtml}</div>
         </div>
         <div class="flex items-center gap-2 pt-2">
@@ -5400,6 +5709,13 @@
       </div>
     `, null, triggerEl);
 
+    const storageStatus = document.getElementById('diag-storage-status');
+    void getStorageStatus().then(({ persisted, usage, quota }) => {
+      if (!storageStatus?.isConnected) return;
+      const mode = persisted === true ? 'Браузер подтвердил постоянное хранение.' : 'Браузер не подтвердил постоянное хранение.';
+      const almostFull = usage !== null && quota !== null && usage / quota >= .9 ? ' Хранилище браузера почти заполнено.' : '';
+      storageStatus.textContent = mode + almostFull + ' Резервная копия всё равно нужна.';
+    });
     const closeBtn = document.getElementById('close-diag-x');
     if (closeBtn) closeBtn.onclick = () => closeModal();
 
@@ -5407,18 +5723,15 @@
     if (copyBtn) {
       copyBtn.onclick = async () => {
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-        let persisted = 'unknown';
-        try {
-          if (navigator.storage && navigator.storage.persisted) {
-            persisted = String(await navigator.storage.persisted());
-          }
-        } catch (e) {}
+        const { persisted, usage, quota } = await getStorageStatus();
         const report = {
           appVersion: APP_VERSION,
           timestamp: new Date().toISOString(),
           standalone: isStandalone,
           swActive: Boolean(navigator.serviceWorker && navigator.serviceWorker.controller),
           storagePersisted: persisted,
+          storageUsageBytes: usage,
+          storageQuotaBytes: quota,
           userAgent: navigator.userAgent,
           errors: readErrorLogs()
         };
@@ -5488,17 +5801,21 @@
   function trackChromeHeights() {
     const header = document.querySelector('.app-shell > header');
     const nav = document.querySelector('.app-shell > nav');
+    const updateNotice = document.getElementById('sw-update-banner');
     if (!header || !nav) return;
     const root = document.documentElement;
     const update = () => {
       root.style.setProperty('--header-height', `${Math.ceil(header.getBoundingClientRect().height)}px`);
       root.style.setProperty('--bottom-nav-height', `${Math.ceil(nav.getBoundingClientRect().height)}px`);
+      const noticeHeight = updateNotice?.getBoundingClientRect().height || 0;
+      root.style.setProperty('--update-clearance', noticeHeight ? `calc(${Math.ceil(noticeHeight)}px + 1rem)` : '0px');
     };
     update();
     if (typeof ResizeObserver !== 'undefined') {
       const observer = new ResizeObserver(update);
       observer.observe(header);
       observer.observe(nav);
+      if (updateNotice) observer.observe(updateNotice);
     } else {
       window.addEventListener('resize', update, { passive: true });
     }
@@ -5523,6 +5840,7 @@
         recovered = true;
       }
     } catch (_) { /* localStorage may still be available */ }
+    state.navTab = tabFromPath(location.pathname) || state.navTab;
     lastQueuedSnapshot = recovered ? null : JSON.stringify(buildSerializableSnapshot());
     storageReady = true;
     restoreTimersAfterLoad();
@@ -5530,5 +5848,5 @@
     render();
     if (recovered) showToast('Данные восстановлены из резервного хранилища');
   }
-  void bootstrapState();
+  void bootstrapState().catch(showRecoveryView);
 })();
