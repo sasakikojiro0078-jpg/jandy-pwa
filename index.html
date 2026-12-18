@@ -65,7 +65,7 @@
           </button>
           <div id="header-dropdown" role="menu" aria-label="Настройки приложения" inert class="settings-popover hidden absolute right-0 mt-2 w-64 rounded-[24px] z-50 py-2 px-1.5 glass-modal-panel">
             <div role="group" aria-labelledby="settings-appearance-title">
-              <h2 class="settings-group-label" id="settings-appearance-title">Внешний вид и звук</h2>
+              <p class="settings-group-label" id="settings-appearance-title" aria-hidden="true">Внешний вид и звук</p>
               <button id="toggle-theme-btn" type="button" role="menuitem" aria-label="Тема: Тёмная" class="menu-item-btn text-primary">
                 <span id="theme-setting-name">Тема</span><span id="theme-label" class="glass-badge">Тёмная</span>
               </button>
@@ -77,7 +77,7 @@
               </button>
             </div>
             <div role="group" aria-labelledby="settings-privacy-title">
-              <h2 class="settings-group-label" id="settings-privacy-title">Копии и приватность</h2>
+              <p class="settings-group-label" id="settings-privacy-title" aria-hidden="true">Копии и приватность</p>
               <button id="export-backup-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Скачать копию</button>
               <button id="export-markdown-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Экспорт в Markdown</button>
               <button id="export-csv-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Экспорт в CSV</button>
@@ -86,7 +86,8 @@
               <button id="diagnostics-privacy-btn" type="button" role="menuitem" class="menu-item-btn text-primary">О приложении и данных</button>
             </div>
             <div role="group" aria-labelledby="settings-help-title">
-              <h2 class="settings-group-label" id="settings-help-title">Помощь и инструменты</h2>
+              <p class="settings-group-label" id="settings-help-title" aria-hidden="true">Помощь и инструменты</p>
+              <a data-language-alt="en" lang="en" hreflang="en" href="/english.html" role="menuitem" class="menu-item-btn text-primary">English</a>
               <a href="/about.html" role="menuitem" class="menu-item-btn text-primary">Как устроен JANDY</a>
               <button id="menu-help-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Как это работает</button>
               <button id="install-pwa-btn" type="button" role="menuitem" class="hidden menu-item-btn text-primary">Установить JANDY</button>
@@ -96,10 +97,10 @@
               <button id="load-demo-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Загрузить демо-пример</button>
             </div>
             <div role="group" aria-labelledby="settings-danger-title">
-              <h2 class="settings-group-label" id="settings-danger-title">Опасная зона</h2>
+              <p class="settings-group-label" id="settings-danger-title" aria-hidden="true">Опасная зона</p>
               <button id="clear-all-data-btn" type="button" role="menuitem" class="menu-item-btn text-red">Очистить все данные…</button>
             </div>
-            <p id="settings-version" class="settings-group-label" role="presentation"></p>
+            <p id="settings-version" class="settings-group-label" aria-hidden="true"></p>
           </div>
         </div>
       </div>

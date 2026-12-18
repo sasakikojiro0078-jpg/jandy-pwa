@@ -1,8 +1,17 @@
 {
   "rewrites": [
-    { "source": "/focus", "destination": "/index.html" },
-    { "source": "/tasks", "destination": "/index.html" },
-    { "source": "/progress", "destination": "/index.html" }
+    {
+      "source": "/focus",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/tasks",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/progress",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
     {
@@ -37,7 +46,29 @@
       ]
     },
     {
+      "source": "/english.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
       "source": "/manifest.webmanifest",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/manifest+json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/manifest.en.webmanifest",
       "headers": [
         {
           "key": "Content-Type",

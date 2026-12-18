@@ -1802,3 +1802,47 @@ a.nav-btn { text-decoration: none; }
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Reflow enlarged text without zooming out the page or clipping the last tab. */
+#bottom-nav .nav-pill-container {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(min-content, 1fr));
+  align-items: stretch;
+}
+#bottom-nav .nav-btn {
+  flex-wrap: wrap;
+  align-content: center;
+  padding-inline: 1px;
+}
+#bottom-nav .nav-btn span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  text-align: center;
+}
+#header-dropdown .menu-item-btn, button[data-victory-feeling] {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+#header-dropdown .menu-item-btn > span:first-child,
+button[data-victory-feeling] > span:first-child {
+  flex: 1 1 min(8em, 100%);
+  min-width: 0;
+}
+#header-dropdown .glass-badge, .victory-feeling-badge { max-width: 100%; margin-inline-start: auto; }
+.progress-snapshot-tasks span, .glass-hero h2 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.app-shell > header:has(#top-timer-pill:not(.hidden)) { flex-wrap: wrap; }
+.app-shell > header:has(#top-timer-pill:not(.hidden)) > div:last-child { margin-inline-start: auto; }
+@media (max-width: 350px) {
+  .app-shell > header:has(#top-timer-pill:not(.hidden)) { padding-inline: .625rem; gap: .25rem; }
+  .app-shell > header:has(#top-timer-pill:not(.hidden)) > div:first-child { gap: .25rem; }
+}
+#bottom-nav { container: jandy-nav / inline-size; }
+@container jandy-nav (max-width: 16em) {
+  #bottom-nav .nav-btn { flex-direction: column; }
+}
+.night-action-arrow-launch { min-inline-size: 1em; min-block-size: 1em; }

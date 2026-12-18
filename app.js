@@ -5509,15 +5509,31 @@
 
   const menuBtn = document.getElementById('header-menu-btn');
   const dropdown = document.getElementById('header-dropdown');
-  dropdown.querySelectorAll('[role="menuitem"], [role="menuitemcheckbox"]').forEach(item => { item.tabIndex = -1; });
+  const menuItems = Array.from(dropdown.querySelectorAll('[role="menuitem"], [role="menuitemcheckbox"]'));
+
+  function updateMenuTabStop(active = null) {
+    menuItems.forEach(item => { item.tabIndex = item === active ? 0 : -1; });
+  }
 
   function getVisibleMenuItems() {
-    return Array.from(dropdown.querySelectorAll('[role="menuitem"], [role="menuitemcheckbox"]')).filter(el => el.offsetParent !== null);
+    return menuItems.filter(el => el.offsetParent !== null);
   }
+
+  function focusMenuItem(item) {
+    if (!item) return;
+    updateMenuTabStop(item);
+    item.focus();
+  }
+
+  updateMenuTabStop();
+  dropdown.addEventListener('focusin', ({ target }) => {
+    if (menuItems.includes(target)) updateMenuTabStop(target);
+  });
 
   function closeDropdown(restoreFocus = false) {
     dropdown.classList.add('hidden');
     dropdown.inert = true;
+    updateMenuTabStop();
     menuBtn.setAttribute('aria-expanded', 'false');
     syncSwBannerVisibility();
     if (restoreFocus) menuBtn.focus();
@@ -5529,7 +5545,7 @@
     menuBtn.setAttribute('aria-expanded', 'true');
     syncSwBannerVisibility();
     const items = getVisibleMenuItems();
-    items[last ? items.length - 1 : 0]?.focus();
+    focusMenuItem(items[last ? items.length - 1 : 0]);
   }
 
   menuBtn.addEventListener('keydown', e => {
@@ -5550,16 +5566,16 @@
     const idx = items.indexOf(document.activeElement);
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      items[(idx + 1) % items.length].focus();
+      focusMenuItem(items[(idx + 1) % items.length]);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      items[(idx - 1 + items.length) % items.length].focus();
+      focusMenuItem(items[(idx - 1 + items.length) % items.length]);
     } else if (e.key === 'Home') {
       e.preventDefault();
-      items[0].focus();
+      focusMenuItem(items[0]);
     } else if (e.key === 'End') {
       e.preventDefault();
-      items[items.length - 1].focus();
+      focusMenuItem(items[items.length - 1]);
     } else if (e.key === 'Escape') {
       e.preventDefault();
       closeDropdown(true);
