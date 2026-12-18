@@ -1428,10 +1428,9 @@ button.glass-orb, html.light button.glass-orb-primary,
 .glass-dot, html.light .glass-dot.active, .glass-dot.active, .glass-checkbox-circle { box-shadow: none; }
 
 
-/* Open two standalone maritime illustrations to the edges of their workspace
-   column. The inner spacers preserve their previous height; full-bleed scaling
-   trims only the outer sky/sea and the foot of the chart's water gradient. */
-.maritime-feature-frame,
+/* Artwork fills its containing column, or the inside width of a timer or
+   completion card, without changing card outlines or cropping the SVG. */
+.maritime-art-band,
 .maritime-progress-hero {
   margin-inline: -1rem;
   border: 0;
@@ -1442,26 +1441,21 @@ html.light .maritime-progress-hero {
   box-shadow: none;
 }
 
-.maritime-feature-frame,
-.progress-edge-art {
-  position: relative;
+.maritime-feature-frame {
+  margin-block-end: 1rem;
+}
+.maritime-art-band > .maritime-feature-scene,
+.maritime-art-band > .curve-svg-el {
+  display: block;
+  width: 100%;
+  height: auto;
   overflow: hidden;
 }
-.maritime-feature-frame::before,
-.progress-edge-art::before {
-  content: '';
-  display: block;
-}
-.maritime-feature-frame::before {
-  margin-inline: calc(1rem + 1px);
+.maritime-art-band > .maritime-feature-scene {
   aspect-ratio: 376 / 225;
 }
-.maritime-feature-frame .maritime-feature-scene,
-.progress-edge-art .curve-svg-el {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.maritime-art-band > .curve-svg-el {
+  aspect-ratio: 320 / 96;
 }
 .maritime-feature-label {
   inset-inline-start: max(1rem, env(safe-area-inset-left, 0px));
@@ -1469,11 +1463,4 @@ html.light .maritime-progress-hero {
 .maritime-progress-hero > div:first-child {
   padding-left: max(0px, calc(env(safe-area-inset-left, 0px) - 1rem));
   padding-right: max(0px, calc(env(safe-area-inset-right, 0px) - 1rem));
-}
-.progress-edge-art {
-  margin-inline: -1rem;
-}
-.progress-edge-art::before {
-  margin-inline: calc(2rem + 1px);
-  aspect-ratio: 320 / 96;
 }
