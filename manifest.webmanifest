@@ -50,5 +50,46 @@
       "form_factor": "wide",
       "label": "Экран «Фокус»: три шага выбранного сценария"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Фокус",
+      "short_name": "Фокус",
+      "description": "Быстрый старт или готовый сценарий",
+      "url": "/focus",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Задачи",
+      "short_name": "Задачи",
+      "description": "Открыть список задач",
+      "url": "/tasks",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Прогресс",
+      "short_name": "Прогресс",
+      "description": "Открыть историю подходов",
+      "url": "/progress",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

@@ -1,15 +1,23 @@
 'use strict';
 
 const CACHE_PREFIX = 'jandy-app-shell-';
-const CACHE_NAME = 'jandy-app-shell-v49';
+const CACHE_NAME = 'jandy-app-shell-v50';
 const RELEASE = {
-  version: '2.1.8',
-  summary: 'Убрали тёмную полоску поперёк иллюстрации на «Фокусе».'
+  version: '2.1.9',
+  summaryEn: "Easier installation and navigation, safer backup recovery and new task exports.",
+  summary: 'Упростили установку и навигацию, добавили защиту при восстановлении копий и экспорт задач.'
 };
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './privacy.html',
+  './about.html',
+  './en.html',
+  './english.html',
+  './app.en.js',
+  './privacy.en.html',
+  './manifest.en.webmanifest',
+  './promo.css',
   './styles.css',
   './ml-model.js',
   './app.js',
@@ -27,6 +35,7 @@ const APP_SHELL_PATHS = new Set(APP_SHELL_URLS.map(url => new URL(url).pathname)
 const INDEX_URL = new URL('./index.html', self.registration.scope);
 const ROOT_URL = new URL('./', self.registration.scope);
 const PRIVACY_URL = new URL('./privacy.html', self.registration.scope);
+const TAB_PATHS = new Set(['focus', 'tasks', 'progress'].map(tab => new URL(tab, self.registration.scope).pathname));
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -61,8 +70,9 @@ self.addEventListener('fetch', (event) => {
 
   let key;
   if (event.request.mode === 'navigate') {
-    if (reqUrl.pathname === ROOT_URL.pathname || reqUrl.pathname === INDEX_URL.pathname) key = INDEX_URL.href;
+    if (reqUrl.pathname === ROOT_URL.pathname || reqUrl.pathname === INDEX_URL.pathname || TAB_PATHS.has(reqUrl.pathname)) key = INDEX_URL.href;
     else if (reqUrl.pathname === PRIVACY_URL.pathname) key = PRIVACY_URL.href;
+    else if (['about.html', 'en.html', 'english.html', 'privacy.en.html'].some(file => new URL(file, self.registration.scope).pathname === reqUrl.pathname)) key = reqUrl.origin + reqUrl.pathname;
     // Unknown pages must use the network instead of overwriting or impersonating the app shell.
   } else if (APP_SHELL_PATHS.has(reqUrl.pathname)) {
     // Keep the active worker's HTML and assets pinned to the same release until the user updates.
@@ -84,7 +94,7 @@ self.addEventListener('notificationclick', (event) => {
       for (const client of clientsList) {
         if ('focus' in client) return client.focus();
       }
-      if (self.clients.openWindow) return self.clients.openWindow('./index.html');
+      if (self.clients.openWindow) return self.clients.openWindow(event.notification.data?.lang === 'en' ? './english.html' : './index.html');
       return undefined;
     })
   );

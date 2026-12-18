@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'self'; object-src 'none'" />
+  <meta name="theme-color" content="#0a0d11" />
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>Privacy policy · JANDY</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="sticky top-0 z-30 px-4 pt-2.5 pb-2 flex items-center justify-between gap-2 glass-header">
+      <div class="min-w-0">
+        <h1 class="text-[17px] font-semibold tracking-tight text-primary">JANDY privacy</h1>
+        <p class="text-[11px] text-secondary">Local storage. No trackers.</p>
+      </div>
+      <a href="./english.html" class="glass-badge glass-chip">← Back to app</a>
+    </header>
+
+    <main class="flex-1 px-4 pt-4 pb-6 space-y-3">
+      <section class="glass-static p-4 space-y-2">
+        <h2 class="text-[15.5px] font-semibold text-primary">1. Where your data is stored</h2>
+        <p class="text-[13.5px] leading-relaxed text-secondary">
+          Tasks, subtasks, focus statistics, session history and error logs stay on your device in browser storage (<code class="mono">localStorage</code> and <code class="mono">IndexedDB</code>). JANDY does not run a server to collect your records.
+        </p>
+      </section>
+
+      <section class="glass-static p-4 space-y-2">
+        <h2 class="text-[15.5px] font-semibold text-primary">2. No analytics or third-party trackers</h2>
+        <p class="text-[13.5px] leading-relaxed text-secondary">
+          The app does not use ad scripts, analytics, third-party content delivery networks or remote fonts.
+        </p>
+      </section>
+
+      <section class="glass-static p-4 space-y-2">
+        <h2 class="text-[15.5px] font-semibold text-primary">3. Optional services and requests</h2>
+        <p class="text-[13.5px] leading-relaxed text-secondary">
+          During normal use your task text is not sent to a server. If you use dictation, your browser may send audio to a speech recognition service. If you connect your own AI provider and explicitly ask it to split a task, it receives the task title, instructions and authorization key. The provider’s settings and privacy policy apply. The website host receives standard HTTP request information when your browser loads files or checks for updates.
+        </p>
+      </section>
+
+      <section class="glass-static p-4 space-y-2">
+        <h2 class="text-[15.5px] font-semibold text-primary">4. Backups and deletion</h2>
+        <p class="text-[13.5px] leading-relaxed text-secondary">
+          You can export a plain JSON backup or an encrypted backup protected by a password (AES-256-GCM). Store backups separately from your browser. “Clear all data” removes records in this JANDY storage area. It does not remove downloaded files or records from other browsers or profiles.
+        </p>
+      </section>
+
+      <section class="glass-static p-4 space-y-2">
+        <h2 class="text-[15.5px] font-semibold text-primary">5. Safari and the Home Screen</h2>
+        <p class="text-[13.5px] leading-relaxed text-secondary">
+          Safari and the iPhone Home Screen app may store tasks separately. Download a backup before installing, open JANDY from the Home Screen, then choose “Restore from file”. Safari may clear site storage after seven days of Safari use without interaction with the site. Clearing browser data and running low on space can also affect your records. Installation is not a substitute for a backup.
+        </p>
+      </section>
+
+      <section class="glass-static p-4 space-y-2">
+        <h2 class="text-[15.5px] font-semibold text-primary">6. Contact the developer</h2>
+        <p class="text-[13.5px] leading-relaxed text-secondary">
+          Report bugs through <a href="https://github.com/sasakikojiro0078-jpg/jandy-pwa/issues" class="underline text-primary" rel="external noreferrer">the project’s GitHub Issues</a>. Discussions there are public. Don’t include task backups, passwords, keys or personal data.
+        </p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
