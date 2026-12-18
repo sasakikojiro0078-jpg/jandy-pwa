@@ -747,7 +747,7 @@
   const ERROR_LOG_KEY = 'jandy_error_log_v1';
   const MAX_ERROR_LOGS = 50;
   const APP_VERSION = '2.1.7';
-  const RELEASE_SUMMARY = 'Обновили морские иллюстрации: теперь они видны целиком. На «Фокусе» картинка теперь над заголовком.';
+  const RELEASE_SUMMARY = 'Обновили морские иллюстрации и убрали рамки у таймера и экрана завершения.';
 
   function readErrorLogs() {
     try {
@@ -3848,7 +3848,7 @@
       </div>` : '';
 
     return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
-      <section class="glass-hero p-4 space-y-3">
+      <section class="glass-hero session-hero p-4 space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
             <div class="text-[11px] font-semibold uppercase tracking-wider ${accentTextClass}">${isDone ? 'Таймер завершён' : (isPaused ? 'На паузе' : 'В фокусе')}</div>
@@ -4023,7 +4023,7 @@
       </div>` : '';
 
     return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
-      <section class="glass-hero p-4 space-y-2.5 border-green">
+      <section class="glass-hero session-hero p-4 space-y-2.5">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
             <div class="text-[11px] font-semibold uppercase tracking-wider text-green">Подход засчитан</div>

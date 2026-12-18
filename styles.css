@@ -1464,3 +1464,11 @@ html.light .maritime-progress-hero {
   padding-left: max(0px, calc(env(safe-area-inset-left, 0px) - 1rem));
   padding-right: max(0px, calc(env(safe-area-inset-right, 0px) - 1rem));
 }
+
+/* Only the active and completed session surfaces lose their decorative rim.
+   Keep the transparent border's geometry so their contents do not shift. */
+.glass-hero.session-hero {
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
