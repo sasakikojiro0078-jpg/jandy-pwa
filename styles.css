@@ -1275,3 +1275,28 @@ html.dark button.maritime-feature-start {
 @media (hover: hover) {
   .modal-close-btn:hover { background: var(--control-secondary-hover); }
 }
+
+/* Progress: one picture and one set of numbers; the history is a reading list. */
+.progress-snapshot { padding: 1rem; }
+.progress-snapshot h2 { font-size: clamp(1.2rem, 4.9vw, 1.55rem); line-height: 1.2; font-weight: 700; }
+.progress-snapshot-tasks { margin-top: .45rem; color: var(--text-secondary); font-size: .875rem; font-weight: 600; }
+.progress-section { display: grid; gap: .65rem; padding-top: .35rem; }
+.progress-section > h3 { padding-inline: .25rem; text-transform: none; letter-spacing: 0; font-size: 1rem; }
+.progress-timeline { display: grid; gap: .7rem; margin: 0; padding: 0 0 0 .65rem; border-left: 2px solid var(--divider); list-style: none; }
+.progress-entry, .progress-pattern-card { display: grid; gap: .4rem; padding: .75rem .85rem; border-radius: 16px; font-size: .875rem; line-height: 1.45; }
+.progress-entry { overflow-wrap: anywhere; }
+.progress-entry-header { display: flex; align-items: flex-start; justify-content: space-between; gap: .55rem; }
+.progress-entry-copy { display: grid; align-content: center; min-width: 0; min-height: 44px; }
+.progress-entry h4, .progress-pattern-card h4 { margin: 0; font-size: .9375rem; line-height: 1.35; }
+.progress-entry-more { display: grid; place-items: center; inline-size: 44px; block-size: 44px; flex: 0 0 44px; font-size: 1.3rem; cursor: pointer; color: var(--text-primary); background: var(--control-secondary); border: 1px solid var(--control-secondary-edge); border-radius: 12px; }
+.progress-entry-more[aria-expanded="true"] { border-color: var(--focus-ring); }
+.progress-entry-actions:not([hidden]) { display: flex; justify-content: flex-end; }
+.progress-entry-actions button { display: flex; align-items: center; gap: .45rem; min-height: 44px; padding: .4rem .65rem; font-size: .875rem; font-weight: 600; color: var(--accent-red); border-radius: 10px; cursor: pointer; }
+.progress-entry-note { color: var(--text-primary); border-left: 2px solid var(--divider); padding-left: .55rem; }
+.progress-empty { padding: .95rem; font-size: .875rem; }
+html.dark .progress-snapshot { background: linear-gradient(145deg, #172b35, #15212a); box-shadow: 0 6px 18px rgba(0,0,0,.19); }
+html.dark .progress-entry, html.dark .progress-pattern-card { background: #15212a; }
+@media (hover: hover) {
+  .progress-entry-more:hover { background: var(--control-secondary-hover); }
+  .progress-entry-actions button:hover { background: var(--accent-red-soft); }
+}

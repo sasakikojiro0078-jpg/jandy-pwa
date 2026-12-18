@@ -746,8 +746,8 @@
   /* ---- Audit #2: Local Error Ring Buffer (Zero Telemetry) ---- */
   const ERROR_LOG_KEY = 'jandy_error_log_v1';
   const MAX_ERROR_LOGS = 50;
-  const APP_VERSION = '2.1.4';
-  const RELEASE_SUMMARY = 'Исправили прокрутку страниц на телефонах.';
+  const APP_VERSION = '2.1.5';
+  const RELEASE_SUMMARY = 'Обновили экран «Прогресс»: сводка подходов и лента последних шагов.';
 
   function readErrorLogs() {
     try {
@@ -1139,7 +1139,7 @@
 
   function getBestStartHourLabel() {
     const hours = (state.victoriesArchive || []).map(v => v.startedHour).filter(h => Number.isInteger(h) && h >= 0 && h <= 23);
-    if (!hours.length) return null;
+    if (hours.length < 5) return null;
     const buckets = { 'Утро (06–11)': 0, 'День (12–17)': 0, 'Вечер (18–22)': 0, 'Ночь (23–05)': 0 };
     hours.forEach(h => {
       if (h >= 6 && h <= 11) buckets['Утро (06–11)'] += 1;
@@ -1147,11 +1147,9 @@
       else if (h >= 18 && h <= 22) buckets['Вечер (18–22)'] += 1;
       else buckets['Ночь (23–05)'] += 1;
     });
-    let best = null, max = 0;
-    Object.entries(buckets).forEach(([label, count]) => {
-      if (count > max) { max = count; best = label; }
-    });
-    return best;
+    const ranked = Object.entries(buckets).sort((a, b) => b[1] - a[1]);
+    if (ranked[0][1] === ranked[1][1]) return null;
+    return { label: ranked[0][0], count: ranked[0][1], total: hours.length };
   }
 
   function getLatestAnchorCard() {
@@ -1182,8 +1180,10 @@
     el._remaining = 0;
     el._expiresAt = Date.now() + remaining;
     el._t = setTimeout(() => {
+      const hadFocus = el.contains(document.activeElement);
       el.classList.add('hidden');
       el._expiresAt = 0;
+      if (hadFocus) el._onExpire?.();
     }, remaining);
   }
 
@@ -1201,12 +1201,13 @@
       armToastTimeout(el, el._remaining);
     }
   }
-  function showToast(msg, undoAction = null, durationMs = 2800) {
+  function showToast(msg, undoAction = null, durationMs = 2800, onExpire = null) {
     const el = document.getElementById('toast');
     if (!el) return;
     clearTimeout(el._t);
     el._remaining = 0;
     el._expiresAt = 0;
+    el._onExpire = onExpire;
     el.innerHTML = '';
     const span = document.createElement('span');
     span.textContent = msg;
@@ -4264,87 +4265,79 @@
   function renderCounterTab(anim) {
     const completedCount = state.tasks.filter(t => t.completed).length;
     const totalTasks = state.tasks.length;
-    const victoriesCount = state.victoriesArchive.length;
-    const pct = totalTasks ? Math.round((completedCount / totalTasks) * 100) : 0;
-    const acc = pct === 100 && totalTasks > 0 ? 'var(--accent-green)' : 'var(--accent-primary)';
-    const accTextClass = pct === 100 && totalTasks > 0 ? 'text-green' : 'text-primary';
+    const records = state.victoriesArchive;
+    const ratio = totalTasks ? completedCount / totalTasks : 0;
+    const acc = ratio === 1 ? 'var(--accent-green)' : 'var(--accent-primary)';
+    const minutes = Math.floor(safeNonNegNum(state.totalFocusMinutes, 0));
+    const timeLabel = `${minutes} ${pluralizeRu(minutes, 'минута', 'минуты', 'минут')}`;
+    const approachLabel = `${records.length} ${pluralizeRu(records.length, 'подход', 'подхода', 'подходов')}`;
+    const summaryLabel = records.length
+      ? `${approachLabel} в журнале · ${timeLabel} всего в фокусе`
+      : minutes ? `${timeLabel} всего в фокусе` : 'Прогресс начинается с одного шага';
+    const taskLabel = totalTasks
+      ? `${completedCount} из ${totalTasks} ${pluralizeRu(totalTasks, 'задачи', 'задач', 'задач')} ${pluralizeRu(completedCount, 'завершена', 'завершены', 'завершено')}`
+      : 'Пока нет задач';
     const topTrigger = getTopBreakdownTrigger();
     const contrastStats = getExpectancyContrastStats();
     const bestHour = getBestStartHourLabel();
 
     const contrastCard = contrastStats ? `
-      <div class="glass-static p-4 space-y-1.5 ${contrastStats.improved ? 'border-green' : ''}">
+      <div class="glass-static progress-pattern-card">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] uppercase tracking-wider font-semibold text-green">Ожидание vs Реальность</span>
+          <h4>Ожидание и реальность</h4>
           <span class="glass-badge mono">${contrastStats.count} ${pluralizeRu(contrastStats.count, 'замер', 'замера', 'замеров')}</span>
         </div>
-        <div class="text-[15px] font-semibold">До старта: ${contrastStats.avgBefore}/10 → в процессе: ${contrastStats.avgAfter}/10</div>
-        <div class="text-[12.5px] text-secondary">${contrastStats.improved ? `В среднем дело оказывается легче на ${contrastStats.diff.replace('-', '')} балла, чем пугал мозг.` : 'Продолжай отмечать ощущения после старта — мозг учится на фактах.'}</div>
+        <p class="font-semibold">До старта: ${contrastStats.avgBefore}/10 → в процессе: ${contrastStats.avgAfter}/10</p>
+        <p class="text-secondary">${contrastStats.improved ? `В среднем дело оказывалось легче на ${contrastStats.diff.replace('-', '')} балла.` : 'Отмечай ощущения после старта, чтобы сравнить их с ожиданиями.'}</p>
       </div>` : '';
 
     const patternsCard = (bestHour || topTrigger) ? `
-      <div class="glass-static p-4 space-y-2">
-        <div class="text-[11px] uppercase tracking-wider font-semibold text-muted">Сводка паттернов</div>
-        ${bestHour ? `<div class="flex items-center justify-between gap-2 text-[13.5px]"><span class="text-secondary">Лучшее время старта</span><strong>${escHtml(bestHour)}</strong></div>` : ''}
-        ${topTrigger ? `<div class="flex items-center justify-between gap-2 text-[13.5px]"><span class="text-secondary">Частый барьер</span><strong class="text-amber">${escHtml(topTrigger.meta.short)} (${topTrigger.count}×)</strong></div><div class="text-[12px] text-secondary">${escHtml(topTrigger.meta.prevention)}</div>` : ''}
-      </div>` : `
-      <div class="glass-static p-3.5 space-y-1">
-        <div class="text-[11px] uppercase tracking-wider font-semibold text-muted">Паттерны старта</div>
-        <div class="text-[12.5px] text-secondary">Когда отметишь причину паузы в «Тяжело начать» или «Застрял», здесь появится подсказка.</div>
-      </div>`;
+      <div class="glass-static progress-pattern-card">
+        ${bestHour ? `<h4>Когда чаще сохранялись подходы</h4>
+          <p><strong>${escHtml(bestHour.label)}</strong> <span class="text-secondary">· ${bestHour.count} из ${bestHour.total} записей с отметкой часа</span></p>` : ''}
+        ${topTrigger ? `<h4>Частый барьер</h4><p><strong>${escHtml(topTrigger.meta.short)}</strong> · ${topTrigger.count}×</p>
+          <p class="text-secondary">${escHtml(topTrigger.meta.prevention)}</p>` : ''}
+      </div>` : '';
 
-    const victoriesHtml = victoriesCount
-      ? state.victoriesArchive.map((v, idx) => {
-          const durLabel = formatFocusShortLabel(v.focusMinutes, v.focusSeconds);
-          const resRow = (v.resistanceBefore != null && v.resistanceAfter != null)
-            ? `<div class="text-[12px] mono text-secondary">Тяжесть: ${v.resistanceBefore}/10 → ${v.resistanceAfter}/10</div>`
-            : '';
-          return `<div class="glass-static p-4 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[14.5px] font-semibold min-w-0 word-break-wrap">${escHtml(v.taskTitle)}</span>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <span class="glass-badge mono">${escHtml(durLabel)}</span>
-                <button type="button" data-delete-victory-idx="${idx}" class="glass-orb w-11 h-11 flex items-center justify-center cursor-pointer text-red" title="Удалить запись" aria-label="Удалить победу «${escHtml(v.taskTitle)}»">${ic('trash', 15)}</button>
+    const stepsHtml = records.length
+      ? `<ol class="progress-timeline" aria-labelledby="recent-steps-heading">
+          ${records.map((v, idx) => `
+            <li class="glass-static progress-entry">
+              <div class="progress-entry-header">
+                <div class="progress-entry-copy">
+                  <h4>${escHtml(v.taskTitle)}</h4>
+                  <p class="text-secondary">${escHtml(formatFocusShortLabel(v.focusMinutes, v.focusSeconds))} в фокусе</p>
+                </div>
+                <button type="button" data-victory-menu="${idx}" class="progress-entry-more" aria-label="Действия для записи «${escHtml(v.taskTitle)}»" aria-expanded="false" aria-controls="victory-actions-${idx}"><span aria-hidden="true">⋯</span></button>
               </div>
-            </div>
-            ${v.postWorkFeelings ? `<div class="text-[12px] text-green">${escHtml(v.postWorkFeelings)}</div>` : ''}
-            ${resRow}
-            <div class="glass-inset p-3 text-[12.5px] italic">«${escHtml(v.futureMotivationAnchor)}»</div>
-          </div>`;
-        }).join('')
-      : `<div class="glass-static p-5 text-[13px] text-center text-muted">Пока нет сохранённых побед — заверши первый 2- или 5-минутный шаг.</div>`;
-
-    const tasksTotalWord = pluralizeRu(totalTasks, 'задачи', 'задач', 'задач');
-    const focusTotalMin = safeNonNegNum(state.totalFocusMinutes, 0);
+              <div class="progress-entry-actions" id="victory-actions-${idx}" hidden>
+                <button type="button" data-delete-victory-idx="${idx}" aria-label="Удалить запись «${escHtml(v.taskTitle)}»">${ic('trash', 16)} <span>Удалить запись</span></button>
+              </div>
+              ${v.postWorkFeelings ? `<p class="text-green">${escHtml(v.postWorkFeelings)}</p>` : ''}
+              ${v.resistanceBefore != null && v.resistanceAfter != null
+                ? `<p class="text-secondary">Тяжесть: ${v.resistanceBefore}/10 → ${v.resistanceAfter}/10</p>` : ''}
+              ${v.futureMotivationAnchor ? `<p class="progress-entry-note">«${escHtml(v.futureMotivationAnchor)}»</p>` : ''}
+            </li>`).join('')}
+        </ol>`
+      : '<p class="glass-static progress-empty text-secondary">Здесь появятся твои шаги после первого подхода в разделе «Фокус».</p>';
 
     return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
-      <section class="glass-hero maritime-progress-hero p-4 space-y-3" aria-labelledby="progress-heading">
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <h2 id="progress-heading" class="text-[19px] font-semibold leading-tight">Твой прогресс</h2>
-            <p class="text-[12px] mt-0.5 text-muted">Выполнено ${completedCount} из ${totalTasks} ${tasksTotalWord}</p>
-          </div>
-          ${orb(pct + '%', accTextClass)}
+      <section class="glass-hero maritime-progress-hero progress-snapshot" aria-labelledby="progress-heading">
+        <div>
+          <h2 id="progress-heading">${summaryLabel}</h2>
+          <p class="progress-snapshot-tasks">${taskLabel}</p>
         </div>
-        ${curveSvgRatio('peak', acc, totalTasks ? completedCount / totalTasks : 0, false, true, true)}
-        <div class="progress-track">
-          <div class="progress-fill ${pct === 100 && totalTasks > 0 ? 'is-complete' : ''}" data-width-pct="${pct}"></div>
-        </div>
+        ${curveSvgRatio('peak', acc, ratio, false, true, true)}
       </section>
-
-      <div class="grid grid-cols-2 gap-2.5">
-        ${bentoTile({ label: 'Победы', icon: 'star', value: String(victoriesCount), badge: pluralizeRu(victoriesCount, 'запись', 'записи', 'записей'), interactive: false })}
-        ${bentoTile({ label: 'В фокусе', icon: 'clock', value: `${focusTotalMin} мин`, badge: `${completedCount}/${totalTasks} ${pluralizeRu(totalTasks, 'задача', 'задачи', 'задач')}`, interactive: false })}
-      </div>
-
-      ${contrastCard}
-      ${patternsCard}
-
-      <div class="flex items-center justify-between px-1 pt-0.5">
-        <h3 class="progress-archive-heading">Архив побед и якоря</h3>
-        <span class="glass-badge mono">${victoriesCount}</span>
-      </div>
-      <div class="space-y-2.5">${victoriesHtml}</div>
+      <section class="progress-section" aria-labelledby="recent-steps-heading">
+        <h3 id="recent-steps-heading" class="progress-archive-heading" tabindex="-1">Последние шаги</h3>
+        ${stepsHtml}
+      </section>
+      ${contrastCard || patternsCard ? `<section class="progress-section" aria-labelledby="progress-patterns-heading">
+        <h3 id="progress-patterns-heading" class="progress-archive-heading">Что помогает начать</h3>
+        ${contrastCard}
+        ${patternsCard}
+      </section>` : ''}
     </div>`;
   }
 
@@ -5122,26 +5115,64 @@
       btn.onclick = () => openEditTaskModal(btn.getAttribute('data-edit-task-id'), btn);
     });
 
+    document.querySelectorAll('[data-victory-menu]').forEach(btn => {
+      btn.onclick = () => {
+        const wasOpen = btn.getAttribute('aria-expanded') === 'true';
+        closeProgressActions();
+        if (wasOpen) return;
+        btn.setAttribute('aria-expanded', 'true');
+        document.getElementById(btn.getAttribute('aria-controls')).hidden = false;
+      };
+    });
+
     // Progress tab: P0-4 Delete individual victory with 5-second Undo
     document.querySelectorAll('[data-delete-victory-idx]').forEach(btn => {
-      btn.onclick = () => {
+      btn.onclick = event => {
         const idx = Number(btn.getAttribute('data-delete-victory-idx'));
         if (!Number.isInteger(idx) || idx < 0 || idx >= state.victoriesArchive.length) return;
         const removed = Object.assign({}, state.victoriesArchive[idx]);
         const removedMins = safeNonNegNum(removed.focusMinutes, 0);
         state.victoriesArchive.splice(idx, 1);
         state.totalFocusMinutes = Math.max(0, safeNonNegNum(state.totalFocusMinutes, 0) - removedMins);
-        render();
+        const next = Math.min(idx, state.victoriesArchive.length - 1);
+        const nextFocus = next < 0 ? '#recent-steps-heading' : `[data-victory-menu="${next}"]`;
+        render({ focusSelector: nextFocus });
         showToast('Запись удалена из архива', () => {
           const insertIdx = Math.min(idx, state.victoriesArchive.length);
           state.victoriesArchive.splice(insertIdx, 0, removed);
           state.totalFocusMinutes = safeNonNegNum(state.totalFocusMinutes, 0) + removedMins;
-          render();
+          render(state.navTab === 'counter' ? { focusSelector: `[data-victory-menu="${insertIdx}"]` } : {});
           showToast('Запись восстановлена');
-        }, 5000);
+        }, 5000, () => {
+          if (state.navTab === 'counter') (document.querySelector(nextFocus) || document.getElementById('recent-steps-heading'))?.focus();
+        });
+        if (event.detail === 0) document.querySelector('.toast-undo-btn')?.focus();
       };
     });
   }
+
+  function closeProgressActions(restoreFocus = false) {
+    const open = document.querySelector('[data-victory-menu][aria-expanded="true"]');
+    if (!open) return;
+    open.setAttribute('aria-expanded', 'false');
+    document.getElementById(open.getAttribute('aria-controls')).hidden = true;
+    if (restoreFocus) open.focus();
+  }
+
+  document.addEventListener('click', e => {
+    const open = document.querySelector('[data-victory-menu][aria-expanded="true"]');
+    if (open && !open.closest('.progress-entry').contains(e.target)) closeProgressActions();
+  });
+  document.addEventListener('focusin', e => {
+    const open = document.querySelector('[data-victory-menu][aria-expanded="true"]');
+    if (open && !open.closest('.progress-entry').contains(e.target)) closeProgressActions();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !document.getElementById('modal-backdrop').inert) return;
+    if (!document.querySelector('[data-victory-menu][aria-expanded="true"]')) return;
+    e.preventDefault();
+    closeProgressActions(true);
+  });
 
   /* ---- Global Chrome Controls & Dropdown Arrow Navigation ---- */
   document.getElementById('top-timer-pill').onclick = () => {
