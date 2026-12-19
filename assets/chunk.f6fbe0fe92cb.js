@@ -235,7 +235,7 @@ ${l?l.wake:""}
       ${r}
       <div class="space-y-2">${d}</div>
       ${p}
-    </div>`}function Y(l){let e=t.state.timerOnlyFocus,n=t.state.slots.task||t.state.activeTaskTitle||t.T("u90"),a=t.getActiveTaskObj(),o=(t.state.slots.meaning||a&&a.meaning||"").trim(),m=t.state.simplifiedStep||t.state.planSteps[0]||`${t.T("uf6")}${n}${t.T("qClose")}`,c=t.state.pausedMode==="work",r=t.state.workCompletedTimer&&!t.state.workRunning,d=r?"var(--accent-green)":c?"var(--accent-amber)":"var(--accent-green)",p=r?"text-green":c?"text-amber":"text-green",u=t.getWorkProgressRatio();t.lastStage4CurveKey=`${d}|${Math.round(u*100)}`;let s=t.rhythmHTML(),i=t.state.soundPanelOpen?`
+    </div>`}function Y(l){let e=t.state.timerOnlyFocus,n=t.state.slots.task||t.state.activeTaskTitle||t.T("u90"),a=t.getActiveTaskObj(),o=(t.state.slots.meaning||a&&a.meaning||"").trim(),m=t.state.simplifiedStep||t.state.planSteps[0]||`${t.T("uf6")}${n}${t.T("qClose")}`,c=t.state.pausedMode==="work",r=t.state.workCompletedTimer&&!t.state.workRunning,d=r?"var(--accent-green)":c?"var(--accent-amber)":"var(--accent-green)",p=r?"text-green":c?"text-amber":"text-green",u=t.getWorkProgressRatio();t.lastStage4CurveKey=`${d}|${Math.round(u*100)}`;let zero=r&&t.workTime()==="00:00",en=document.documentElement.lang==="en",s=t.rhythmHTML(),i=t.state.soundPanelOpen?`
       <div class="glass-inset p-3 flex items-center justify-between gap-2 flex-wrap animate-question">
         <button type="button" id="toggle-sound-btn" role="switch" aria-label="${t.T("uf7")}" aria-checked="${t.state.soundEnabled}" class="glass-badge glass-chip flex-1 justify-between">
           <span>${t.T("uf7")}</span>
@@ -245,14 +245,13 @@ ${l?l.wake:""}
           <span>${t.T("ufa")}</span>
           <strong aria-hidden="true">${t.state.tickEnabled?t.T("uf8"):t.T("uf9")}</strong>
         </button>
-      </div>`:"",g=r?`
-      <div class="glass-inset p-3 text-center text-[13px] font-medium bg-green-soft text-green">
-        ${t.state.timerSkipped?t.skipLabel():e?t.T("u3i"):t.T("ufb")}
-      </div>`:"",x=t.state.activeStepEditOpen?`<div class="space-y-2">
+      </div>`:"",g=r?`<p id="j37-result-note" class="j37-time-notice">${t.state.timerSkipped||!zero?
+          en?"Timer stopped · save this session to count it":"Таймер остановлен · сохрани подход, чтобы учесть его":
+          en?"Time’s up · save this session to count it":"Время вышло · сохрани подход, чтобы учесть его"}</p>`:"",x=t.state.activeStepEditOpen?`<div class="space-y-2">
           <input id="active-step-input" type="text" value="${t.escHtml(m)}" aria-label="${t.T("ufc")}" class="w-full px-3.5 py-2.5 glass-inset text-[15px] text-primary" />
           <button type="button" id="save-active-step-btn" class="glass-badge glass-chip w-full text-center font-medium">${t.T("ufd")}</button>
         </div>`:`<div class="glass-inset p-3.5 flex items-start justify-between gap-2">
-          <div class="text-[14.5px] font-medium leading-snug min-w-0">${t.escHtml(m)}</div>
+          <div class="text-[14.5px] font-medium leading-snug min-w-0">${m.length>65?`<details class="j37-task-detail"><summary><span>${t.escHtml(m)}</span></summary></details>`:t.escHtml(m)}</div>
           <button id="edit-active-step-btn" type="button" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" title="${t.T("ufe")}" aria-label="${t.T("ufe")}">${f("edit",15)}</button>
         </div>`,h=a&&Array.isArray(a.subtasks)&&a.subtasks.length?a.subtasks:[],$=h.length?`
       <div class="glass-static p-3.5 space-y-1.5">
@@ -262,13 +261,26 @@ ${l?l.wake:""}
             <span class="glass-checkbox-circle shrink-0">${b.done?f("check",13,3):""}</span>
             <span class="text-[13.5px] leading-snug ${b.done?"line-through text-muted":"text-primary"}">${t.escHtml(b.title)}</span>
           </button>`).join("")}
-      </div>`:"";return`<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${l}">
-      <section class="glass-hero p-4 space-y-3">
+      </div>`:"";let controls=`<div class="jdy-actions flex items-center justify-center gap-2">
+          <button type="button" id="toggle-work-pause-btn" class="glass-badge glass-chip flex items-center gap-1.5 px-4">
+            ${f(t.state.workRunning?"pause":"play",14)}
+            <span>${t.state.workRunning?t.T("ufl"):c?t.T("ufm"):t.T("ufn")}</span>
+          </button>
+          <button type="button" id="extend-5m-btn" ${t.state.countUp?"hidden disabled":""} class="glass-badge glass-chip flex items-center gap-1 px-4">
+            ${f("plus",14,2.2)}
+            <span>${t.T("ufo")}</span>
+          </button>
+          <button id="reset-time" aria-label="${t.T("reset")}" title="${t.T("reset")}">↺</button>
+        </div>
+        ${s}
+
+        `;return`<div class="dialog-atmosphere j37-active flex-1 px-4 pb-6 ${l}" data-completed="${!!r}" data-time-up="${!!zero}">
+      <section class="glass-hero j37-watch">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
-            <div class="text-[11px] font-semibold uppercase tracking-wider ${p}">${r?t.T("ufg"):c?t.T("ufh"):t.T("ufi")}</div>
-            <h2 class="text-[18px] font-semibold leading-tight truncate mt-0.5">${t.escHtml(n)}</h2>
-            ${!e&&o?`<p class="text-[12px] mt-0.5 leading-snug text-secondary">${t.T("ufj")} ${t.escHtml(o)}</p>`:""}
+            <div class="j37-timer-status text-[11px] font-semibold uppercase tracking-wider ${p}">${r?t.T("ufg"):c?t.T("ufh"):t.T("ufi")}</div>
+            ${n.length>32?`<details class="j37-task-detail"><summary><h2 class="j37-task-name">${t.escHtml(n)}</h2></summary></details>`:`<h2 class="j37-task-name">${t.escHtml(n)}</h2>`}
+            
           </div>
           <button id="sound-toggle-corner-btn" type="button" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer ${t.state.soundEnabled?"text-primary":"text-muted"}" title="${t.T("ufk")}" aria-label="${t.T("ufk")}" aria-expanded="${t.state.soundPanelOpen}">
             ${f(t.state.soundEnabled?"sound":"soundOff",18)}
@@ -285,44 +297,23 @@ ${l?l.wake:""}
         <div id="work-session-clock" role="timer" aria-live="off" class="mono text-[38px] font-semibold tracking-tight text-center leading-none">${t.workTime()}</div>
 
         ${g}
-        ${s}
 
-        <div class="jdy-actions flex items-center justify-center gap-2">
-          <button type="button" id="toggle-work-pause-btn" class="glass-badge glass-chip flex items-center gap-1.5 px-4">
-            ${f(t.state.workRunning?"pause":"play",14)}
-            <span>${t.state.workRunning?t.T("ufl"):c?t.T("ufm"):t.T("ufn")}</span>
-          </button>
-          <button type="button" id="extend-5m-btn" ${t.state.countUp?"hidden disabled":""} class="glass-badge glass-chip flex items-center gap-1 px-4">
-            ${f("plus",14,2.2)}
-            <span>${t.T("ufo")}</span>
-          </button>
-        </div>
-
-        <div class="timer-tools"><button id="flow" ${t.state.countUp?"hidden disabled":""} role="switch" aria-checked="${t.state.flow}" title="${t.T("flowDesc")}"><i></i>${t.overtimeLabel}</button>
-        <button id="mini" title="${t.T("mini")}">${t.T("mini")} ↗</button>
-        <button id="reset-time" aria-label="${t.T("reset")}" title="${t.T("reset")}">↺</button></div>
-        ${t.state.flow&&!t.state.countUp?`<p class="flow-note text-secondary">${t.T("flowDesc")}</p>`:""}
-        ${e?"":x}
+        ${r?"":controls}
       </section>
 
+      ${e?"":`<div class="j37-current-step">${x}</div>`}
+
+      <button type="button" id="step-done-btn" class="j37-done ${zero?"jd-primary":"jd-secondary"}" ${r?'aria-describedby="j37-result-note"':""}>
+        ${f("check",19,2.4)}<strong>${e?t.T("ufp"):t.T("ufq")}</strong>
+      </button>
+
+      ${r?`<div class="j37-restart">${controls}</div>`:""}
+      ${!e&&o?`<p class="text-[12px] mt-0.5 leading-snug text-secondary">${t.T("ufj")} ${t.escHtml(o)}</p>`:""}
       ${e?"":$}
 
-      ${M("step-done-btn",e?t.T("ufp"):t.T("ufq"),t.T("ufr"),f("check",22,2.4),!0,"cta-confirm completion-action")}
-
-      ${e?"":`<div class="grid grid-cols-2 gap-2.5">
-        <button type="button" id="simplify-step-btn" class="glass-tile p-3.5 text-left flex flex-col justify-between active:scale-[0.98] min-h-76">
-          <span class="text-[12px] text-secondary">${t.T("ufs")}</span>
-          <span class="text-[14.5px] font-semibold mt-1">${t.T("uft")}</span>
-        </button>
-        <button type="button" id="cant-continue-btn" class="glass-tile p-3.5 text-left flex flex-col justify-between active:scale-[0.98] min-h-76">
-          <span class="text-[12px] text-secondary">${t.T("ufu")}</span>
-          <span class="text-[14.5px] font-semibold mt-1">${t.T("ufv")}</span>
-        </button>
-      </div>`}
-
-      <div class="flex items-center justify-center gap-4 pt-0.5">
-        <button id="remind-later-btn" type="button" class="text-[12.5px] font-medium px-3 py-2 cursor-pointer hover:opacity-80 text-muted min-h-44">${t.T("ua0")}</button>
-        <button id="exit-focus-home-btn" type="button" class="text-[12.5px] font-medium px-3 py-2 cursor-pointer hover:opacity-80 text-muted min-h-44">${t.T("ufw")}</button>
+      <div class="j37-rescue-row">
+        <button id="j37-stuck-btn" type="button" aria-haspopup="dialog" aria-controls="modal-panel">${document.documentElement.lang==="en"?"Stuck?":"Застрял?"}</button>
+        <button id="exit-focus-home-btn" type="button">${t.T("ufw")}</button>
       </div>
     </div>`}function J(l){let e=["tired","anxiety","overload","distracted"],n=t.state.breakdownState?t.BREAKDOWN_META[t.state.breakdownState]:null,a=t.getScenarioMicrosteps(t.state.activeScenarioName)?.[Math.max(1,t.state.simplifyLevel)-1],o=e.map(m=>{let c=t.BREAKDOWN_META[m],r=m===t.state.breakdownState;return`<button type="button" data-breakdown="${m}" aria-pressed="${r}" class="glass-tile ${r?"glass-tile-active":""} w-full px-4 py-3 text-left flex items-center justify-between gap-3 active:scale-[0.98] min-h-56">
         <div class="flex items-center gap-3 min-w-0">
@@ -349,11 +340,13 @@ ${l?l.wake:""}
       <div id="victory-contrast" class="glass-inset p-3 text-[13px] font-medium bg-inset-soft text-primary"></div>`:"",c=e.reward?`
       <div class="glass-inset p-3 text-[13px] text-primary">
         <span class="text-amber font-semibold">${t.T("ug9")}</span> ${t.escHtml(e.reward)}
-      </div>`:"",r=t.VICTORY_FEELINGS.map(p=>{let u=t.state.victoryFeelings.includes(p.id);return`<button type="button" data-victory-feeling="${p.id}" aria-pressed="${u}" class="glass-tile ${u?"glass-tile-active":""} w-full px-4 py-3 text-left flex items-center justify-between gap-2 min-h-50 radius-20">
-        <span class="text-[14px] font-medium">${t.escHtml(p.label)}</span>
-        <span class="glass-badge victory-feeling-badge" aria-hidden="true">${u?"✓":t.T("uga")}</span>
+      </div>`:"",pick=(ru,en)=>document.documentElement.lang==="en"?en:ru,
+    labels={easier:pick("Легче","Easier"),expected:pick("Как ожидал","As expected"),hard_done:pick("Тяжело","Hard")},
+    r=t.VICTORY_FEELINGS.map(p=>{let u=t.state.victoryFeelings.includes(p.id);return`<button type="button" data-victory-feeling="${p.id}" aria-pressed="${u}" title="${t.escHtml(p.label)}" class="j37-vote">
+        <span>${labels[p.id]}</span><span class="victory-feeling-badge" aria-hidden="true">${u?"✓":""}</span>
       </button>`}).join(""),d=t.state.victoryReflectOpen?`
-      <div class="glass-static p-4 space-y-3 animate-question">
+      <div class="glass-static p-4 space-y-3 animate-question j37-note">
+        ${m}
         <div>
           <label for="victory-anchor-input" class="block text-[12px] font-medium mb-1.5 text-secondary">${t.T("ugb")}</label>
           <input id="victory-anchor-input" type="text" value="${t.escHtml(t.state.victoryAnchorDraft||e.futureMotivationAnchor)}" placeholder="${t.T("ugc")}" class="w-full px-3.5 py-2.5 glass-inset text-[16px] text-primary" />
@@ -366,56 +359,33 @@ ${l?l.wake:""}
           <input id="res-after-slider" type="range" min="1" max="10" value="${t.state.resistanceAfter}" aria-valuetext="${t.state.victorySaved?.resistanceAfter==null&&!t.state.victoryRatingManual?t.T("ug7"):`${t.state.resistanceAfter} ${t.T("ug6")}`}" class="jandy-range" />
         </div>
         <div class="space-y-2">
-          <input id="v-diff-input" type="text" value="${t.escHtml(t.state.victoryAnswers.difficulties)}" placeholder="${t.T("uge")}" class="w-full px-3.5 py-2.5 glass-inset text-[15px] text-primary" />
-          <input id="v-thought-input" type="text" value="${t.escHtml(t.state.victoryAnswers.thoughts)}" placeholder="${t.T("ugf")}" class="w-full px-3.5 py-2.5 glass-inset text-[15px] text-primary" />
+          <input id="v-diff-input" type="text" aria-label="${t.T("uge")}" value="${t.escHtml(t.state.victoryAnswers.difficulties)}" placeholder="${t.T("uge")}" class="w-full px-3.5 py-2.5 glass-inset text-[15px] text-primary" />
+          <input id="v-thought-input" type="text" aria-label="${t.T("ugf")}" value="${t.escHtml(t.state.victoryAnswers.thoughts)}" placeholder="${t.T("ugf")}" class="w-full px-3.5 py-2.5 glass-inset text-[15px] text-primary" />
         </div>
         <button type="button" id="save-victory-note-btn" class="cta-main glass-tile glass-tile-active w-full py-2.5 text-center text-[13.5px] font-semibold radius-pill min-h-44">${t.T("ugg")}</button>
-      </div>`:"";return`<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${l}">
-      <section class="glass-hero p-4 space-y-2.5 border-green">
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-green">${t.T("ugh")}</div>
-            <h2 class="text-[20px] font-semibold leading-tight mt-0.5">${t.T("ugi")}</h2>
-          </div>
-          ${W(f("check",20,2.4),"text-green")}
-        </div>
+      </div>`:"";return`<div class="dialog-atmosphere flex-1 px-4 j37-victory ${l}">
+      <section class="glass-hero j37-story">
+        <div class="j37-victory-status">${f("check",17,2.5)} ${t.T("ugh")}</div>
+        <h2>${t.T("ugi")}</h2>
         <div class="maritime-art-band">${F("peak","var(--accent-green)",1,!1,!0,!0)}</div>
-        <div class="flex flex-wrap gap-2">
-          <span class="glass-badge glass-badge-wrap bg-green-soft text-green">✓ ${t.escHtml(e.taskTitle)}</span>
-          <span class="glass-badge mono">${t.escHtml(t.formatFocusShortLabel(e.focusMinutes,e.focusSeconds))} ${t.T("ugj")}</span>
-          <span class="glass-badge">${o} ${t.pluralizeRu(o,t.T("ugk"),t.T("ugl"),t.T("ugm"))}</span>
-        </div>
-        ${m}
-        ${c}
+        <p class="j37-facts"><bdi title="${t.escHtml(e.taskTitle)}">${t.escHtml(e.taskTitle)}</bdi> · <span>${t.escHtml(t.formatFocusShortLabel(e.focusMinutes,e.focusSeconds))}</span> · <span>${o} ${t.pluralizeRu(o,t.T("ugk"),t.T("ugl"),t.T("ugm"))}</span></p>
       </section>
-
       <section id="jdy-rest" hidden class="glass-inset"></section>
-      ${n?`
-      <button type="button" id="toggle-victory-task-done" aria-pressed="${a}" class="whole-task-confirm glass-tile ${a?"glass-tile-active":""} w-full px-4 py-3 text-left flex items-center justify-between gap-3 active:scale-[0.98] min-h-54 radius-22">
-        <div class="min-w-0">
-          <div class="text-[14px] font-semibold">${a?t.T("ugn"):t.T("ugo")}</div>
-          <div class="text-[12px] mt-0.5 text-secondary">${a?t.T("ugp"):t.T("ugq")}</div>
-        </div>
-        <span class="glass-checkbox-circle shrink-0">${a?f("check",13,3):""}</span>
+      ${n?`<button type="button" id="toggle-victory-task-done" role="switch" aria-checked="${a}">
+        ${pick("Задача выполнена полностью","Entire task complete")}
+        <span aria-hidden="true" class="j37-toggle"></span>
       </button>`:""}
-
-      <div class="space-y-2">
-        <div class="text-[12px] font-medium px-1 text-secondary">${t.state.timerOnlyFocus?t.T("ugr"):t.T("ugs")}</div>
-        ${r}
-      </div>
-
-      <button id="toggle-victory-reflect-btn" type="button" class="glass-static w-full px-4 py-3 text-left flex items-center justify-between gap-2 cursor-pointer min-h-48" aria-expanded="${t.state.victoryReflectOpen}">
-        <span class="text-[13.5px] font-medium text-secondary">${t.T("ugt")}</span>
-        <span class="glass-badge">${t.state.victoryReflectOpen?"▴":"▾"}</span>
+      <div class="j37-votes" role="group" aria-label="${t.state.timerOnlyFocus?t.T("ugr"):t.T("ugs")}">${r}</div>
+      <button id="toggle-victory-reflect-btn" type="button" aria-expanded="${t.state.victoryReflectOpen}">
+        <span aria-hidden="true">${t.state.victoryReflectOpen?"−":"+"}</span>${pick("Заметка на будущее","Note for later")}
       </button>
       ${d}
-      ${t.renderIosPwaHintCard(!1)}
-
-      <div class="space-y-2 pt-0.5">
-        ${a?"":M("continue-next-step-btn",t.state.timerOnlyFocus?t.T("ugu"):t.T("ugv"),t.T("ugw"),f("play",18),!0,"cta-confirm")}
-        ${M("goto-home-done",t.T("ugx"),t.T("ugy"),f("plus",20,2.2),a,"cta-confirm")}
-        ${M("goto-counter-done",t.T("ugz"),t.T("uh0"),f("up",20,2.2),!1)}
+      <div class="j37-victory-actions">
+        ${a?"":`<button type="button" class="j37-victory-primary cta-primary" id="continue-next-step-btn">${t.state.timerOnlyFocus?pick("Ещё 5 минут","5 more minutes"):t.T("ugv")}</button>`}
+        <button type="button" class="${a?"j37-victory-primary cta-primary":"j37-next"}" id="goto-home-done">${t.T("ugx")}</button>
       </div>
+      ${c}
+      ${t.renderIosPwaHintCard(!1)}
     </div>`}function lt(l){let e=Math.min(t.state.interviewStep,t.interviewQuestions.length-1),n=t.interviewQuestions.filter(i=>t.state.slots[i.slot].trim()!=="").length,a=n===t.interviewQuestions.length,o=t.interviewQuestions[e],m=t.state.s1DraftsBySlot[o.slot]||"",c={task:"task",meaning:"meaning",resources:"resources",limits:"limits"},r=t.interviewQuestions.map((i,g)=>{let x=t.state.slots[i.slot].trim();return Z({attrs:`data-slot-detail="${i.slot}"`,label:i.label,icon:c[i.slot],valueHtml:x?t.escHtml(x):`<span class="text-muted font-medium">${t.T("uh1")}</span>`,badgeHtml:x?t.T("uh2"):`${t.T("uh3")} ${g+1}`,active:!a&&g===e})}).join(""),d=t.interviewQuestions.map((i,g)=>{let x=g===e&&!a?"active":t.state.slots[i.slot].trim()?"done":"";return`<button type="button" data-s1-step="${g}" class="glass-dot mono text-[12px] font-semibold ${x}" aria-label="${t.T("uh4")} ${g+1}">${g+1}</button>`}).join(""),p=t.SpeechRec?`<button type="button" id="s1-mic-btn" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer ${t.state.voiceActive?"text-red bg-red-soft":"text-secondary"}" title="${t.T("uh5")}" aria-label="${t.T("uh5")}" aria-pressed="${t.state.voiceActive}">${f("mic",18)}</button>`:"",u=t.SpeechRec?`<p class="voice-privacy-hint">${t.T("uh6")}</p>`:"",s=a?M("deep-start-focus-btn",t.T("uh7"),t.T("uh8"),f("play",18),!0,"cta-confirm"):`
         <div class="flex flex-wrap gap-2">${o.chips.map(i=>`<button type="button" data-chip="${t.escHtml(i)}" class="glass-badge glass-chip">+ ${t.escHtml(i)}</button>`).join("")}</div>
         <div class="space-y-1.5">

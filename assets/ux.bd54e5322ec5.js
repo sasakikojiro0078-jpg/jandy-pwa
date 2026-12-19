@@ -77,6 +77,9 @@ export function createPanels({ hideMenu, pauseUndo, resumeUndo, syncBanner }) {
     panel.replaceChildren();
     modal.removeAttribute("aria-labelledby");
     submit = null;
+    // The timer may have re-rendered, replacing its opener with a fresh button.
+    if (!previous?.isConnected && ["jdy-rhythm-label","j37-stuck-btn"].includes(previous?.id))
+      previous = byId(previous.id);
     if (!skipRestore) (canFocus(previous) ? previous : trigger).focus();
     previous = null;
   }
