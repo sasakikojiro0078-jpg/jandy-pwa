@@ -41,6 +41,22 @@
       "purpose": "maskable"
     }
   ],
+  "screenshots": [
+    {
+      "src": "./screenshots/progress-narrow-en.jpg",
+      "sizes": "416x900",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Progress and personal focus rhythm"
+    },
+    {
+      "src": "./screenshots/progress-wide-en.jpg",
+      "sizes": "1120x900",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Progress and personal focus rhythm"
+    }
+  ],
   "shortcuts": [
     {
       "name": "Focus",

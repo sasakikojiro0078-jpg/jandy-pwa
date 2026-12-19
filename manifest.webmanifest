@@ -55,6 +55,20 @@
       "type": "image/jpeg",
       "form_factor": "wide",
       "label": "Экран «Фокус» с выбором длительности и сценария"
+    },
+    {
+      "src": "./screenshots/progress-narrow.jpg",
+      "sizes": "416x900",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Прогресс и личный ритм фокуса"
+    },
+    {
+      "src": "./screenshots/progress-wide.jpg",
+      "sizes": "1120x900",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Прогресс и личный ритм фокуса"
     }
   ],
   "shortcuts": [

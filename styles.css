@@ -1,7 +1,7 @@
 @font-face {
   font-family: Onest;
   src: url('./fonts/Onest.woff2') format('woff2');
-  font-weight: 400 800;
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
@@ -882,7 +882,7 @@ html.light .maritime-feature-scene .lighthouse-beam { opacity: .36; }
 .focus-copy { padding: 20px 16px 16px; text-align: center; }
 .focus-copy h2, .progress-snapshot h2 { font-weight: 700; font-size: 1.625rem; line-height: 1.2; letter-spacing: -.035em; text-wrap: balance; }
 .focus-copy > p { max-width: 25rem; margin: 8px auto 20px; line-height: 1.5; text-wrap: pretty; }
-#quick-start-5m-btn, #progress-start { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px; min-height: 52px; }
+#quick-start-5m-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px; min-height: 52px; }
 #home-breakdown-result:not(:empty) { text-align: left; margin: 16px 0; }
 #home-breakdown-result section { background: var(--bg-elevated); box-shadow: none; }
 #home-breakdown-result ol { font-size: 1rem; margin-bottom: 0; }
@@ -897,7 +897,7 @@ html.light .maritime-feature-scene .lighthouse-beam { opacity: .36; }
 .progress-section { gap: 12px; padding-top: 12px; }
 .progress-section h3 { padding: 0; font-size: 1.125rem; font-weight: 600; }
 .progress-empty { font-size: 1rem; padding: 16px; }
-#progress-start { margin-top: 16px; }
+
 .progress-timeline { background: var(--bg-surface); border-radius: 16px; padding: 16px 16px 8px 32px; border: 1px solid var(--border-subtle); }
 .progress-timeline::before { inset-inline-start: 19px; inset-block: 32px; }
 .progress-entry::before { background: var(--accent-primary); }
@@ -1109,14 +1109,11 @@ html.light .glass-inset .text-muted { color: #646c7e; }
 .jp { padding-bottom:28px;display:flex;flex-direction:column;gap:14px;min-width:0 }
 .jp h3 {font-weight:650;letter-spacing:-.025em;font-size:1.125rem;line-height:1.3}
 .jp-card {background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
-.jp-row,.jp-date,.jp-stats,.jp-stats span,#jp-goal,.jp-start button,.jp-entry summary,.jp-detail,.jp-hint {display:flex;align-items:center}
-.jp-row,.jp-stats,.jp-detail {justify-content:space-between;gap:6px}
+.jp-row,.jp-date,#jp-goal,.jp-entry summary,.jp-detail,.jp-hint {display:flex;align-items:center}
+.jp-row,.jp-detail {justify-content:space-between;gap:6px}
 .jp-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:15px;padding:4px;background:var(--bg-elevated)}
 .jp-tabs button {font-size:.875rem;font-weight:550;border-radius:11px;color:var(--text-secondary);line-height:1.2}
 .jp-tabs button[aria-pressed=true] {background:var(--bg-surface);color:var(--accent-ink);box-shadow:0 1px 4px #09113414;font-weight:650}
-.jp-hero {border-radius:21px;background:linear-gradient(var(--bg-surface),var(--accent-soft))}
-.jp-copy {padding:9px 18px 0}
-.jp-copy>.jp-row {flex-wrap:wrap;gap:0}
 .jp-date,.jp-small,.jp-answer {color:var(--text-secondary);font-size:.8125rem;line-height:1.4}
 .jp-date {min-height:44px;font-weight:550}
 .jp-date span:first-letter {text-transform:uppercase}
@@ -1125,23 +1122,7 @@ html.light .glass-inset .text-muted { color: #646c7e; }
 .jp-date button:disabled {opacity:.28}
 #jp-goal,#jp-clear,#jp-all,#jp-off {font-size:.8125rem;font-weight:600;color:var(--accent-ink)}
 #jp-goal {gap:6px}
-.jp #progress-heading {font-size:clamp(1.5rem,7.5vw,2rem);letter-spacing:-.045em;line-height:1.17;font-weight:710;text-wrap:balance;margin:4px 0}
-.jp #progress-heading strong {color:var(--accent-ink);font-weight:inherit}
-.jp-copy p,.jp-hint p,.jp-modal p {color:var(--text-secondary);font-size:.875rem;line-height:1.45;text-wrap:pretty}
-.jp .maritime-feature-scene {width:100%;max-height:none;aspect-ratio:2.15;mask-image:linear-gradient(transparent,#000 30%)}
-.jp .jp-arrived .lighthouse-beam {opacity:1;filter:drop-shadow(0 0 6px #ffb543)}
-@keyframes jp-glow {0%,100%{opacity:.65}50%{opacity:1}}
-@media (prefers-reduced-motion:no-preference) {
-  .jp-arrived .lighthouse-beam {animation:jp-glow 3.4s ease-in-out infinite}
-  .jp-entry[open] .jp-detail {animation:jp-open .2s ease-out}
-  @keyframes jp-open {from{opacity:0;transform:translateY(-4px)}}
-}
-.jp-stats,.jp-start {padding:14px 16px;background:var(--bg-surface)}
-.jp-stats {font-size:.8125rem;font-weight:560;line-height:1.4;flex-wrap:wrap}
-.jp-stats span {gap:6px}
-.jp-stats svg {color:var(--accent-ink)}
-.jp-stats span+span svg {color:var(--status-success);border:1.6px solid currentColor;border-radius:50%;padding:1.5px}
-.jp-start #progress-start {margin:0;justify-content:center;gap:8px;min-height:48px;border-radius:26px}
+.jp-hint p,.jp-modal p {color:var(--text-secondary);font-size:.875rem;line-height:1.45;text-wrap:pretty}
 .jp-cal {padding:10px 12px 12px}
 .jp-cal .jp-row {min-height:34px;margin:0 4px 6px}
 .jp-cal h3 {font-size:1rem}
@@ -1186,23 +1167,20 @@ html.light .glass-inset .text-muted { color: #646c7e; }
 .jp-modal #jp-save,.jp-modal #jp-off {width:100%;margin-top:6px;min-height:48px;border-radius:28px;font-size:.9375rem}
 @media(max-width:365px){
  .jp {padding-inline:12px}
- .jp-copy,.jp-stats,.jp-entries {padding-inline:13px}
- .jp-stats {font-size:.75rem}
- .jp-stats span {gap:4px}
+ .jp-entries {padding-inline:13px}
  .jp-date,.jp #jp-goal {font-size:.75rem}
  .jp-cal {padding-inline:7px}
  .jp-day span {width:90%}
  .jp-entry summary {gap:5px}
 }
 @media(min-width:650px){
- .jp .maritime-feature-scene {aspect-ratio:2.45}
+
  .jp-grid {column-gap:6px}
  .jp-day span {width:92%}
 }
 .jp-date button:first-child svg {transform:rotate(180deg)}
 .jp-day.jp-l1 i {background:var(--accent-ink)}
 .jp-day.jp-l1[aria-pressed=true] i {background:var(--accent-on-primary)}
-.jp-stats span+span svg {stroke-width:2.4}
 .jp-cal .jp-row {flex-wrap:wrap}
 .jp-cal #jp-clear {margin-block:-5px}
 .jp-log #jp-all {max-width:42%}

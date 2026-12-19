@@ -1,11 +1,11 @@
 'use strict';
 
 const CACHE_PREFIX = 'jandy-app-shell-';
-const CACHE_NAME = 'jandy-app-shell-v52';
+const CACHE_NAME = 'jandy-app-shell-v53';
 const RELEASE = {
-  version: '2.2.0',
-  summaryEn: "Progress now includes a weekly goal, an activity calendar and daily session history.",
-  summary: 'В Прогрессе появились цель на неделю, календарь активности и записи по дням.'
+  version: '2.3.0',
+  summaryEn: "Progress now shows your personal rhythm, rest days and suggestions for the next session.",
+  summary: 'Прогресс теперь показывает личный ритм, дни отдыха и подсказки для следующего подхода.'
 };
 const APP_SHELL_ASSETS = [
   './',
@@ -24,6 +24,9 @@ const APP_SHELL_ASSETS = [
   './ml-model.js',
   './app.js',
   './progress.js',
+  './progress.css',
+  './ml-client.js',
+  './ml.worker.js',
   './timer.worker.js',
   './manifest.webmanifest',
   './favicon.ico',

@@ -110,7 +110,7 @@
     };
   }
 
-  window.JandyML = {
+  self.JandyML = {
     version: MODEL.version,
     categories: MODEL.categories.slice(),
     classifyTask

@@ -259,6 +259,8 @@
       victorySaved: null,
       victoryTaskId: null,
       weeklyGoal: 5,
+      restDays: [],
+      rhythmIgnored: [],
       victoriesArchive: [],
       totalFocusMinutes: 0,
       lastVisitDate: getLocalDateIso(0),
@@ -679,6 +681,7 @@
       id: safeStr(v.id, `vic-${Date.now()}-${idx}`, 80) || `vic-${Date.now()}-${idx}`,
       recordedOn: JandyProgress.recordDay(v),
       recordedAt: JandyProgress.recordTime(v),
+      targetSeconds: clampInt(v.targetSeconds,0,86400,0),
       barrier: Object.hasOwn(BREAKDOWN_META, v.barrier) ? v.barrier : null,
       taskTitle: safeStr(v.taskTitle, 'Задача', MAX_TITLE_LEN),
       accomplishedSummary: safeStr(v.accomplishedSummary, '', MAX_TEXT_LEN),
@@ -713,6 +716,9 @@
         .map((v, idx) => sanitizeVictory(v, idx));
     }
 
+    base.restDays = Array.isArray(parsed.restDays) ? [...new Set(parsed.restDays.filter(k => JandyProgress.dayKey(k) && k <= getLocalDateIso()))].sort().slice(-3660) : [];
+    const ids = new Set(base.victoriesArchive.map(v => v.id));
+    base.rhythmIgnored = Array.isArray(parsed.rhythmIgnored) ? parsed.rhythmIgnored.filter(id => ids.has(id)).slice(0,MAX_VICTORIES) : [];
     base.weeklyGoal = Number.isInteger(parsed.weeklyGoal) ? clampInt(parsed.weeklyGoal, 0, 99, 5) : 5;
     base.totalFocusMinutes = safeNonNegNum(parsed.totalFocusMinutes, 0);
     base.lastVisitDate = typeof parsed.lastVisitDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastVisitDate) ? parsed.lastVisitDate : getLocalDateIso(0);
@@ -769,7 +775,7 @@
   /* ---- Audit #2: Local Error Ring Buffer (Zero Telemetry) ---- */
   const ERROR_LOG_KEY = 'jandy_error_log_v1';
   const MAX_ERROR_LOGS = 50;
-  const APP_VERSION = '2.2.0';
+  const APP_VERSION = '2.3.0';
   const RELEASE_SUMMARY = 'В Прогрессе появились цель на неделю, календарь активности и записи по дням.';
 
   function readErrorLogs() {
@@ -2066,12 +2072,11 @@
   }
 
   // Stage 3: Context-aware subtask templates instead of 3 generic placeholders
-  function generateSmartSubtasks(taskTitle, returnMeta = false) {
+  async function generateSmartSubtasks(taskTitle, returnMeta = false) {
     const clean = (typeof taskTitle === 'string' ? taskTitle.trim().slice(0, MAX_TITLE_LEN) : '') || 'задачу';
     const now = Date.now();
-    const mlResult = (window.JandyML && typeof window.JandyML.classifyTask === 'function')
-      ? window.JandyML.classifyTask(clean)
-      : { category: 'general', label: 'Общая задача', confidence: 0 };
+    const mlResult = await JandyCompute({kind:'classify',title:clean})
+      .catch(() => ({ category: 'general', label: 'Общая задача', confidence: 0 }));
 
     const TEMPLATES = {
       writing: [
@@ -2325,6 +2330,7 @@
       futureMotivationAnchor: defaultAnchor,
       focusMinutes,
       focusSeconds: elapsedSec,
+      targetSeconds: state.workTargetSeconds,
       startedHour: new Date().getHours(),
       resistanceBefore: state.resistanceBeforeExplicit ? state.resistanceBefore : null,
       resistanceAfter: null,
@@ -2334,6 +2340,7 @@
     state.victorySaved = insight;
     state.victoryTaskId = matchedTask.id;
     progress.reset();
+    state.restDays = state.restDays.filter(k => k !== insight.recordedOn);
     state.victoriesArchive.unshift(insight);
     if (state.victoriesArchive.length > MAX_VICTORIES) state.victoriesArchive.length = MAX_VICTORIES;
     state.totalFocusMinutes = safeNonNegNum(state.totalFocusMinutes, 0) + focusMinutes;
@@ -2732,6 +2739,8 @@
       if (!await beforeCommit(mergeButton)) return;
       state.tasks = state.tasks.concat(tasks);
       state.victoriesArchive = state.victoriesArchive.concat(victories);
+      state.restDays = [...new Set([...state.restDays,...preview.restDays])].sort().slice(-3660);
+      state.rhythmIgnored = [...new Set([...state.rhythmIgnored,...preview.rhythmIgnored.filter(id=>victories.some(v=>v.id===id))])];
       state.totalFocusMinutes = safeNonNegNum(state.totalFocusMinutes, 0)
         + victories.reduce((sum, victory) => sum + safeNonNegNum(victory.focusMinutes, 0), 0);
       closeModal();
@@ -3217,13 +3226,15 @@
         }
         if (btn) btn.textContent = 'AI / Умно на 3';
       }
-      const res = generateSmartSubtasks(curTitle, true);
+      const owner = document.getElementById('edit-task-title');
+      const res = await generateSmartSubtasks(curTitle, true);
+      if (!owner?.isConnected || (owner.value.trim() || task.title) !== curTitle) return;
       draftSubtasks = res.subtasks;
       renderSubtasksList();
       if (res.meta && res.meta.scenario) {
         showToast(`Сценарий: ${res.meta.scenario}`);
       } else if (res.meta && res.meta.category !== 'general') {
-        showToast(`ML: ${res.meta.label} (${Math.round(res.meta.confidence * 100)}%)`);
+        showToast(`ML · ${res.meta.label}`);
       } else {
         showToast('Разбито на 3 базовых шага');
       }
@@ -4540,10 +4551,10 @@ ${route ? route.wake : ''}
     </div>`;
   }
 
-  // Shared by the Russian and English builds. Only the weekly goal is persisted.
+  // Shared by the Russian and English builds. Period and demo mode are transient.
   const progress = JandyProgress.create({
     getState: () => state, render, ic, escHtml, openModal, closeModal, modalCloseButton,
-    openFocusStart, renderFocusMaritimeScene, getLocalDateIso, formatFocusShortLabel,
+    beginTimerOnlyFocus, renderFocusMaritimeScene, getLocalDateIso,
     pluralizeRu, barriers: BREAKDOWN_META
   });
 
@@ -5442,8 +5453,12 @@ ${route ? route.wake : ''}
     stopGroundingTimer();
     if (tab === 'counter') progress.reset();
     state.navTab = tab;
-    render({ fromHistory });
-    if (focusMain) document.querySelector(tabFocusSelector(tab))?.focus();
+    const update = () => {
+      render({ fromHistory });
+      if (focusMain) document.querySelector(tabFocusSelector(tab))?.focus();
+    };
+    if (fromHistory) update();
+    else JandyProgress.transition(update);
   }
 
   document.querySelectorAll('.nav-btn').forEach(link => {
