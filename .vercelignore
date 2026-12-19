@@ -1,0 +1,10 @@
+README.md
+AUDIT.md
+CHECKS.md
+tests/
+i18n/
+.github/
+node_modules/
+*.log
+.env*
+.git/

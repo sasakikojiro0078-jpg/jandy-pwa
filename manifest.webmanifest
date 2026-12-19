@@ -1,11 +1,11 @@
 {
-  "id": "./",
+  "id": "/",
   "name": "JANDY — Маленький шаг к задаче",
   "short_name": "JANDY",
   "description": "Антипрокрастинационный помощник: два темпа старта, планы «Если — То», КПТ-рефрейминг и 100% локальное хранение.",
   "lang": "ru",
-  "start_url": "./index.html",
-  "scope": "./",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0D1017",
@@ -43,35 +43,46 @@
   ],
   "screenshots": [
     {
-      "src": "./screenshots/focus-narrow.jpg",
+      "src": "./screenshots/focus-narrow.webp",
       "sizes": "416x900",
-      "type": "image/jpeg",
+      "type": "image/webp",
       "form_factor": "narrow",
-      "label": "Экран «Фокус» с выбором длительности и сценария"
+      "label": "Таймер фокуса"
     },
     {
-      "src": "./screenshots/focus-wide.jpg",
-      "sizes": "1120x760",
-      "type": "image/jpeg",
+      "src": "./screenshots/focus-wide.webp",
+      "sizes": "1280x900",
+      "type": "image/webp",
       "form_factor": "wide",
-      "label": "Экран «Фокус» с выбором длительности и сценария"
+      "label": "Таймер фокуса"
     },
     {
-      "src": "./screenshots/progress-narrow.jpg",
+      "src": "./screenshots/progress-narrow.webp",
       "sizes": "416x900",
-      "type": "image/jpeg",
+      "type": "image/webp",
       "form_factor": "narrow",
-      "label": "Прогресс и личный ритм фокуса"
+      "label": "Личный ритм и прогресс"
     },
     {
-      "src": "./screenshots/progress-wide.jpg",
-      "sizes": "1120x900",
-      "type": "image/jpeg",
+      "src": "./screenshots/progress-wide.webp",
+      "sizes": "1280x900",
+      "type": "image/webp",
       "form_factor": "wide",
-      "label": "Прогресс и личный ритм фокуса"
+      "label": "Личный ритм и прогресс"
     }
   ],
   "shortcuts": [
+    {
+      "name": "Начать 5 минут",
+      "url": "/focus?start=5",
+      "icons": [
+        {
+          "src": "./icons/icon-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
     {
       "name": "Фокус",
       "short_name": "Фокус",
@@ -79,8 +90,8 @@
       "url": "/focus",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
-          "sizes": "192x192",
+          "src": "./icons/icon-96.png",
+          "sizes": "96x96",
           "type": "image/png"
         }
       ]
@@ -92,8 +103,8 @@
       "url": "/tasks",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
-          "sizes": "192x192",
+          "src": "./icons/icon-96.png",
+          "sizes": "96x96",
           "type": "image/png"
         }
       ]
@@ -105,8 +116,8 @@
       "url": "/progress",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
-          "sizes": "192x192",
+          "src": "./icons/icon-96.png",
+          "sizes": "96x96",
           "type": "image/png"
         }
       ]

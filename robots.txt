@@ -1,4 +1,3 @@
 User-agent: *
 Allow: /
-Disallow: /qa-empty.html
 Sitemap: https://jandy-pwa.vercel.app/sitemap.xml

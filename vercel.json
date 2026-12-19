@@ -11,6 +11,22 @@
     {
       "source": "/progress",
       "destination": "/index.html"
+    },
+    {
+      "source": "/apple-touch-icon.png",
+      "destination": "/icons/apple-touch-icon.png"
+    },
+    {
+      "source": "/icon-192.png",
+      "destination": "/icons/icon-192.png"
+    },
+    {
+      "source": "/icon-512.png",
+      "destination": "/icons/icon-512.png"
+    },
+    {
+      "source": "/icon-maskable-512.png",
+      "destination": "/icons/icon-maskable-512.png"
     }
   ],
   "headers": [
@@ -46,7 +62,7 @@
       ]
     },
     {
-      "source": "/english.html",
+      "source": "/en.html",
       "headers": [
         {
           "key": "Cache-Control",
@@ -104,28 +120,32 @@
           "value": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https:; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'"
         }
       ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     }
   ],
   "redirects": [
     {
-      "source": "/apple-touch-icon.png",
-      "destination": "/icons/apple-touch-icon.png",
-      "permanent": true
+      "source": "/english",
+      "destination": "/en.html",
+      "statusCode": 301
     },
     {
-      "source": "/icon-192.png",
-      "destination": "/icons/icon-192.png",
-      "permanent": true
+      "source": "/english.html",
+      "destination": "/en.html",
+      "statusCode": 301
     },
     {
-      "source": "/icon-512.png",
-      "destination": "/icons/icon-512.png",
-      "permanent": true
-    },
-    {
-      "source": "/icon-maskable-512.png",
-      "destination": "/icons/icon-maskable-512.png",
-      "permanent": true
+      "source": "/en",
+      "destination": "/en.html",
+      "statusCode": 301
     }
   ]
 }

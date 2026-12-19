@@ -1,11 +1,11 @@
 {
-  "id": "./",
+  "id": "/",
   "name": "JANDY · One small step",
   "short_name": "JANDY",
   "description": "A focus timer with two ways to start, if–then plans, thought reframing and local storage.",
   "lang": "en",
-  "start_url": "./english.html",
-  "scope": "./",
+  "start_url": "/en.html",
+  "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0D1017",
@@ -43,30 +43,55 @@
   ],
   "screenshots": [
     {
-      "src": "./screenshots/progress-narrow-en.jpg",
+      "src": "./screenshots/focus-narrow-en.webp",
       "sizes": "416x900",
-      "type": "image/jpeg",
+      "type": "image/webp",
       "form_factor": "narrow",
-      "label": "Progress and personal focus rhythm"
+      "label": "Focus timer"
     },
     {
-      "src": "./screenshots/progress-wide-en.jpg",
-      "sizes": "1120x900",
-      "type": "image/jpeg",
+      "src": "./screenshots/focus-wide-en.webp",
+      "sizes": "1280x900",
+      "type": "image/webp",
       "form_factor": "wide",
-      "label": "Progress and personal focus rhythm"
+      "label": "Focus timer"
+    },
+    {
+      "src": "./screenshots/progress-narrow-en.webp",
+      "sizes": "416x900",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Personal rhythm and progress"
+    },
+    {
+      "src": "./screenshots/progress-wide-en.webp",
+      "sizes": "1280x900",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Personal rhythm and progress"
     }
   ],
   "shortcuts": [
     {
+      "name": "Start 5 minutes",
+      "url": "/en.html?start=5",
+      "icons": [
+        {
+          "src": "./icons/icon-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Focus",
       "short_name": "Focus",
       "description": "Quick start or a ready-made scenario",
-      "url": "/english.html?tab=focus",
+      "url": "/en.html?tab=focus",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
-          "sizes": "192x192",
+          "src": "./icons/icon-96.png",
+          "sizes": "96x96",
           "type": "image/png"
         }
       ]
@@ -75,11 +100,11 @@
       "name": "Tasks",
       "short_name": "Tasks",
       "description": "Open the task list",
-      "url": "/english.html?tab=tasks",
+      "url": "/en.html?tab=tasks",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
-          "sizes": "192x192",
+          "src": "./icons/icon-96.png",
+          "sizes": "96x96",
           "type": "image/png"
         }
       ]
@@ -88,11 +113,11 @@
       "name": "Progress",
       "short_name": "Progress",
       "description": "Review focus sessions",
-      "url": "/english.html?tab=progress",
+      "url": "/en.html?tab=progress",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
-          "sizes": "192x192",
+          "src": "./icons/icon-96.png",
+          "sizes": "96x96",
           "type": "image/png"
         }
       ]

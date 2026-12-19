@@ -9,7 +9,6 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="JANDY" />
   <meta name="description" content="Начните задачу с 2 или 5 минут фокуса. JANDY помогает разбивать дела на маленькие шаги и хранит задачи на устройстве, без регистрации." />
-  <link rel="canonical" href="https://jandy-pwa.vercel.app/" />
   <meta property="og:url" content="https://jandy-pwa.vercel.app/" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="ru_RU" />
@@ -28,10 +27,14 @@
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
-  <link rel="preload" href="./fonts/Onest.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="./progress.css" />
+  <link rel="preload" href="./fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/styles.4cb62a3cdbaf.css" />
+  <link rel="stylesheet" href="/assets/progress.3f9dc8727350.css" />
   <title>JANDY — локальный планировщик и таймер фокуса</title>
+<link rel="canonical" href="https://jandy-pwa.vercel.app/" />
+<link rel="alternate" hreflang="ru" href="https://jandy-pwa.vercel.app/" />
+<link rel="alternate" hreflang="en" href="https://jandy-pwa.vercel.app/en.html" />
+<link rel="alternate" hreflang="x-default" href="https://jandy-pwa.vercel.app/" />
 </head>
 <body>
   <div class="app-shell" id="app">
@@ -101,8 +104,10 @@
             </div>
             <div role="group" aria-labelledby="settings-help-title">
               <p class="settings-group-label" id="settings-help-title" aria-hidden="true">Помощь и инструменты</p>
-              <a data-language-alt="en" lang="en" hreflang="en" href="/english.html" role="menuitem" class="menu-item-btn text-primary">English</a>
+              <a data-language-alt="en" lang="en" hreflang="en" href="/en.html" role="menuitem" class="menu-item-btn text-primary">English</a>
               <a href="/about.html" role="menuitem" class="menu-item-btn text-primary">Как устроен JANDY</a>
+              <button id="train-reset" role="menuitem" class="menu-item-btn text-primary">Сбросить обучение модели</button>
+              <button id="key-help" role="menuitem" class="menu-item-btn text-primary">Горячие клавиши · ?</button>
               <button id="menu-help-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Как это работает</button>
               <button id="install-pwa-btn" type="button" role="menuitem" class="hidden menu-item-btn text-primary">Установить JANDY</button>
               <button id="llm-settings-btn" type="button" role="menuitem" aria-label="Умная разбивка: локально" aria-haspopup="dialog" class="menu-item-btn text-primary">
@@ -186,8 +191,6 @@
     <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="hidden fixed left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-[12.5px] font-medium glass-modal-panel toast-bar"></div>
   </div>
 
-  <script src="./ml-client.js" defer></script>
-  <script src="./progress.js" defer></script>
-  <script src="./app.js" defer></script>
+  <script type="module" src="/assets/app.COPZGPUH.js"></script>
 </body>
 </html>
