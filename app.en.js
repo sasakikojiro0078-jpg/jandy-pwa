@@ -65,15 +65,15 @@
   </svg>`;
 
   const LOGO_LIGHT_SVG = `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" width="34" height="34" aria-hidden="true">
-    <circle cx="30" cy="11.5" r="4.8" stroke="#1B3828" stroke-width="3.2"/>
-    <path d="M21 20.5H39" stroke="#1B3828" stroke-width="3.2" stroke-linecap="round"/>
-    <path d="M30 16.5V52.5L26.5 49.5V16.5H30Z" fill="#1B3828"/>
-    <path d="M30 16.5H33.5V49.5L30 52.5V16.5Z" fill="#B84B2A"/>
-    <path d="M12.5 34.5L15 41C17.8 48.2 23.4 52.5 30 53.5V47.8C25.2 47 21.4 43.8 19.3 38.6L17.4 33.8L12.5 34.5Z" fill="#1B3828"/>
-    <path d="M10.2 38.2L12.8 29.8L20 34.8L10.2 38.2Z" fill="#1B3828"/>
-    <path d="M47.5 34.5L45 41C42.2 48.2 36.6 52.5 30 53.5V47.8C34.8 47 38.6 43.8 40.7 38.6L42.6 33.8L47.5 34.5Z" fill="#B84B2A"/>
-    <path d="M49.8 38.2L47.2 29.8L40 34.8L49.8 38.2Z" fill="#B84B2A"/>
-    <path d="M44 26L47.6 37.4L59 41L47.6 44.6L44 56L40.4 44.6L29 41L40.4 37.4L44 26Z" fill="#FFFFFF" stroke="#1B3828" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="30" cy="11.5" r="4.8" stroke="#253F8E" stroke-width="3.2"/>
+    <path d="M21 20.5H39" stroke="#253F8E" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M30 16.5V52.5L26.5 49.5V16.5H30Z" fill="#253F8E"/>
+    <path d="M30 16.5H33.5V49.5L30 52.5V16.5Z" fill="#4765DB"/>
+    <path d="M12.5 34.5L15 41C17.8 48.2 23.4 52.5 30 53.5V47.8C25.2 47 21.4 43.8 19.3 38.6L17.4 33.8L12.5 34.5Z" fill="#253F8E"/>
+    <path d="M10.2 38.2L12.8 29.8L20 34.8L10.2 38.2Z" fill="#253F8E"/>
+    <path d="M47.5 34.5L45 41C42.2 48.2 36.6 52.5 30 53.5V47.8C34.8 47 38.6 43.8 40.7 38.6L42.6 33.8L47.5 34.5Z" fill="#4765DB"/>
+    <path d="M49.8 38.2L47.2 29.8L40 34.8L49.8 38.2Z" fill="#4765DB"/>
+    <path d="M44 26L47.6 37.4L59 41L47.6 44.6L44 56L40.4 44.6L29 41L40.4 37.4L44 26Z" fill="#FFFFFF" stroke="#253F8E" stroke-width="2.2" stroke-linejoin="round"/>
     <path d="M44 28.5L46.8 38.2L56.5 41L46.8 43.8L44 53.5V28.5Z" fill="#F3D6CA"/>
   </svg>`;
 
@@ -211,7 +211,7 @@
   // P0-4: Clean zero default state (no fake demo pollution)
   function createDefaultState() {
     return {
-      theme: 'dark',
+      theme: 'system',
       devMode: false,
       navTab: 'dialog',
       focusView: 'home',
@@ -281,7 +281,7 @@
   // Ephemeral UI state (not persisted)
   let taskSearchQuery = '';
   let taskStatusFilter = 'active'; // 'active' | 'completed' | 'all'
-  let taskProjectFilter = 'all';
+  let taskProjectFilter = '';
 
   /* ---- Helpers ---- */
   function pluralizeRu(n, one, _few, many) {
@@ -527,7 +527,7 @@
     const base = createDefaultState();
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return base;
 
-    base.theme = parsed.theme === 'light' ? 'light' : 'dark';
+    if (['light', 'dark', 'system'].includes(parsed.theme)) base.theme = parsed.theme;
     base.devMode = Boolean(parsed.devMode);
     base.navTab = VALID_TABS.includes(parsed.navTab) ? parsed.navTab : 'dialog';
     base.focusView = VALID_FOCUS_VIEWS.includes(parsed.focusView) ? parsed.focusView : 'home';
@@ -762,8 +762,8 @@
   /* ---- Audit #2: Local Error Ring Buffer (Zero Telemetry) ---- */
   const ERROR_LOG_KEY = 'jandy_error_log_v1';
   const MAX_ERROR_LOGS = 50;
-  const APP_VERSION = '2.1.9';
-  const RELEASE_SUMMARY = 'Easier installation and navigation, safer backup recovery and new task exports.';
+  const APP_VERSION = '2.2.0';
+  const RELEASE_SUMMARY = 'Updated design, system theme and a new task filter panel.';
 
   function readErrorLogs() {
     try {
@@ -1975,7 +1975,13 @@
       <ol class="space-y-2 pl-5 text-[13.5px] text-primary${animateSteps ? ' animate-question' : ''}" aria-label="Three steps for your task">
         ${steps.map(step => `<li>${escHtml(step)}</li>`).join('')}
       </ol>
+      <button type="button" id="clear-scenario" class="text-accent">Clear selection</button>
     </section>`;
+  }
+
+  function clearFocusScenario() {
+    focusScenarioIndex = null;
+    render({ focusSelector: '#home-scenario-btn' });
   }
 
   function openFocusStart(triggerEl, seconds) {
@@ -2001,8 +2007,8 @@
         ${close}
       </div>
       <div class="space-y-2">
-        <button type="button" id="focus-ready" class="glass-tile w-full p-3 text-left min-h-54 text-primary">Ready-made scenario</button>
-        <button type="button" id="focus-own" class="glass-tile w-full p-3 text-left min-h-54 text-primary">My own task</button>
+        <button type="button" id="focus-ready" class="glass-tile w-full p-3 text-left min-h-54 text-primary">${ic('layers', 20)} Ready-made scenario</button>
+        <button type="button" id="focus-own" class="glass-tile w-full p-3 text-left min-h-54 text-primary">${ic('edit', 20)} My own task</button>
       </div>
     `, null, triggerEl);
     document.getElementById('close-focus-start').onclick = () => closeModal();
@@ -2070,8 +2076,7 @@
       }
       const startLabel = document.getElementById('focus-start-caption');
       if (startLabel) startLabel.textContent = 'Start the first step';
-      const startHint = document.getElementById('focus-start-hint');
-      if (startHint) startHint.textContent = '5 minutes of focus';
+      document.getElementById('clear-scenario').onclick = clearFocusScenario;
       document.getElementById('quick-start-5m-btn')?.focus();
     };
   }
@@ -2435,6 +2440,7 @@
     }
     modalEnterHandler = onEnterSubmit;
     panel.innerHTML = html;
+    panel.scrollTop = 0;
     backdrop.inert = false;
     backdrop.classList.remove('hidden');
     const focusables = getFocusableInModal();
@@ -3107,8 +3113,10 @@
       }
       state.customProjects.push(name);
       taskProjectFilter = name;
+      taskSearchQuery = '';
+      taskStatusFilter = 'active';
       closeModal(true);
-      render();
+      render({ focusSelector: '#tasks-add-btn' });
       showToast(`Project “${name}” added`);
     };
     openModal(`
@@ -3282,7 +3290,7 @@
       state.tasks = state.tasks.filter(t => t.id !== taskId);
       if (wasActiveId) state.activeTaskId = null;
       closeModal(true);
-      render({ focusSelector: '#quick-add-task-input' });
+      render({ focusSelector: '#tasks-add-btn' });
       if (removedTask) {
         showToast('Task deleted', () => {
           const idx = Math.min(removedIndex, state.tasks.length);
@@ -3553,6 +3561,7 @@
   /* ---- Icons & SVG Waves (Zero inline style attributes in SVG) ---- */
   let curveSeq = 0;
   const ICONS = {
+    chevron: '<path d="m9 6 6 6-6 6"/>',
     close: '<path d="m6 6 12 12M18 6 6 18"/>',
     task: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
     meaning: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>',
@@ -3776,7 +3785,7 @@
 
   /* ---- Views: Focus Tab ---- */
   function renderFocusMaritimeScene() {
-    return `<svg class="maritime-feature-scene" viewBox="0 0 376 225" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    return `<svg class="maritime-feature-scene" viewBox="0 19 376 188" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
 <linearGradient id="focus-scene-sky" x2=".8" y2="1"><stop stop-color="var(--focus-scene-sky-high, #0e1b2a)"/><stop offset=".62" stop-color="var(--focus-scene-sky-middle, #183340)"/><stop offset="1" stop-color="var(--focus-scene-sky-low, #0c1822)"/></linearGradient>
 <linearGradient id="focus-scene-sea" x2=".25" y2="1"><stop stop-color="var(--focus-scene-sea-high, #294650)"/><stop offset="1" stop-color="var(--focus-scene-sea-low, #0d1b28)"/></linearGradient>
 <linearGradient id="focus-scene-beam" x1="1" x2="0"><stop stop-color="#ffc98a" stop-opacity=".82"/><stop offset=".48" stop-color="#ffd297" stop-opacity=".19"/><stop offset="1" stop-color="#ffe6bb" stop-opacity="0"/></linearGradient>
@@ -3784,31 +3793,31 @@
 <linearGradient id="focus-scene-tower"><stop stop-color="var(--focus-scene-tower-shadow, #809ca5)"/><stop offset=".5" stop-color="var(--focus-scene-tower-front, #f2dfc6)"/><stop offset="1" stop-color="var(--focus-scene-tower-warm, #c29977)"/></linearGradient>
 <radialGradient id="focus-scene-halo"><stop stop-color="#ffd591" stop-opacity=".63"/><stop offset="1" stop-color="#ffd591" stop-opacity="0"/></radialGradient></defs>
 <path d="M0 0H376V225H0Z" fill="url(#focus-scene-sky)"/>
-<g fill="var(--focus-scene-sky-sparks, #d9fbef)" opacity=".55"><circle cx="77" cy="51" r="1"/><circle cx="143" cy="32" r="1.1"/><circle cx="188" cy="62" r=".9"/><circle cx="207" cy="35" r="1.4"/><circle cx="327" cy="34" r=".9"/><circle cx="356" cy="63" r="1"/><circle cx="47" cy="94" r=".8"/></g>
-<path d="M0 149Q72 111 147 144T273 135Q329 124 376 153V225H0Z" fill="url(#focus-scene-sea)"/>
-<g fill="none" stroke="var(--focus-scene-waves, #71a7ad)" opacity=".32"><path d="M-10 178Q44 156 94 171T197 165T320 157Q352 158 389 174"/><path d="M-10 192Q30 177 66 189T164 186T286 176T389 190"/><path d="M10 211Q79 193 128 205T233 201T360 199"/></g>
+<g class="night-sky" fill="#eff4ff">
+  <path d="M64 36l1.5 6 6 1.5-6 1.5-1.5 6-1.5-6-6-1.5 6-1.5zM214 57l1 4 4 1-4 1-1 4-1-4-4-1 4-1z"/>
+  <circle cx="22" cy="75" r="1.2"/><circle cx="141" cy="56" r="1"/><circle cx="106" cy="82" r="1.4"/>
+  <circle cx="175" cy="31" r="1.3"/><circle cx="246" cy="44" r="1"/><circle cx="332" cy="43" r="1.5"/><circle cx="359" cy="71" r="1"/>
+</g>
+<g class="day-sky" fill="#fff" opacity=".78"><path d="M0 70h87q-3-6-16-6-13-23-33-7-9-2-17 8H0zM312 82h64V66q-16-3-25 8-9-4-16 5zM146 62h58q-2-4-15-4-9-12-22 0-16 1-21 4"/></g>
+<circle cx="180" cy="99" r="42" fill="var(--sun)" opacity=".13"/>
+<circle cx="180" cy="99" r="29" fill="var(--sun)"/>
+<path d="M0 75l27 14 17-3 40 16 29-7 47 21 17-2 38 8 58-31 30 12 49-16 24 4v49H0Z" fill="var(--far-shore)"/>
+<path d="M0 89l46 17 20-3 45 15 24 2 36 11H0zm215 42 49-17 19 3 36-16 13 2 44-28v62Z" fill="var(--near-shore)"/>
+<path d="M0 129H376V225H0Z" fill="url(#focus-scene-sea)"/>
+<path d="M0 112l21 4 26 13 22 6H0zm376 10-24 7-28 6h52z" fill="var(--near-shore)"/>
+<g stroke="var(--sun)" fill="none" stroke-width="2" stroke-linecap="round" opacity=".74">
+  <path d="M153 132h52m-44 5h36m-45 6h40m4 0h7m-35 7h29m-23 6h11m-18 7h19m6 4h7m-27 6h13m-12 13h10"/>
+</g>
+<path d="M14 150h34m11-9h22m-50 30h42m122 12h32m-29-29h23m4-12h12m-111 53h38m45 2h70m27-4h46m-7-26h20m-344 23h43" stroke="white" opacity=".45" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M85 71q6-2 10 4 3-7 10-7m6-15q4-1 7 3 2-5 7-5m-1 28q3-2 6 2 1-4 5-4" fill="none" stroke="var(--birds)" stroke-width="1.8" stroke-linecap="round"/>
 <path class="lighthouse-beam" d="M283 75L70 39 70 117 283 82Z" fill="url(#focus-scene-beam)"/><circle class="lighthouse-beam" cx="286" cy="78" r="32" fill="url(#focus-scene-halo)"/>
 <path d="M240 175l20-15 16-2 16-8 30 3 17 12-6 9-35 8z" fill="var(--focus-scene-rock-top, #213c45)" stroke="#506165"/><path d="M240 175l58 7 35-8-11 10-53 5z" fill="var(--focus-scene-rock-face, #102433)"/>
-<path d="M268 157l7-64h22l10 64z" fill="url(#focus-scene-tower)"/><path d="M297 93l8-5 12 62-10 7z" fill="#937965"/><path d="M272 119h29l9-5 2 11-10 7h-32zm-3 25h35l9-7 3 11-9 9h-39z" fill="#b26446"/><path d="M270 93h31l6-5h-31z" fill="#dad2b4"/>
+<path d="M268 157l7-64h22l10 64z" fill="url(#focus-scene-tower)"/><path d="M297 93l8-5 12 62-10 7z" fill="#937965"/><path d="M272 119h29l9-5 2 11-10 7h-32zm-3 25h35l9-7 3 11-9 9h-39z" fill="#df674e"/><path d="M270 93h31l6-5h-31z" fill="#dad2b4"/>
 <path d="M277 70h19v19h-19z" fill="#ffd594" stroke="#e6b782"/><path d="M296 70l7-6v20l-7 5z" fill="#e29b58"/><path d="M271 70l16-15 15 13-4 3z" fill="#e8ab88"/><path d="M287 55l8-5 15 14-8 4z" fill="#ae725a"/><path d="M286 72v16" stroke="#fff4d0" stroke-width="1.2"/>
-<g transform="translate(92 124) rotate(-4)"><g class="ship-sail-bob"><path d="M2 37l18-8h53l15 5-13 11H17z" fill="#9ac2c1"/><path d="M2 37h86L72 55H18Q7 52 2 37" fill="url(#focus-scene-hull)" stroke="#a0cacc" stroke-width="1"/><path d="M17 46h62l-7 9H18z" fill="#1e3f55"/><path d="M20 36l6-13h39l7 13z" fill="#bcd9d2" stroke="#678b92"/><path d="M65 23l10-4 8 12-11 5z" fill="#597c86"/><path d="M29 23l5-10h24l6 10z" fill="#d8e9de"/><path d="M58 13l9-4 8 10-11 4z" fill="#799fa4"/><path d="M30 27h31m-25-11h19" stroke="#294b58" stroke-width="3" stroke-linecap="round"/><path d="M45 13V0" stroke="#dfebe3" stroke-width="2"/><path d="M46 1l13-3-3 6-10 1z" fill="#b7e8d7"/></g></g>
-<path d="M50 181q22-10 47-4m40 7q34-4 64-8" fill="none" stroke="#adcbc6" stroke-opacity=".67" stroke-linecap="round" stroke-width="1.4"/>
+<g transform="translate(58 120) rotate(-4)"><g class="ship-sail-bob"><path d="M2 37l18-8h53l15 5-13 11H17z" fill="#adc7fa"/><path d="M2 37h86L72 55H18Q7 52 2 37" fill="url(#focus-scene-hull)" stroke="#a0cacc" stroke-width="1"/><path d="M17 46h62l-7 9H18z" fill="#243977"/><path d="M20 36l6-13h39l7 13z" fill="#f8f6f1" stroke="#678b92"/><path d="M65 23l10-4 8 12-11 5z" fill="#526eae"/><path d="M29 23l5-10h24l6 10z" fill="#fff9ed"/><path d="M58 13l9-4 8 10-11 4z" fill="#8199cc"/><path d="M30 27h31m-25-11h19" stroke="#2b488b" stroke-width="3" stroke-linecap="round"/><path d="M45 13V0" stroke="#dfebe3" stroke-width="2"/><path d="M46 1l13-3-3 6-10 1z" fill="#ff755b"/></g></g>
+<path d="M18 176q26-8 52-5m28 5q34-4 58-8" fill="none" stroke="#adcbc6" stroke-opacity=".67" stroke-linecap="round" stroke-width="1.4"/>
 </svg>
     `;
-  }
-
-  function renderQuietFocusScene() {
-    return `<svg class="quiet-focus-scene" viewBox="0 0 172 106" aria-hidden="true">
-      <g fill="none" stroke="#456d61" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M5 87q20-6 42 0t41 0 41 0 38-2M17 98q20-5 39-1t41 0 51-1"/>
-        <path d="m22 75 65 0-11 11H35zM37 65h34l11 10H28zM45 56h18l7 9H39zM53 56V37l14 5-14 4"/>
-        <path d="M117 81l3-46h12l6 46zM119 49h16m-17 16h18m-16-30v-8h13v8m-14-8 7-10 8 10"/>
-      </g>
-      <g fill="none" stroke="#a56838" stroke-width="1.5" stroke-linecap="round">
-        <path d="m120 29-29-12m29 15-33 6"/>
-      </g>
-      <circle cx="151" cy="24" r="6" fill="#d7a475"/>
-    </svg>`;
   }
 
   function renderFocusHome(anim) {
@@ -3859,21 +3868,10 @@
         </div>`;
     }
 
-    // P0-4: Optional demo button when user starts from clean slate
-    const emptyOnboardingHtml = (state.tasks.length === 0 && state.victoriesArchive.length === 0)
-      ? `<div class="glass-static p-3.5 flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <div class="text-[13.5px] font-medium text-primary">A clean slate</div>
-            <div class="text-[12px] text-secondary mt-0.5">Want to see sample tasks and progress?</div>
-          </div>
-          <button type="button" id="home-load-demo-btn" class="glass-badge touch-badge-btn shrink-0">Demo</button>
-        </div>`
-      : '';
-
     const quickTasksHtml = activeTasks.length
       ? `<div class="space-y-2 pt-0.5">
           <div class="flex items-center justify-between px-1">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">Start a task in one tap</span>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">From your tasks</span>
             <span class="text-[11px] text-muted">${activeTasks.length} ${pluralizeRu(activeTasks.length, 'task', 'tasks', 'tasks')}</span>
           </div>
           ${activeTasks.slice(0, 3).map(t => {
@@ -3889,44 +3887,35 @@
         </div>`
       : '';
 
-    return `<div class="night-quiet-home dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
+    return `<div class="focus-home dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
       ${returnBanner}
       ${missedAlarmBanner}
       ${alarmBanner}
       ${renderIosPwaHintCard(true)}
-      <section class="night-quiet-hero" aria-labelledby="focus-heading">
-        <div class="night-quiet-copy">
-          <h2 id="focus-heading" class="maritime-feature-title" tabindex="-1">${state.theme === 'light' ? 'What will you<br>start now?' : 'One task.<br>Five minutes.'}</h2>
-          <p class="maritime-feature-intro">${state.theme === 'light' ? 'One small step is enough.' : 'Pick a starting point.'}</p>
-        </div>
-        <div class="night-quiet-art" aria-hidden="true">
-          ${state.theme === 'light' ? renderQuietFocusScene() : renderFocusMaritimeScene()}
-        </div>
-      </section>
-
-      <section class="maritime-feature-actions night-quiet-actions" aria-label="Choose an action">
-        <button type="button" id="quick-start-5m-btn" class="glass-tile maritime-feature-action maritime-feature-start">
-          <span class="maritime-feature-icon" aria-hidden="true">${ic('play', 16)}</span>
-          <span class="maritime-feature-action-copy">
-            <span id="focus-start-caption" class="maritime-feature-action-title">${focusScenarioIndex === null ? 'Start for 5 minutes' : 'Start the first step'}</span>
-            <span id="focus-start-hint" class="maritime-feature-action-hint">${focusScenarioIndex === null ? 'Ready-made scenario or your own task' : '5 minutes of focus'}</span>
-          </span>
-          <span class="night-action-arrow night-action-arrow-launch" aria-hidden="true">→</span>
-        </button>
-        <div class="night-quiet-alternates">
-          <button type="button" id="home-scenario-btn" class="glass-tile maritime-feature-action maritime-feature-picker" aria-haspopup="dialog" aria-controls="modal-panel">
-            <span class="maritime-feature-action-copy">
-              <span class="maritime-feature-action-title">Choose a scenario</span>
-              <span class="maritime-feature-action-hint">${LOCAL_SCENARIOS.length} scenarios · 3 steps each</span>
-            </span>
-            <span class="night-action-arrow" aria-hidden="true">›</span>
+      <section class="focus-card glass-hero" aria-labelledby="focus-heading">
+        ${renderFocusMaritimeScene()}
+        <div class="focus-copy">
+          <h2 id="focus-heading" tabindex="-1">Five minutes of focus</h2>
+          <p class="text-secondary">Pick one task. When the timer ends, decide whether to keep going.</p>
+          <div id="home-breakdown-result" aria-live="polite">${renderFocusScenarioPreview()}</div>
+          <button type="button" id="quick-start-5m-btn" class="cta-primary">
+            ${ic('play', 20)}
+            <span id="focus-start-caption">${focusScenarioIndex === null ? 'Start for 5 minutes' : 'Start the first step'}</span>
           </button>
-          <button type="button" id="hard-start-btn" class="maritime-feature-brief">Try 2 minutes<span class="night-action-arrow" aria-hidden="true">›</span></button>
         </div>
-        <div id="home-breakdown-result" class="scenario-preview-host" aria-live="polite">${renderFocusScenarioPreview()}</div>
       </section>
-
-      ${emptyOnboardingHtml}
+      <section class="focus-options" aria-label="Choose an action">
+        <button type="button" id="home-scenario-btn" class="glass-tile" aria-haspopup="dialog" aria-controls="modal-panel">
+          <span class="option-icon">${ic('layers', 22)}</span>
+          <span><strong>Choose a scenario</strong><small>${LOCAL_SCENARIOS.length} presets with 3 steps each</small></span>
+          ${ic('chevron', 20)}
+        </button>
+        <button type="button" id="hard-start-btn" class="glass-tile">
+          <span class="option-icon">${ic('clock', 22)}</span>
+          <span><strong>Try 2 minutes</strong><small>For days when starting feels hard</small></span>
+          ${ic('chevron', 20)}
+        </button>
+      </section>
       ${quickTasksHtml}
     </div>`;
   }
@@ -4421,18 +4410,96 @@
     return renderFocusHome(anim);
   }
 
-  /* ---- Tab: Tasks (P2-4: Search, Status Filters, Project Filters, Custom Projects) ---- */
-  function renderTasksTab(anim) {
-    const activeTasks = state.tasks.filter(t => !t.completed);
-    const activeCount = activeTasks.length;
-    const doneCount = state.tasks.length - activeCount;
-    const allProjects = getAllProjects();
+  /* ---- Tasks ---- */
+  function taskProjectOptions(selected) {
+    return getAllProjects().map(p =>
+      `<option value="${escHtml(p)}" ${p === selected ? 'selected' : ''}>${escHtml(projectLabel(p))}</option>`
+    ).join('');
+  }
 
+  function openNewTaskSheet(trigger) {
+    const add = () => {
+      const input = document.getElementById('quick-add-task-input');
+      const title = safeStr(input.value.trim(), '', MAX_TITLE_LEN);
+      if (!title) { showToast('Enter a task title'); input.focus(); return; }
+      if (state.tasks.length >= MAX_TASKS) { showToast(`Reached the limit of ${MAX_TASKS} tasks`); return; }
+      const today = getLocalDateIso(0);
+      const project = document.getElementById('quick-add-project').value;
+      state.tasks.unshift({
+        id: 'task-' + Date.now(), title, project,
+        time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+        completed: false, createdAt: today, lastTouchedAt: today,
+        stepsDone: 0, meaning: '', reward: '', subtasks: []
+      });
+      // Keep the newly added task visible when a search or filter was active.
+      if (taskStatusFilter === 'completed') taskStatusFilter = 'active';
+      if (taskProjectFilter) taskProjectFilter = project;
+      taskSearchQuery = '';
+      closeModal(true);
+      render({ focusSelector: '#tasks-add-btn', scrollToSelector: '.task-card' });
+      showToast('Task added');
+    };
+    openModal(`
+      <div class="tasks-sheet">
+        <div class="flex items-center justify-between gap-3">
+          <h3 id="modal-title">New task</h3>${modalCloseButton('close-new-task')}
+        </div>
+        <label>Task title
+          <input id="quick-add-task-input" class="glass-inset" placeholder="What needs doing?" type="text" maxlength="${MAX_TITLE_LEN}" enterkeyhint="done" />
+        </label>
+        <label>Project
+          <select id="quick-add-project" class="glass-inset">${taskProjectOptions(taskProjectFilter || 'Личное')}</select>
+        </label>
+        <button id="quick-add-task-btn" class="tasks-primary" type="button">Add task</button>
+      </div>`, add, trigger);
+    document.getElementById('close-new-task').onclick = () => closeModal();
+    document.getElementById('quick-add-task-btn').onclick = add;
+  }
+
+  const TASK_STATUS_LABELS = {active: 'Active', completed: 'Completed', all: 'All tasks'};
+
+  function openTaskFilters(trigger) {
+    const active = state.tasks.filter(t => !t.completed).length;
+    const counts = {active, completed: state.tasks.length - active, all: state.tasks.length};
+    openModal(`
+      <div class="tasks-sheet">
+        <div class="flex items-center justify-between gap-3">
+          <h3 id="modal-title">Filters</h3>${modalCloseButton('close-task-filters')}
+        </div>
+        <label>Status
+          <select id="task-status-filter" class="glass-inset">
+            ${Object.entries(TASK_STATUS_LABELS).map(([key, label]) =>
+              `<option value="${key}" ${key === taskStatusFilter ? 'selected' : ''}>${label} (${counts[key]})</option>`).join('')}
+          </select>
+        </label>
+        <label>Project
+          <select id="task-project-filter" class="glass-inset">
+            <option value="">All projects</option>${taskProjectOptions(taskProjectFilter)}
+          </select>
+        </label>
+        <button type="button" id="add-project-btn" class="tasks-secondary">${ic('plus', 18)} New project</button>
+        <button type="button" id="apply-task-filters" class="tasks-primary">Apply</button>
+      </div>`, null, trigger);
+    document.getElementById('close-task-filters').onclick = () => closeModal();
+    document.getElementById('add-project-btn').onclick = () => openCreateProjectModal(trigger);
+    document.getElementById('apply-task-filters').onclick = () => {
+      taskStatusFilter = document.getElementById('task-status-filter').value;
+      taskProjectFilter = document.getElementById('task-project-filter').value;
+      closeModal(true);
+      render({ focusSelector: '#tasks-filter-btn' });
+    };
+  }
+
+  function renderTasksTab(anim) {
+    const activeCount = state.tasks.filter(t => !t.completed).length;
+    const firstTask = !state.tasks.length;
+    const p = taskProjectFilter;
+    const status = TASK_STATUS_LABELS[taskStatusFilter];
     const q = taskSearchQuery.trim().toLowerCase();
     const filteredTasks = state.tasks.filter(t => {
       if (taskStatusFilter === 'active' && t.completed) return false;
       if (taskStatusFilter === 'completed' && !t.completed) return false;
-      if (taskProjectFilter !== 'all' && t.project !== taskProjectFilter) return false;
+      if (taskProjectFilter && t.project !== taskProjectFilter) return false;
       if (q) {
         const hay = `${t.title} ${projectLabel(t.project)} ${t.meaning || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -4444,20 +4511,9 @@
       ? `<button type="button" id="pick-for-me-btn" class="glass-badge glass-chip flex items-center gap-1.5 font-medium">${ic('shuffle', 14)} <span>Choose for me</span></button>`
       : '';
 
-    const statusFiltersHtml = `
-      <div class="flex items-center gap-1.5 flex-wrap">
-        <button type="button" data-status-filter="active" aria-pressed="${taskStatusFilter === 'active'}" class="filter-pill ${taskStatusFilter === 'active' ? 'active' : ''}">Active (${activeCount})</button>
-        <button type="button" data-status-filter="completed" aria-pressed="${taskStatusFilter === 'completed'}" class="filter-pill ${taskStatusFilter === 'completed' ? 'active' : ''}">Done (${doneCount})</button>
-        <button type="button" data-status-filter="all" aria-pressed="${taskStatusFilter === 'all'}" class="filter-pill ${taskStatusFilter === 'all' ? 'active' : ''}">All (${state.tasks.length})</button>
-      </div>`;
-
-    const projectFiltersHtml = `
-      <div class="flex items-center gap-1.5 flex-wrap">
-        <button type="button" data-project-filter="all" aria-pressed="${taskProjectFilter === 'all'}" class="filter-pill ${taskProjectFilter === 'all' ? 'active' : ''}">All projects</button>
-        ${allProjects.map(p => `<button type="button" data-project-filter="${escHtml(p)}" aria-pressed="${taskProjectFilter === p}" class="filter-pill ${taskProjectFilter === p ? 'active' : ''}">${escHtml(projectLabel(p))}</button>`).join('')}
-        <button type="button" id="add-project-btn" class="filter-pill">+ Project</button>
-      </div>`;
-
+    const addTaskBtn = `<button type="button" id="tasks-add-btn" class="tasks-primary" aria-haspopup="dialog">${ic('plus', 20, 2.2)} Add task</button>`;
+    const emptyTitle = firstTask ? 'Where shall we start?' : q ? 'No results'
+      : (taskStatusFilter === 'completed' ? 'No completed tasks yet.' : 'No tasks match these filters.');
     const list = filteredTasks.length
       ? filteredTasks.map(task => {
         const waitDays = !task.completed ? daysSinceIso(task.lastTouchedAt || task.createdAt) : 0;
@@ -4476,53 +4532,63 @@
             <button type="button" data-toggle-task="${escHtml(task.id)}" role="checkbox" aria-checked="${task.completed}" aria-label="Mark “${escHtml(task.title)}” complete" class="glass-checkbox">
               <span class="glass-checkbox-circle">${task.completed ? ic('check', 13, 3) : ''}</span>
             </button>
-            <div class="flex-1 min-w-0 text-[15px] font-medium leading-snug word-break-wrap ${task.completed ? 'line-through text-muted' : 'text-primary'}">${escHtml(task.title)}</div>
+            <div class="flex-1 min-w-0 text-[16px] font-semibold leading-snug word-break-wrap ${task.completed ? 'line-through text-muted' : 'text-primary'}">${escHtml(task.title)}</div>
+            <button type="button" data-edit-task-id="${escHtml(task.id)}" class="glass-orb w-11 h-11 flex items-center justify-center cursor-pointer hover:opacity-80 text-secondary" title="Edit" aria-label="Edit “${escHtml(task.title)}”">${ic('edit', 16)}</button>
           </div>
           <div class="flex items-center justify-between gap-2 flex-wrap pl-1">
-            <div class="flex items-center gap-1.5 flex-wrap">
+            <div class="task-details">
               <span class="text-[12px] text-secondary">${escHtml(formatTaskDateLabel(task))} · ${escHtml(task.time)}${stepsMeta}${subCount}</span>
               <span class="glass-badge">${escHtml(projectLabel(task.project))}</span>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              ${!task.completed ? `<button type="button" data-start-task-id="${escHtml(task.id)}" class="glass-badge glass-chip font-medium">Focus ›</button>` : ''}
-              <button type="button" data-edit-task-id="${escHtml(task.id)}" class="glass-orb w-11 h-11 flex items-center justify-center cursor-pointer hover:opacity-80 text-secondary" title="Edit" aria-label="Edit “${escHtml(task.title)}”">${ic('edit', 16)}</button>
-            </div>
+            ${!task.completed ? `<button type="button" data-start-task-id="${escHtml(task.id)}" class="glass-badge glass-chip font-medium">Focus ›</button>` : ''}
           </div>
           ${staleBadge ? `<div class="pl-1">${staleBadge}</div>` : ''}
         </div>`;
       }).join('')
-      : `<div class="glass-static p-5 text-[13px] text-center space-y-2.5 text-muted">
-          <div>${state.tasks.length === 0 ? 'No tasks yet. Add your first one above.' : (!q && taskStatusFilter === 'completed' && taskProjectFilter === 'all' ? 'No completed tasks yet.' : 'No tasks match these filters.')}</div>
-          ${state.tasks.length === 0
-            ? `<button type="button" id="tasks-load-demo-btn" class="glass-badge touch-badge-btn">Load demo</button>`
-            : `<button type="button" id="tasks-reset-filters-btn" class="glass-badge touch-badge-btn">Show all tasks</button>`}
+      : `<div class="tasks-empty glass-static">
+          <svg width="164" height="112" viewBox="0 0 164 112" fill="none" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+            <ellipse cx="80" cy="58" rx="67" ry="48" fill="var(--accent-soft)"/>
+            <g stroke="var(--accent-primary)" stroke-width="2">
+              <path d="M18 47h10m-5-5v10m109-24h12m-6-6v12M34 19h6m-3-3v6"/>
+              <rect x="49" y="19" width="65" height="79" rx="10" transform="rotate(10 81 59)" fill="var(--accent-primary)" opacity=".28"/>
+              <g transform="rotate(-8 80 58)">
+                <rect x="48" y="13" width="63" height="82" rx="10" fill="var(--bg-surface)"/>
+                <rect x="67" y="8" width="25" height="11" rx="4" fill="var(--accent-soft)"/>
+                <path d="m59 36 3 3 7-8m-10 22 3 3 7-8m-10 22 3 3 7-8" stroke-width="3"/>
+                <path d="M77 36h21m-21 17h17m-17 17h12"/>
+              </g>
+              <path d="M97 86h42l-9 10h-24z" fill="var(--accent-primary)"/>
+              <path d="M116 82V56l-17 26zM121 82V64l13 18z" fill="var(--bg-surface)"/>
+              <path d="M85 98q8-5 16 0t16 0 16 0 16 0"/>
+            </g>
+          </svg>
+          <h3>${emptyTitle}</h3>
+          ${firstTask
+            ? `<p>Add one task, break it into steps and start with five minutes of focus.</p>${addTaskBtn}`
+            : `<button type="button" id="tasks-reset-filters-btn" class="tasks-secondary">Show all tasks</button>`}
         </div>`;
 
-    return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
-      <h2 id="tasks-heading" class="visually-hidden" tabindex="-1">Tasks</h2>
+    return `<div class="tasks-page dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 ${anim}">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <h2 id="tasks-heading" tabindex="-1">My tasks</h2>
+        ${pickForMeBtn}
+      </div>
       ${renderIosPwaHintCard(true)}
-      <div>
-        <label for="quick-add-task-input" class="block text-[12px] text-secondary mb-1.5 pl-1">New task</label>
-        <div class="glass-pill-input p-1 pl-4 flex items-center gap-1.5">
-          <input id="quick-add-task-input" type="text" placeholder="What needs doing?" class="flex-1 min-w-0 bg-transparent py-2.5 text-[16px] outline-none text-primary" />
-          <button type="button" id="quick-add-task-btn" class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer" title="Add task" aria-label="Add task">${ic('plus', 20, 2.4)}</button>
+      ${firstTask ? '' : `
+        <div class="flex items-center gap-2">
+          <div class="task-search glass-inset flex-1 min-w-0 flex items-center gap-2">
+            <span class="text-muted shrink-0">${ic('search', 19)}</span>
+            <input id="tasks-search-input" type="search" value="${escHtml(taskSearchQuery)}" placeholder="Search tasks" aria-label="Search tasks" class="task-search-input flex-1 min-w-0 bg-transparent text-primary" />
+          </div>
+          <button type="button" id="tasks-filter-btn" class="tasks-secondary" aria-haspopup="dialog" aria-label="Filters" title="Filters">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M3 7h4m6 0h8M3 17h9m6 0h3"/><circle cx="10" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
+            </svg>
+          </button>
         </div>
-      </div>
-
-      ${state.tasks.length > 0 ? `
-      <div class="task-search glass-inset px-3.5 py-1.5 flex items-center gap-2 radius-pill">
-        <span class="text-muted shrink-0">${ic('search', 16)}</span>
-        <input id="tasks-search-input" type="search" value="${escHtml(taskSearchQuery)}" placeholder="Search tasks and projects…" aria-label="Search tasks" class="task-search-input flex-1 min-w-0 bg-transparent py-2 text-[15px] outline-none text-primary" />
-      </div>
-      <div class="space-y-2">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          ${statusFiltersHtml}
-          ${pickForMeBtn}
-        </div>
-        ${projectFiltersHtml}
-      </div>` : ''}
-
-      <div class="space-y-2.5">${list}</div>
+        <p class="tasks-filter-summary" role="status">${status} · ${filteredTasks.length}${p ? ` · <span>${escHtml(projectLabel(p))}</span>` : ''}</p>`}
+      <div class="tasks-list">${list}</div>
+      ${firstTask ? '' : `<div class="tasks-dock">${addTaskBtn}</div>`}
     </div>`;
   }
 
@@ -4583,7 +4649,10 @@
               ${v.futureMotivationAnchor ? `<p class="progress-entry-note">“${escHtml(v.futureMotivationAnchor)}”</p>` : ''}
             </li>`).join('')}
         </ol>`
-      : '<p class="glass-static progress-empty text-secondary">After your first Focus session your steps will appear here.</p>';
+      : `<div class="glass-static progress-empty">
+          <p class="text-secondary">Your notes and focus time will appear here after your first session.</p>
+          <button type="button" class="cta-primary" id="progress-start">${ic('task',20)} Go to Focus</button>
+        </div>`;
 
     return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
       <section class="glass-hero maritime-progress-hero progress-snapshot" aria-labelledby="progress-heading">
@@ -4622,11 +4691,11 @@
     const activeTasks = state.tasks.filter(t => !t.completed);
     sidebar.innerHTML = `
       <div class="flex items-center justify-between px-1">
-        <h2 class="text-[13px] font-semibold uppercase tracking-wider text-secondary">To-do list</h2>
+        <h2 class="sidebar-heading">To-do list</h2>
         <span class="glass-badge mono">${activeTasks.length}</span>
       </div>
       <div class="glass-pill-input p-1 pl-3.5 flex items-center gap-1.5">
-        <input id="sidebar-add-task-input" type="text" placeholder="+ Quick add…" aria-label="Quickly add a task" class="flex-1 min-w-0 bg-transparent py-2 text-[14px] outline-none text-primary" />
+        <input id="sidebar-add-task-input" type="text" placeholder="New task" aria-label="Quickly add a task" class="flex-1 min-w-0 bg-transparent py-2 text-[14px] outline-none text-primary" />
         <button type="button" id="sidebar-add-task-btn" class="glass-orb glass-orb-primary w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer" title="Add" aria-label="Add task">${ic('plus', 18, 2.2)}</button>
       </div>
       <div class="space-y-2">
@@ -4641,7 +4710,7 @@
                 <button type="button" data-sidebar-edit-id="${escHtml(t.id)}" class="glass-orb w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer text-secondary" aria-label="Edit “${escHtml(t.title)}”">${ic('edit', 14)}</button>
               </div>`;
             }).join('')
-          : `<p class="text-[12.5px] text-muted px-1">No active tasks yet. Add one above or start a focus session.</p>`}
+          : `<p class="text-[12.5px] text-muted px-1">Add a task to start a timer for it with one click.</p>`}
       </div>
     `;
 
@@ -4695,19 +4764,40 @@
     return document.querySelector(TAB_HEADINGS[tab]) ? TAB_HEADINGS[tab] : '#main-content';
   }
 
-  function syncThemeUi() {
-    document.documentElement.classList.toggle('dark', state.theme === 'dark');
-    document.documentElement.classList.toggle('light', state.theme === 'light');
-    const themeLbl = document.getElementById('theme-label');
-    if (themeLbl) {
-      themeLbl.textContent = state.theme === 'dark' ? 'Dark' : 'Light';
-      themeLbl.closest('button').setAttribute('aria-label', `Theme: ${themeLbl.textContent}`);
-    }
-    const metaTheme = document.getElementById('meta-theme-color');
-    if (metaTheme) metaTheme.setAttribute('content', state.theme === 'dark' ? '#0a0d11' : '#fbf8f2');
-    const slot = document.getElementById('header-logo-slot');
-    if (slot) slot.innerHTML = state.theme === 'dark' ? LOGO_DARK_SVG : LOGO_LIGHT_SVG;
+  const systemScheme = window.matchMedia?.('(prefers-color-scheme: dark)');
+  const themeChoices = Array.from(document.querySelectorAll('.theme-picker [data-theme]'));
+
+  function isDarkTheme() {
+    return state.theme === 'system' ? Boolean(systemScheme?.matches) : state.theme === 'dark';
   }
+
+  function syncThemeUi() {
+    const dark = isDarkTheme();
+    document.documentElement.classList.toggle('dark', dark);
+    document.documentElement.classList.toggle('light', !dark);
+    themeChoices.forEach(btn => btn.setAttribute('aria-checked', String(btn.dataset.theme === state.theme)));
+    const metaTheme = document.getElementById('meta-theme-color');
+    if (metaTheme) metaTheme.setAttribute('content', dark ? '#0D1017' : '#F8F9FB');
+    const slot = document.getElementById('header-logo-slot');
+    if (slot) slot.innerHTML = dark ? LOGO_DARK_SVG : LOGO_LIGHT_SVG;
+  }
+
+  function onSystemSchemeChange() {
+    // Keep keyboard focus, unsaved edits and the timer intact.
+    if (state.theme === 'system') syncThemeUi();
+  }
+  if (systemScheme?.addEventListener) systemScheme.addEventListener('change', onSystemSchemeChange);
+  else systemScheme?.addListener?.(onSystemSchemeChange);
+
+  function syncOfflineNotice() {
+    const notice = document.getElementById('offline-notice');
+    const offline = navigator.onLine === false;
+    notice.classList.toggle('is-offline', offline);
+    notice.querySelector('span').textContent = offline ? 'Offline. Tasks and the timer still work on this device.' : '';
+  }
+  window.addEventListener('online', syncOfflineNotice);
+  window.addEventListener('offline', syncOfflineNotice);
+  window.addEventListener('pageshow', syncOfflineNotice);
 
   function updateChrome() {
     const labels = { dialog: 'Focus', tasks: 'Tasks', counter: 'Progress' };
@@ -4906,10 +4996,10 @@
       };
     });
 
-    const homeLoadDemo = document.getElementById('home-load-demo-btn');
-    if (homeLoadDemo) homeLoadDemo.onclick = loadDemoExample;
-    const tasksLoadDemo = document.getElementById('tasks-load-demo-btn');
-    if (tasksLoadDemo) tasksLoadDemo.onclick = loadDemoExample;
+    const resetScenario = document.getElementById('clear-scenario');
+    if (resetScenario) resetScenario.onclick = clearFocusScenario;
+    const progressStart = document.getElementById('progress-start');
+    if (progressStart) progressStart.onclick = () => visitNavTab('dialog', false, true);
 
     // Home screen
     const dismissReturn = document.getElementById('dismiss-return-banner');
@@ -5337,35 +5427,10 @@
     };
 
     // Tasks tab (P2-4: Search, filters, custom projects)
-    const quickAddInput = document.getElementById('quick-add-task-input');
-    const quickAddBtn = document.getElementById('quick-add-task-btn');
-    const addQuickTask = () => {
-      const title = safeStr(quickAddInput ? quickAddInput.value.trim() : '', '', MAX_TITLE_LEN);
-      if (!title) { showToast('Enter a task title'); return; }
-      if (state.tasks.length >= MAX_TASKS) { showToast(`Reached the limit of ${MAX_TASKS} tasks`); return; }
-      const today = getLocalDateIso(0);
-      const targetProj = taskProjectFilter !== 'all' ? taskProjectFilter : 'Личное';
-      state.tasks.unshift({
-        id: 'task-' + Date.now(),
-        title,
-        time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-        project: targetProj,
-        completed: false,
-        createdAt: today,
-        lastTouchedAt: today,
-        stepsDone: 0,
-        meaning: '',
-        reward: '',
-        subtasks: []
-      });
-      if (taskStatusFilter === 'completed') taskStatusFilter = 'active';
-      showToast('Task added');
-      render({ focusSelector: '#quick-add-task-input' });
-    };
-    if (quickAddBtn && quickAddInput) {
-      quickAddBtn.onclick = addQuickTask;
-      quickAddInput.onkeydown = (e) => { if (e.key === 'Enter') addQuickTask(); };
-    }
+    const newTask = document.getElementById('tasks-add-btn');
+    if (newTask) newTask.onclick = () => openNewTaskSheet(newTask);
+    const filters = document.getElementById('tasks-filter-btn');
+    if (filters) filters.onclick = () => openTaskFilters(filters);
 
     const searchInput = document.getElementById('tasks-search-input');
     if (searchInput) {
@@ -5385,25 +5450,9 @@
     if (resetTaskFilters) resetTaskFilters.onclick = () => {
       taskSearchQuery = '';
       taskStatusFilter = 'all';
-      taskProjectFilter = 'all';
-      render({ focusSelector: '[data-status-filter="all"]' });
+      taskProjectFilter = '';
+      render({ focusSelector: '#tasks-filter-btn' });
     };
-    document.querySelectorAll('[data-status-filter]').forEach(btn => {
-      btn.onclick = () => {
-        taskStatusFilter = btn.getAttribute('data-status-filter') || 'active';
-        render();
-      };
-    });
-
-    document.querySelectorAll('[data-project-filter]').forEach(btn => {
-      btn.onclick = () => {
-        taskProjectFilter = btn.getAttribute('data-project-filter') || 'all';
-        render();
-      };
-    });
-
-    const addProjBtn = document.getElementById('add-project-btn');
-    if (addProjBtn) addProjBtn.onclick = () => openCreateProjectModal(addProjBtn);
 
     const pickForMeBtn = document.getElementById('pick-for-me-btn');
     if (pickForMeBtn) pickForMeBtn.onclick = () => openPickForMeModal(pickForMeBtn);
@@ -5538,7 +5587,7 @@
 
   const menuBtn = document.getElementById('header-menu-btn');
   const dropdown = document.getElementById('header-dropdown');
-  const menuItems = Array.from(dropdown.querySelectorAll('[role="menuitem"], [role="menuitemcheckbox"]'));
+  const menuItems = Array.from(dropdown.querySelectorAll('[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]'));
 
   function updateMenuTabStop(active = null) {
     menuItems.forEach(item => { item.tabIndex = item === active ? 0 : -1; });
@@ -5593,7 +5642,12 @@
     const items = getVisibleMenuItems();
     if (!items.length) return;
     const idx = items.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown') {
+    const choice = themeChoices.indexOf(document.activeElement);
+    if (choice >= 0 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      e.preventDefault();
+      const delta = e.key === 'ArrowRight' ? 1 : -1;
+      focusMenuItem(themeChoices[(choice + delta + themeChoices.length) % themeChoices.length]);
+    } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       focusMenuItem(items[(idx + 1) % items.length]);
     } else if (e.key === 'ArrowUp') {
@@ -5619,13 +5673,13 @@
     }
   });
 
-  document.getElementById('toggle-theme-btn').onclick = (e) => {
-    e.stopPropagation();
-    state.theme = state.theme === 'dark' ? 'light' : 'dark';
-    syncThemeUi();
-    render();
-    closeDropdown(true);
-  };
+  themeChoices.forEach(btn => {
+    btn.onclick = () => {
+      state.theme = btn.dataset.theme;
+      syncThemeUi();
+      saveState();
+    };
+  });
 
   document.getElementById('menu-screen-awake-btn').onclick = (e) => {
     e.stopPropagation();
@@ -5866,7 +5920,22 @@
     }
   }
 
+  // Mobile browsers may pan the visual viewport instead of resizing the layout.
+  if (window.visualViewport) {
+    const viewport = window.visualViewport;
+    const backdrop = document.getElementById('modal-backdrop');
+    const fitKeyboard = () => {
+      if (viewport.scale !== 1) return;
+      backdrop.style.setProperty('--visible-height', viewport.height + 'px');
+      backdrop.style.top = viewport.offsetTop + 'px';
+    };
+    fitKeyboard();
+    viewport.addEventListener('resize', fitKeyboard);
+    viewport.addEventListener('scroll', fitKeyboard);
+  }
+
   /* ---- Bootstrap ---- */
+  syncOfflineNotice();
   trackChromeHeights();
   document.getElementById('settings-version').textContent = `Version ${APP_VERSION}`;
   registerServiceWorker();
@@ -5875,6 +5944,7 @@
   updateErrorLogBadge();
   async function bootstrapState() {
     const loadedFromLocal = loadStateSync();
+    syncThemeUi();
     let recovered = false;
     try {
       const mirror = await loadStateFromIdb();
@@ -5889,7 +5959,7 @@
     lastQueuedSnapshot = recovered ? null : JSON.stringify(buildSerializableSnapshot());
     storageReady = true;
     restoreTimersAfterLoad();
-    syncThemeUi();
+    if (recovered) syncThemeUi();
     render();
     if (recovered) showToast('Data restored from backup storage');
   }

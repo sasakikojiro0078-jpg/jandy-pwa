@@ -1,11 +1,11 @@
 'use strict';
 
 const CACHE_PREFIX = 'jandy-app-shell-';
-const CACHE_NAME = 'jandy-app-shell-v50';
+const CACHE_NAME = 'jandy-app-shell-v51';
 const RELEASE = {
-  version: '2.1.9',
-  summaryEn: "Easier installation and navigation, safer backup recovery and new task exports.",
-  summary: 'Упростили установку и навигацию, добавили защиту при восстановлении копий и экспорт задач.'
+  version: '2.2.0',
+  summaryEn: "Updated design, system theme and a new task filter panel.",
+  summary: 'Обновили дизайн, добавили системную тему и перенесли фильтры в отдельную панель.'
 };
 const APP_SHELL_ASSETS = [
   './',
@@ -19,6 +19,8 @@ const APP_SHELL_ASSETS = [
   './manifest.en.webmanifest',
   './promo.css',
   './styles.css',
+  './fonts/Onest.woff2',
+  './icons/icon-maskable-192.png',
   './ml-model.js',
   './app.js',
   './timer.worker.js',

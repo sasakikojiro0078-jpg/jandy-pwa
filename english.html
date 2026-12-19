@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https:; base-uri 'self'; form-action 'self'; object-src 'none'" />
-  <meta name="theme-color" content="#0a0d11" id="meta-theme-color" />
+  <meta name="theme-color" content="#0D1017" id="meta-theme-color" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="JANDY" />
@@ -28,6 +28,7 @@
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="preload" href="./fonts/Onest.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="./styles.css" />
   <title>JANDY · Local task planner and focus timer</title>
 </head>
@@ -59,16 +60,28 @@
 
         <div class="relative">
           <button id="header-menu-btn" type="button" class="glass-orb w-11 h-11 flex items-center justify-center hover:opacity-80 cursor-pointer text-primary" title="Settings" aria-label="Settings menu" aria-haspopup="menu" aria-expanded="false" aria-controls="header-dropdown">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path stroke-linejoin="round" d="m10 2-.5 2.4-2 1.2-2.3-.8-2.1 3.6 1.8 1.7v3.8l-1.8 1.7 2.1 3.6 2.3-.8 2 1.2.5 2.4h4l.5-2.4 2-1.2 2.3.8 2.1-3.6-1.8-1.7v-3.8l1.8-1.7-2.1-3.6-2.3.8-2-1.2L14 2Z"/>
+              <circle cx="12" cy="12" r="3.5"/>
             </svg>
           </button>
           <div id="header-dropdown" role="menu" aria-label="App settings" inert class="settings-popover hidden absolute right-0 mt-2 w-64 rounded-[24px] z-50 py-2 px-1.5 glass-modal-panel">
             <div role="group" aria-labelledby="settings-appearance-title">
               <p class="settings-group-label" id="settings-appearance-title" aria-hidden="true">Appearance and sound</p>
-              <button id="toggle-theme-btn" type="button" role="menuitem" aria-label="Theme: Dark" class="menu-item-btn text-primary">
-                <span id="theme-setting-name">Theme</span><span id="theme-label" class="glass-badge">Dark</span>
-              </button>
+              <div class="theme-picker" role="group" aria-label="Theme">
+                <button type="button" role="menuitemradio" aria-checked="false" data-theme="light">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg>
+                  Light
+                </button>
+                <button type="button" role="menuitemradio" aria-checked="false" data-theme="dark">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 8 8 0 0 0 10 10Z"/></svg>
+                  Dark
+                </button>
+                <button type="button" role="menuitemradio" aria-checked="true" data-theme="system">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>
+                  System
+                </button>
+              </div>
               <button id="menu-sound-btn" type="button" role="menuitemcheckbox" aria-label="Sound" aria-checked="true" class="menu-item-btn text-primary">
                 <span id="sound-setting-name">Sound</span><span id="menu-sound-label" aria-hidden="true" class="glass-badge">On</span>
               </button>
@@ -106,6 +119,11 @@
       </div>
     </header>
 
+    <div id="offline-notice" role="status" aria-live="polite" aria-atomic="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2l20 20M2 8c1-.9 2.3-1.7 3.7-2.2M10 4.9A15 15 0 0 1 22 8M5 12a10 10 0 0 1 4-2m6 0c1.6.5 2.9 1.2 4 2M8.5 16a5 5 0 0 1 6.6-.3M12 20h.01"/></svg>
+      <span></span>
+    </div>
+
     <!-- Non-intrusive iOS in-app WebView hint -->
     <div id="webview-install-banner" role="region" aria-label="Installation tip" class="hidden webview-banner mx-4 mt-2 px-3.5 py-2.5 flex items-center justify-between gap-2.5">
       <p class="text-[12px] leading-snug text-secondary">Open JANDY in your browser rather than inside another app. Download a backup before installing.</p>
@@ -128,13 +146,19 @@
 
     <!-- Adaptive Workspace (Single column on mobile, two-column on wide desktop) -->
     <div id="app-workspace" class="app-workspace flex-1 flex">
-      <main id="main-content" tabindex="-1" class="flex-1 pb-6 flex flex-col min-w-0"><noscript><div class="p-4"><h2>Local task planner and focus timer</h2><p>JANDY helps you start with a short session and split a task into small steps. The timer requires JavaScript.</p><p><a href="/en.html">English guide</a></p></div></noscript></main>
+      <main id="main-content" tabindex="-1" class="flex-1 pb-6 flex flex-col min-w-0">
+        <div class="startup" role="status">
+          <div aria-hidden="true"><span></span><span></span><span></span></div>
+          <progress aria-label="Loading JANDY"></progress>
+        </div>
+        <noscript><div class="p-4"><h2>Local task planner and focus timer</h2><p>JANDY helps you start with a short session and split a task into small steps. The timer requires JavaScript.</p><p><a href="/en.html">English guide</a></p></div></noscript>
+      </main>
       <aside id="desktop-tasks-sidebar" class="desktop-sidebar hidden" aria-label="Active tasks"></aside>
     </div>
 
     <!-- Bottom Navigation Bar (3 Clean Tabs, Hidden During Active Focus) -->
     <nav id="bottom-nav" aria-label="Main navigation" class="sticky bottom-0 z-30 px-3 pt-2.5 pb-3 flex items-center pointer-events-none bottom-nav-fade">
-      <div class="pointer-events-auto glass-pill-input flex-1 flex items-center justify-around p-1 nav-pill-container">
+      <div class="pointer-events-auto flex-1 flex items-center justify-around p-1 nav-pill-container">
         <a href="/english.html?tab=focus" data-nav="dialog" class="nav-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-2">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
           <span class="text-[11px] font-medium">Focus</span>
@@ -146,7 +170,7 @@
         </a>
 
         <a href="/english.html?tab=progress" data-nav="counter" class="nav-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-2">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
           <span class="text-[11px] font-medium">Progress</span>
         </a>
       </div>
