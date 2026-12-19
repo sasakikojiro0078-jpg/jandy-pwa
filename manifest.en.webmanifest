@@ -1,15 +1,15 @@
 {
   "id": "/",
-  "name": "JANDY · One small step",
+  "name": "JANDY — Focus timer",
   "short_name": "JANDY",
-  "description": "A focus timer with two ways to start, if–then plans, thought reframing and local storage.",
+  "description": "Pick one task, start a timer and follow your rhythm. Tasks and progress stay on your device.",
   "lang": "en",
   "start_url": "/en.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0D1017",
-  "theme_color": "#0D1017",
+  "background_color": "#0D1117",
+  "theme_color": "#0D1117",
   "categories": [
     "productivity",
     "lifestyle",
@@ -47,28 +47,28 @@
       "sizes": "416x900",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "Focus timer"
-    },
-    {
-      "src": "./screenshots/focus-wide-en.webp",
-      "sizes": "1280x900",
-      "type": "image/webp",
-      "form_factor": "wide",
-      "label": "Focus timer"
+      "label": "Focus timer · mobile"
     },
     {
       "src": "./screenshots/progress-narrow-en.webp",
       "sizes": "416x900",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "Personal rhythm and progress"
+      "label": "Personal rhythm and progress · mobile"
+    },
+    {
+      "src": "./screenshots/focus-wide-en.webp",
+      "sizes": "1280x900",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Focus timer · desktop"
     },
     {
       "src": "./screenshots/progress-wide-en.webp",
       "sizes": "1280x900",
       "type": "image/webp",
       "form_factor": "wide",
-      "label": "Personal rhythm and progress"
+      "label": "Personal rhythm and progress · desktop"
     }
   ],
   "shortcuts": [

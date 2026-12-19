@@ -4,37 +4,43 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https:; base-uri 'self'; form-action 'self'; object-src 'none'" />
-  <meta name="theme-color" content="#0D1017" id="meta-theme-color" />
+  <meta name="theme-color" content="#0D1117" id="meta-theme-color" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#F8F9FB" media="(prefers-color-scheme: light)" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="JANDY" />
-  <meta name="description" content="Начните задачу с 2 или 5 минут фокуса. JANDY помогает разбивать дела на маленькие шаги и хранит задачи на устройстве, без регистрации." />
-  <meta property="og:url" content="https://jandy-pwa.vercel.app/" />
-  <meta property="og:type" content="website" />
-  <meta property="og:locale" content="ru_RU" />
-  <meta property="og:site_name" content="JANDY" />
-  <meta property="og:title" content="JANDY — локальный планировщик и таймер фокуса" />
-  <meta property="og:description" content="Начните задачу с 2 или 5 минут фокуса. JANDY помогает разбивать дела на маленькие шаги и хранит задачи на устройстве, без регистрации." />
-  <meta property="og:image" content="https://jandy-pwa.vercel.app/og-jandy-v1.png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="JANDY — Маленький шаг к задаче" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="JANDY — локальный планировщик и таймер фокуса" />
-  <meta name="twitter:description" content="Начните задачу с 2 или 5 минут фокуса. JANDY помогает разбивать дела на маленькие шаги и хранит задачи на устройстве, без регистрации." />
-  <meta name="twitter:image" content="https://jandy-pwa.vercel.app/og-jandy-v1.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <link rel="preload" href="./fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/assets/styles.4cb62a3cdbaf.css" />
-  <link rel="stylesheet" href="/assets/progress.3f9dc8727350.css" />
-  <title>JANDY — локальный планировщик и таймер фокуса</title>
-<link rel="canonical" href="https://jandy-pwa.vercel.app/" />
-<link rel="alternate" hreflang="ru" href="https://jandy-pwa.vercel.app/" />
-<link rel="alternate" hreflang="en" href="https://jandy-pwa.vercel.app/en.html" />
-<link rel="alternate" hreflang="x-default" href="https://jandy-pwa.vercel.app/" />
+  <link rel="stylesheet" href="/assets/styles.e76f87fa865b.css" />
+  <link rel="preload" href="/assets/locales/ru.a985e0ff1d58.json" as="fetch" type="application/json" crossorigin="anonymous" />
+  <link rel="stylesheet" href="/assets/ux.2648b59ddbbc.css" />
+  <title>JANDY Focus: таймер на 2 или 5 минут и список задач</title>
+  <link rel="canonical" href="https://jandy-pwa.vercel.app/" />
+  <link rel="alternate" hreflang="ru" href="https://jandy-pwa.vercel.app/" />
+  <link rel="alternate" hreflang="en" href="https://jandy-pwa.vercel.app/en.html" />
+  <link rel="alternate" hreflang="x-default" href="https://jandy-pwa.vercel.app/en.html" />
+  <meta name="description" content="Выбери готовый сценарий или запиши своё дело. Запусти таймер на 2 или 5 минут и отметь первый шаг. Задачи сохраняются в браузере без регистрации." />
+  <meta property="og:url" content="https://jandy-pwa.vercel.app/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ru_RU" />
+  <meta property="og:locale:alternate" content="en_US" />
+  <meta property="og:site_name" content="JANDY Focus" />
+  <meta property="og:title" content="JANDY Focus: таймер на 2 или 5 минут и список задач" />
+  <meta property="og:description" content="Выбери готовый сценарий или запиши своё дело. Запусти таймер на 2 или 5 минут и отметь первый шаг. Задачи сохраняются в браузере без регистрации." />
+  <meta property="og:image" content="https://jandy-pwa.vercel.app/og-jandy-ru.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:alt" content="JANDY Focus. Одно дело. Пять минут. Кораблик на пути к маяку." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="JANDY Focus: таймер на 2 или 5 минут и список задач" />
+  <meta name="twitter:description" content="Выбери готовый сценарий или запиши своё дело. Запусти таймер на 2 или 5 минут и отметь первый шаг. Задачи сохраняются в браузере без регистрации." />
+  <meta name="twitter:image" content="https://jandy-pwa.vercel.app/og-jandy-ru.png" />
+  <meta name="twitter:image:alt" content="JANDY Focus. Одно дело. Пять минут. Кораблик на пути к маяку." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","@id":"https://jandy-pwa.vercel.app/#app","name":"JANDY Focus","alternateName":"JANDY","url":"https://jandy-pwa.vercel.app/","description":"Выбери готовый сценарий или запиши своё дело. Запусти таймер на 2 или 5 минут и отметь первый шаг. Задачи сохраняются в браузере без регистрации.","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","image":"https://jandy-pwa.vercel.app/og-jandy-ru.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":0}}</script>
 </head>
 <body>
   <div class="app-shell" id="app">
@@ -100,6 +106,7 @@
               <button id="export-csv-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Экспорт в CSV</button>
               <button id="import-backup-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Восстановить из файла</button>
               <button id="encrypted-backup-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Копия с паролем</button>
+              <button id="request-storage-persistence" type="button" role="menuitem" class="menu-item-btn text-primary">Запросить постоянное хранение</button>
               <button id="diagnostics-privacy-btn" type="button" role="menuitem" class="menu-item-btn text-primary">О приложении и данных</button>
             </div>
             <div role="group" aria-labelledby="settings-help-title">
@@ -182,15 +189,28 @@
       </div>
     </nav>
 
-    <div id="modal-backdrop" inert class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center modal-backdrop">
-      <div id="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1" class="w-full max-w-[480px] glass-modal-panel p-5 mx-3 mb-3 sm:mb-0 max-h-[82vh] overflow-y-auto">
+    <dialog id="settings-sheet" inert class="ux-layer hidden" aria-modal="true" aria-labelledby="settings-title">
+      <div class="ux-sheet">
+        <div class="ux-grip" aria-hidden="true"></div>
+        <div class="ux-settings-title">
+          <h2 id="settings-title">Настройки приложения</h2>
+          <button type="button" id="settings-close" aria-label="Закрыть настройки" class="modal-close-btn">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
       </div>
-    </div>
+    </dialog>
+    <dialog id="modal-backdrop" inert class="ux-layer hidden" aria-modal="true">
+      <div class="ux-sheet">
+        <div class="ux-grip" aria-hidden="true"></div>
+        <div id="modal-panel" tabindex="-1"></div>
+      </div>
+    </dialog>
 
     <div id="timer-announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
     <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="hidden fixed left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-[12.5px] font-medium glass-modal-panel toast-bar"></div>
   </div>
 
-  <script type="module" src="/assets/app.COPZGPUH.js"></script>
+  <script type="module" src="/assets/app.82196b8e6f0d.js"></script>
 </body>
 </html>

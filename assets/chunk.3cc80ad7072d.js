@@ -58,7 +58,7 @@ function ft(t){let V=0,_={chevron:'<path d="m9 6 6 6-6 6"/>',close:'<path d="m6 
         <span class="text-[15px] font-semibold leading-tight w-full text-primary line-clamp-2">${i}</span>
         ${g?`<span class="glass-badge">${g}</span>`:""}
       </div>
-    </${p}>`}function I(l=null){return`<svg class="maritime-feature-scene" viewBox="0 19 376 188" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    </${p}>`}function I(l=null,full=false){return`<svg class="maritime-feature-scene" viewBox="${full?"0 0 376 225":"0 19 376 188"}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
 <linearGradient id="focus-scene-sky" x2=".8" y2="1"><stop stop-color="var(--focus-scene-sky-high, #0e1b2a)"/><stop offset=".62" stop-color="var(--focus-scene-sky-middle, #183340)"/><stop offset="1" stop-color="var(--focus-scene-sky-low, #0c1822)"/></linearGradient>
 <linearGradient id="focus-scene-sea" x2=".25" y2="1"><stop stop-color="var(--focus-scene-sea-high, #294650)"/><stop offset="1" stop-color="var(--focus-scene-sea-low, #0d1b28)"/></linearGradient>
 <linearGradient id="focus-scene-beam" x1="1" x2="0"><stop stop-color="#ffc98a" stop-opacity=".82"/><stop offset=".48" stop-color="#ffd297" stop-opacity=".19"/><stop offset="1" stop-color="#ffe6bb" stop-opacity="0"/></linearGradient>
@@ -124,7 +124,7 @@ ${l?l.wake:""}
             <button type="button" id="home-start-now-btn" class="cta-main glass-badge glass-chip flex-1 text-center font-medium text-primary">${t.T("uea")}</button>
             <button type="button" id="home-cancel-alarm-btn" class="glass-badge glass-chip px-3.5 text-red">${t.T("u30")}</button>
           </div>
-        </div>`}let m=e.length?`<div class="space-y-2 pt-0.5">
+        </div>`}let m=e.length?`<div class="jf-shortcuts space-y-2 pt-0.5">
           <div class="flex items-center justify-between px-1">
             <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">${t.T("ued")}</span>
             <span class="text-[11px] text-muted">${e.length} ${t.pluralizeRu(e.length,t.T("uee"),t.T("uef"),t.T("ueg"))}</span>
@@ -134,15 +134,15 @@ ${l?l.wake:""}
                 <div class="text-[14px] font-medium truncate">${t.escHtml(c.title)}</div>
                 <div class="text-[11.5px] mt-0.5 text-secondary">${t.escHtml(t.projectLabel(c.project))} · ${t.escHtml(c.time)}${r}</div>
               </div>
-              <span class="glass-badge shrink-0">${t.T("ua9")}</span>
+              <span class="jf-run"><span class="visually-hidden">${t.T("u7k")}</span>${f("play",17,1.6)}</span>
             </button>`}).join("")}
         </div>`:"";return`<div class="focus-home dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${l}">
       ${n}
       ${a}
       ${o}
       ${t.renderIosPwaHintCard(!0)}
-      <section class="focus-card glass-hero" aria-labelledby="focus-heading">
-        ${I()}
+      <section class="focus-card" aria-labelledby="focus-heading">
+        <div class="jf-horizon" aria-hidden="true">${I(null,true)}</div>
         <div class="focus-copy">
           <h2 id="focus-heading" tabindex="-1">${t.T("uek")}</h2>
           <p class="text-secondary">${t.T("uel")}</p>
@@ -151,18 +151,17 @@ ${l?l.wake:""}
             ${f("play",20)}
             <span id="focus-start-caption">${t.focusScenarioIndex===null?t.T("u7k"):t.T("u7x")}</span>
           </button>
+          <button type="button" id="hard-start-btn" class="jd-ghost">
+            <span>${t.T("uep")}</span> <strong>${t.T("ueo")}</strong>
+          </button>
         </div>
       </section>
       <section class="focus-options" aria-label="${t.T("uem")}">
-        <button type="button" id="home-scenario-btn" class="glass-tile" aria-haspopup="dialog" aria-controls="modal-panel">
-          <span class="option-icon">${f("layers",22)}</span>
-          <span><strong>${t.T("u7t")}</strong><small>${t.LOCAL_SCENARIOS.length} ${t.T("uen")}</small></span>
-          ${f("chevron",20)}
-        </button>
-        <button type="button" id="hard-start-btn" class="glass-tile">
-          <span class="option-icon">${f("clock",22)}</span>
-          <span><strong>${t.T("ueo")}</strong><small>${t.T("uep")}</small></span>
-          ${f("chevron",20)}
+        <button type="button" id="home-scenario-btn" aria-haspopup="dialog" aria-controls="modal-panel">
+          <span class="jf-layers">${f("layers",20,1.7)}</span>
+          <strong>${t.T("u7t")}</strong>
+          <span class="jf-count">${t.LOCAL_SCENARIOS.length}<span class="visually-hidden"> ${t.T("uen")}</span></span>
+          ${f("chevron",18,1.85)}
         </button>
       </section>
       ${m}
@@ -236,10 +235,7 @@ ${l?l.wake:""}
       ${r}
       <div class="space-y-2">${d}</div>
       ${p}
-    </div>`}function Y(l){let e=t.state.timerOnlyFocus,n=t.state.slots.task||t.state.activeTaskTitle||t.T("u90"),a=t.getActiveTaskObj(),o=(t.state.slots.meaning||a&&a.meaning||"").trim(),m=t.state.simplifiedStep||t.state.planSteps[0]||`${t.T("uf6")}${n}${t.T("qClose")}`,c=t.state.pausedMode==="work",r=t.state.workCompletedTimer&&!t.state.workRunning,d=r?"var(--accent-green)":c?"var(--accent-amber)":"var(--accent-green)",p=r?"text-green":c?"text-amber":"text-green",u=t.getWorkProgressRatio();t.lastStage4CurveKey=`${d}|${Math.round(u*100)}`;let s=t.state.workRunning?"":`
-      <div class="flex items-center justify-center gap-2 flex-wrap">
-        ${t.WORK_PRESETS.map(b=>{let y=Math.round(b/60),T=t.state.workTargetSeconds===b;return`<button type="button" data-work-preset="${b}" aria-pressed="${T}" class="duration-pill ${T?"active":""}">${y} ${t.T("udy")}</button>`}).join("")}
-      </div>`,i=t.state.soundPanelOpen?`
+    </div>`}function Y(l){let e=t.state.timerOnlyFocus,n=t.state.slots.task||t.state.activeTaskTitle||t.T("u90"),a=t.getActiveTaskObj(),o=(t.state.slots.meaning||a&&a.meaning||"").trim(),m=t.state.simplifiedStep||t.state.planSteps[0]||`${t.T("uf6")}${n}${t.T("qClose")}`,c=t.state.pausedMode==="work",r=t.state.workCompletedTimer&&!t.state.workRunning,d=r?"var(--accent-green)":c?"var(--accent-amber)":"var(--accent-green)",p=r?"text-green":c?"text-amber":"text-green",u=t.getWorkProgressRatio();t.lastStage4CurveKey=`${d}|${Math.round(u*100)}`;let s=t.rhythmHTML(),i=t.state.soundPanelOpen?`
       <div class="glass-inset p-3 flex items-center justify-between gap-2 flex-wrap animate-question">
         <button type="button" id="toggle-sound-btn" role="switch" aria-label="${t.T("uf7")}" aria-checked="${t.state.soundEnabled}" class="glass-badge glass-chip flex-1 justify-between">
           <span>${t.T("uf7")}</span>
@@ -251,7 +247,7 @@ ${l?l.wake:""}
         </button>
       </div>`:"",g=r?`
       <div class="glass-inset p-3 text-center text-[13px] font-medium bg-green-soft text-green">
-        ${e?t.T("u3i"):t.T("ufb")}
+        ${t.state.timerSkipped?t.skipLabel():e?t.T("u3i"):t.T("ufb")}
       </div>`:"",x=t.state.activeStepEditOpen?`<div class="space-y-2">
           <input id="active-step-input" type="text" value="${t.escHtml(m)}" aria-label="${t.T("ufc")}" class="w-full px-3.5 py-2.5 glass-inset text-[15px] text-primary" />
           <button type="button" id="save-active-step-btn" class="glass-badge glass-chip w-full text-center font-medium">${t.T("ufd")}</button>
@@ -291,21 +287,21 @@ ${l?l.wake:""}
         ${g}
         ${s}
 
-        <div class="flex items-center justify-center gap-2">
+        <div class="jdy-actions flex items-center justify-center gap-2">
           <button type="button" id="toggle-work-pause-btn" class="glass-badge glass-chip flex items-center gap-1.5 px-4">
             ${f(t.state.workRunning?"pause":"play",14)}
             <span>${t.state.workRunning?t.T("ufl"):c?t.T("ufm"):t.T("ufn")}</span>
           </button>
-          <button type="button" id="extend-5m-btn" class="glass-badge glass-chip flex items-center gap-1 px-4">
+          <button type="button" id="extend-5m-btn" ${t.state.countUp?"hidden disabled":""} class="glass-badge glass-chip flex items-center gap-1 px-4">
             ${f("plus",14,2.2)}
             <span>${t.T("ufo")}</span>
           </button>
         </div>
 
-        <div class="timer-tools"><button id="flow" role="switch" aria-checked="${t.state.flow}" title="${t.T("flowDesc")}"><i></i>${t.T("flow")}</button>
+        <div class="timer-tools"><button id="flow" ${t.state.countUp?"hidden disabled":""} role="switch" aria-checked="${t.state.flow}" title="${t.T("flowDesc")}"><i></i>${t.overtimeLabel}</button>
         <button id="mini" title="${t.T("mini")}">${t.T("mini")} ↗</button>
         <button id="reset-time" aria-label="${t.T("reset")}" title="${t.T("reset")}">↺</button></div>
-        ${t.state.flow?`<p class="flow-note text-secondary">${t.T("flowDesc")}</p>`:""}
+        ${t.state.flow&&!t.state.countUp?`<p class="flow-note text-secondary">${t.T("flowDesc")}</p>`:""}
         ${e?"":x}
       </section>
 
@@ -393,6 +389,7 @@ ${l?l.wake:""}
         ${c}
       </section>
 
+      <section id="jdy-rest" hidden class="glass-inset"></section>
       ${n?`
       <button type="button" id="toggle-victory-task-done" aria-pressed="${a}" class="whole-task-confirm glass-tile ${a?"glass-tile-active":""} w-full px-4 py-3 text-left flex items-center justify-between gap-3 active:scale-[0.98] min-h-54 radius-22">
         <div class="min-w-0">
@@ -486,24 +483,11 @@ ${l?l.wake:""}
         </label>
         <button type="button" id="add-project-btn" class="tasks-secondary">${f("plus",18)} ${t.T("ucd")}</button>
         <button type="button" id="apply-task-filters" class="tasks-primary">${t.T("uhu")}</button>
-      </div>`,null,l),document.getElementById("close-task-filters").onclick=()=>t.closeModal(),document.getElementById("add-project-btn").onclick=()=>t.openCreateProjectModal(l),document.getElementById("apply-task-filters").onclick=()=>{t.taskStatusFilter=document.getElementById("task-status-filter").value,t.taskProjectFilter=document.getElementById("task-project-filter").value,t.closeModal(!0),t.render({focusSelector:"#tasks-filter-btn"})}}function ct(l){let e=t.state.tasks.filter(s=>!s.completed).length,n=!t.state.tasks.length,a=t.taskProjectFilter,o=O[t.taskStatusFilter],m=t.taskSearchQuery.trim().toLowerCase(),c=t.state.tasks.filter(s=>!(t.taskStatusFilter==="active"&&s.completed||t.taskStatusFilter==="completed"&&!s.completed||t.taskProjectFilter&&s.project!==t.taskProjectFilter||m&&!`${s.title} ${t.projectLabel(s.project)} ${s.meaning||""}`.toLowerCase().includes(m))),r=e>=3?`<button type="button" id="pick-for-me-btn" class="glass-badge glass-chip flex items-center gap-1.5 font-medium">${f("shuffle",14)} <span>${t.T("uhv")}</span></button>`:"",d=`<button type="button" id="tasks-add-btn" class="tasks-primary" aria-haspopup="dialog">${f("plus",20,2.2)} ${t.T("uho")}</button>`,p=n?t.T("uhw"):m?t.T("uhx"):t.taskStatusFilter==="completed"?t.T("uhy"):t.T("uhz"),u=c.length?c.map(s=>{let i=s.completed?0:t.daysSinceIso(s.lastTouchedAt||s.createdAt),g=!s.completed&&i>=3?`<button type="button" data-stale-task-id="${t.escHtml(s.id)}" class="glass-badge glass-chip text-left bg-amber-soft text-amber border-amber">${t.T("ui0")} ${i} ${t.pluralizeRu(i,t.T("ui1"),t.T("ui2"),t.T("ui3"))} ${t.T("ui4")}</button>`:"",x=s.stepsDone>0?` · ${s.stepsDone} ${t.pluralizeRu(s.stepsDone,t.T("ueh"),t.T("uei"),t.T("uej"))}`:"",h=Array.isArray(s.subtasks)&&s.subtasks.length?` ${t.T("ui5")} ${s.subtasks.filter($=>$.done).length}/${s.subtasks.length}`:"";return`
-        <div class="glass-static p-3.5 space-y-2.5 radius-22 task-card${s.completed?" is-complete":""}">
-          <div class="flex items-center gap-1.5">
-            <button type="button" data-toggle-task="${t.escHtml(s.id)}" role="checkbox" aria-checked="${s.completed}" aria-label="${t.T("ui6")}${t.escHtml(s.title)}${t.T("ui7")}" class="glass-checkbox">
-              <span class="glass-checkbox-circle">${s.completed?f("check",13,3):""}</span>
-            </button>
-            <div class="flex-1 min-w-0 text-[16px] font-semibold leading-snug word-break-wrap ${s.completed?"line-through text-muted":"text-primary"}">${t.escHtml(s.title)}</div>
-            <button type="button" data-edit-task-id="${t.escHtml(s.id)}" class="glass-orb w-11 h-11 flex items-center justify-center cursor-pointer hover:opacity-80 text-secondary" title="${t.T("uh2")}" aria-label="${t.T("ui8")}${t.escHtml(s.title)}${t.T("qClose")}">${f("edit",16)}</button>
-          </div>
-          <div class="flex items-center justify-between gap-2 flex-wrap pl-1">
-            <div class="task-details">
-              <span class="text-[12px] text-secondary">${t.escHtml(t.formatTaskDateLabel(s))} · ${t.escHtml(s.time)}${x}${h}</span>
-              <span class="glass-badge">${t.escHtml(t.projectLabel(s.project))}</span>
-            </div>
-            ${s.completed?"":`<button type="button" data-start-task-id="${t.escHtml(s.id)}" class="glass-badge glass-chip font-medium">${t.T("ui9")}</button>`}
-          </div>
-          ${g?`<div class="pl-1">${g}</div>`:""}
-        </div>`}).join(""):`<div class="tasks-empty glass-static">
+      </div>`,null,l),document.getElementById("close-task-filters").onclick=()=>t.closeModal(),document.getElementById("add-project-btn").onclick=()=>t.openCreateProjectModal(l),document.getElementById("apply-task-filters").onclick=()=>{t.taskStatusFilter=document.getElementById("task-status-filter").value,t.taskProjectFilter=document.getElementById("task-project-filter").value,t.closeModal(!0),t.render({focusSelector:"#tasks-filter-btn"})}}function ct(l){let e=t.state.tasks.filter(s=>!s.completed).length,n=!t.state.tasks.length,a=t.taskProjectFilter,o=O[t.taskStatusFilter],m=t.taskSearchQuery.trim().toLowerCase(),c=t.state.tasks.filter(s=>!(t.taskStatusFilter==="active"&&s.completed||t.taskStatusFilter==="completed"&&!s.completed||t.taskProjectFilter&&s.project!==t.taskProjectFilter||m&&!`${s.title} ${t.projectLabel(s.project)} ${s.meaning||""}`.toLowerCase().includes(m))),r=e>=3?`<button type="button" id="pick-for-me-btn" aria-haspopup="dialog">${f("shuffle",16)}<span>${t.T("uhv")}</span></button>`:"",d=`<button type="button" id="tasks-add-btn" aria-label="${t.T("uho")}" title="${t.T("uho")}" aria-haspopup="dialog">${f("plus",27,2)}</button>`,p=n?t.T("uhw"):m?t.T("uhx"):t.taskStatusFilter==="completed"?t.T("uhy"):t.T("uhz"),u=c.length?c.map((s,idx)=>{let i=s.completed?0:t.daysSinceIso(s.lastTouchedAt||s.createdAt),g=!s.completed&&i>=3?`<button type="button" data-stale-task-id="${t.escHtml(s.id)}" class="jd-task-hint" aria-describedby="task-name-${idx}"><span><span>${t.T("ui0")} ${i} ${t.pluralizeRu(i,t.T("ui1"),t.T("ui2"),t.T("ui3"))} ${t.T("ui4")}</span>${f("back",15)}</span></button>`:"",x=s.stepsDone>0?` · ${s.stepsDone} ${t.pluralizeRu(s.stepsDone,t.T("ueh"),t.T("uei"),t.T("uej"))}`:"",h=Array.isArray(s.subtasks)&&s.subtasks.length?` ${t.T("ui5")} ${s.subtasks.filter($=>$.done).length}/${s.subtasks.length}`:"";return`
+        <div role="listitem" class="task-card${s.completed?" is-complete":""}"><button type="button" data-toggle-task="${t.escHtml(s.id)}" role="checkbox" aria-checked="${s.completed}" aria-label="${t.T("ui6")}${t.escHtml(s.title)}${t.T("ui7")}" class="glass-checkbox"><span class="glass-checkbox-circle">${s.completed?f("check",13,3):""}</span></button><button type="button" data-edit-task-id="${t.escHtml(s.id)}" class="jd-task-edit" aria-label="${t.T("ui8")}${t.escHtml(s.title)}${t.T("qClose")}" aria-describedby="task-meta-${idx}" aria-haspopup="dialog" title="${t.T("uh2")}"><span class="jd-task-title" id="task-name-${idx}">${t.escHtml(s.title)}</span><span id="task-meta-${idx}" class="task-details"><span class="jd-task-project"><span>${t.escHtml(t.projectLabel(s.project))}</span></span><span>${t.escHtml(t.formatTaskDateLabel(s))} · ${t.escHtml(s.time)}${x}${h}</span></span></button>
+    ${s.completed?"":`<button type="button" data-start-task-id="${t.escHtml(s.id)}" class="jd-task-play" aria-label="${t.T("ui9")}: ${t.escHtml(s.title)}" title="${t.T("ui9")}"><span class="jd-play-disc">${f("play",17,1.6)}</span></button>`}
+    ${g}
+  </div>`}).join(""):`<div class="tasks-empty glass-static">
           <svg width="164" height="112" viewBox="0 0 164 112" fill="none" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
             <ellipse cx="80" cy="58" rx="67" ry="48" fill="var(--accent-soft)"/>
             <g stroke="var(--accent-primary)" stroke-width="2">
@@ -521,12 +505,9 @@ ${l?l.wake:""}
             </g>
           </svg>
           <h3>${p}</h3>
-          ${n?`<p>${t.T("uia")}</p>${d}`:`<button type="button" id="tasks-reset-filters-btn" class="tasks-secondary">${t.T("uib")}</button>`}
+          ${n?`<p>${t.T("uia")}</p>`:`<button type="button" id="tasks-reset-filters-btn" class="tasks-secondary">${t.T("uib")}</button>`}
         </div>`;return`<div class="tasks-page dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 ${l}">
-      <div class="flex items-center justify-between gap-2 flex-wrap">
-        <h2 id="tasks-heading" tabindex="-1">${t.T("uic")}</h2>
-        ${r}
-      </div>
+      <div class="jd-task-head"><h2 id="tasks-heading" tabindex="-1">${t.T("uic")}</h2>${d}</div>
       ${t.renderIosPwaHintCard(!0)}
       ${n?"":`
         <div class="flex items-center gap-2">
@@ -534,13 +515,12 @@ ${l?l.wake:""}
             <span class="text-muted shrink-0">${f("search",19)}</span>
             <input id="tasks-search-input" type="search" value="${t.escHtml(t.taskSearchQuery)}" placeholder="${t.T("uid")}" aria-label="${t.T("uie")}" class="task-search-input flex-1 min-w-0 bg-transparent text-primary" />
           </div>
-          <button type="button" id="tasks-filter-btn" class="tasks-secondary" aria-haspopup="dialog" aria-label="${t.T("uhs")}" title="${t.T("uhs")}">
+          <button type="button" id="tasks-filter-btn" aria-haspopup="dialog" aria-label="${t.T("uhs")}" title="${t.T("uhs")}">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
               <path d="M3 7h4m6 0h8M3 17h9m6 0h3"/><circle cx="10" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
             </svg>
           </button>
         </div>
-        <p class="tasks-filter-summary" role="status">${o} · ${c.length}${a?` · <span>${t.escHtml(t.projectLabel(a))}</span>`:""}</p>`}
-      <div class="tasks-list">${u}</div>
-      ${n?"":`<div class="tasks-dock">${d}</div>`}
+        <div class="jd-task-summary"><p class="tasks-filter-summary" role="status">${o} · ${c.length}${a?` · <span>${t.escHtml(t.projectLabel(a))}</span>`:""}</p>${r}</div>`}
+      <div class="tasks-list"${c.length?' role="list" aria-labelledby="tasks-heading"':""}>${u}</div>
     </div>`}return{ic:f,curveSvgRatio:F,renderFocusMaritimeScene:I,syncVictoryContrast:q,syncVictoryRating:tt,updateVictoryArchive:et,renderDialogTab:nt,openNewTaskSheet:at,openTaskFilters:ot,renderTasksTab:ct}}export{ft as a};

@@ -1,15 +1,15 @@
 {
   "id": "/",
-  "name": "JANDY — Маленький шаг к задаче",
+  "name": "JANDY — Таймер фокуса",
   "short_name": "JANDY",
-  "description": "Антипрокрастинационный помощник: два темпа старта, планы «Если — То», КПТ-рефрейминг и 100% локальное хранение.",
+  "description": "Начните с одного дела, включите таймер и проследите свой ритм. Задачи и прогресс хранятся на устройстве.",
   "lang": "ru",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0D1017",
-  "theme_color": "#0D1017",
+  "background_color": "#0D1117",
+  "theme_color": "#0D1117",
   "categories": [
     "productivity",
     "lifestyle",
@@ -47,28 +47,28 @@
       "sizes": "416x900",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "Таймер фокуса"
-    },
-    {
-      "src": "./screenshots/focus-wide.webp",
-      "sizes": "1280x900",
-      "type": "image/webp",
-      "form_factor": "wide",
-      "label": "Таймер фокуса"
+      "label": "Таймер фокуса · на телефоне"
     },
     {
       "src": "./screenshots/progress-narrow.webp",
       "sizes": "416x900",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "Личный ритм и прогресс"
+      "label": "Личный ритм и прогресс · на телефоне"
+    },
+    {
+      "src": "./screenshots/focus-wide.webp",
+      "sizes": "1280x900",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Таймер фокуса · на компьютере"
     },
     {
       "src": "./screenshots/progress-wide.webp",
       "sizes": "1280x900",
       "type": "image/webp",
       "form_factor": "wide",
-      "label": "Личный ритм и прогресс"
+      "label": "Личный ритм и прогресс · на компьютере"
     }
   ],
   "shortcuts": [
