@@ -868,5 +868,8 @@
   "Добавь задачу, чтобы запустить для неё таймер в один клик.": "Add a task to start a timer for it with one click.",
   "Обновили дизайн, добавили системную тему и перенесли фильтры в отдельную панель.": "Updated design, system theme and a new task filter panel.",
   "Экран «Фокус» с выбором длительности и сценария": "Focus screen with a choice of session lengths and presets",
-  "Загрузка JANDY": "Loading JANDY"
+  "Загрузка JANDY": "Loading JANDY",
+  "В Прогрессе появились цель на неделю, календарь активности и записи по дням.": "Progress now includes a weekly goal, an activity calendar and daily session history.",
+  "Как добраться до маяка": "How to reach the lighthouse",
+  "Каждый подход приближает кораблик к цели недели. Нажми на цель, чтобы изменить её или отключить. Выбери день в календаре, чтобы увидеть его записи, и нажми на запись, чтобы прочитать заметки.": "Each session moves the boat towards your weekly goal. Tap the goal to change it or switch it off. Pick a date to see sessions, then tap an entry to read your notes."
 }

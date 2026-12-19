@@ -145,6 +145,7 @@
   const tipsData = [
     { id: 'tip-1', title: 'Two ways to start', tag: 'Basics', body: 'Tap “Start for 5 minutes” and pick a task. If starting feels hard, try 2 minutes. Choose what’s in the way and JANDY will suggest a smaller step you can edit.' },
     { id: 'tip-2', title: 'A step isn’t the whole task', tag: 'Progress', body: '“Step done!” logs one focus session. Use the separate control to mark the entire task complete when it’s finished.' },
+    { id: 'tip-route', title: 'How to reach the lighthouse', tag: 'Progress', body: 'Each session moves the boat towards your weekly goal. Tap the goal to change it or switch it off. Pick a date to see sessions, then tap an entry to read your notes.' },
     { id: 'tip-3', title: 'Expectations vs. reality', tag: 'CBT', body: 'Some tasks feel easier once you start. Rate how hard a task feels before and after to see your own pattern.' },
     { id: 'tip-4', title: 'Keep your data on iPhone', tag: 'iPhone', body: 'Download a backup in Settings before adding JANDY to your Home Screen. Then restore the file in the installed app.' }
   ];
@@ -184,7 +185,7 @@
     return [
       { id: 'demo-task-1', title: 'Write a term paper', time: '17:21', project: 'Учёба', completed: false, createdAt: getLocalDateIso(-4), lastTouchedAt: getLocalDateIso(-4), stepsDone: 0, meaning: 'Get through exams calmly', reward: 'A guilt-free cup of coffee', subtasks: [] },
       { id: 'demo-task-2', title: 'Prepare slides for my defense', time: '19:30', project: 'Учёба', completed: false, createdAt: getLocalDateIso(0), lastTouchedAt: getLocalDateIso(0), stepsDone: 1, meaning: '', reward: '', subtasks: [] },
-      { id: 'demo-task-3', title: 'Sort incoming notes', time: '10:00', project: 'Личное', completed: true, createdAt: getLocalDateIso(-1), lastTouchedAt: getLocalDateIso(-1), stepsDone: 2, meaning: '', reward: '', subtasks: [] }
+      { id: 'demo-task-3', title: 'Sort incoming notes', time: '10:00', project: 'Личное', completed: true, completedOn: getLocalDateIso(0), createdAt: getLocalDateIso(-1), lastTouchedAt: getLocalDateIso(-1), stepsDone: 2, meaning: '', reward: '', subtasks: [] }
     ];
   }
 
@@ -192,6 +193,7 @@
     return [
       {
         id: 'demo-vic-1',
+        recordedOn: getLocalDateIso(0),
         taskTitle: 'Sort incoming notes',
         accomplishedSummary: 'Sorted 14 notes in 12 minutes',
         facedDifficulties: 'I didn’t want to open the list',
@@ -266,6 +268,7 @@
       victoryAnchorDraft: '',
       victorySaved: null,
       victoryTaskId: null,
+      weeklyGoal: 5,
       victoriesArchive: [],
       totalFocusMinutes: 0,
       lastVisitDate: getLocalDateIso(0),
@@ -330,8 +333,8 @@
   function formatFocusShortLabel(mins, secs) {
     const m = safeNonNegNum(mins, 0);
     const s = secs != null ? safeNonNegNum(secs, m * 60) : m * 60;
-    if (m === 0 && s < 30) return '< 1 min';
-    return `${m} min`;
+    if (s < 60) return '< 1 min';
+    return `${Math.floor(s / 60)} min`;
   }
 
   /* ---- IndexedDB Mirror (P0-5: Higher Quota + Resilient Fallback) ---- */
@@ -562,6 +565,7 @@
             time: typeof t.time === 'string' && /^\d{2}:\d{2}$/.test(t.time) ? t.time : '18:00',
             project: safeStr((t.project || 'Личное').trim(), 'Личное', MAX_PROJECT_LEN) || 'Личное',
             completed: Boolean(t.completed),
+            completedOn: t.completed ? JandyProgress.dayKey(t.completedOn) : null,
             createdAt,
             lastTouchedAt,
             stepsDone: safeNonNegNum(t.stepsDone, t.completed ? 1 : 0),
@@ -674,6 +678,9 @@
 
     const sanitizeVictory = (v, idx) => ({
       id: safeStr(v.id, `vic-${Date.now()}-${idx}`, 80) || `vic-${Date.now()}-${idx}`,
+      recordedOn: JandyProgress.recordDay(v),
+      recordedAt: JandyProgress.recordTime(v),
+      barrier: Object.hasOwn(BREAKDOWN_META, v.barrier) ? v.barrier : null,
       taskTitle: safeStr(v.taskTitle, 'Task', MAX_TITLE_LEN),
       accomplishedSummary: safeStr(v.accomplishedSummary, '', MAX_TEXT_LEN),
       facedDifficulties: safeStr(v.facedDifficulties, '', MAX_TEXT_LEN),
@@ -707,6 +714,7 @@
         .map((v, idx) => sanitizeVictory(v, idx));
     }
 
+    base.weeklyGoal = Number.isInteger(parsed.weeklyGoal) ? clampInt(parsed.weeklyGoal, 0, 99, 5) : 5;
     base.totalFocusMinutes = safeNonNegNum(parsed.totalFocusMinutes, 0);
     base.lastVisitDate = typeof parsed.lastVisitDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastVisitDate) ? parsed.lastVisitDate : getLocalDateIso(0);
     base.iosPwaHintDismissed = Boolean(parsed.iosPwaHintDismissed);
@@ -763,7 +771,7 @@
   const ERROR_LOG_KEY = 'jandy_error_log_v1';
   const MAX_ERROR_LOGS = 50;
   const APP_VERSION = '2.2.0';
-  const RELEASE_SUMMARY = 'Updated design, system theme and a new task filter panel.';
+  const RELEASE_SUMMARY = 'Progress now includes a weekly goal, an activity calendar and daily session history.';
 
   function readErrorLogs() {
     try {
@@ -1147,44 +1155,6 @@
     state.workAccumulatedMs = 0;
     state.soundPanelOpen = false;
     Object.assign(state, overrides);
-  }
-
-  function getTopBreakdownTrigger() {
-    let bestKey = null, bestCount = 0;
-    Object.keys(state.breakdownStats || {}).forEach(k => {
-      const c = Number(state.breakdownStats[k]) || 0;
-      if (c > bestCount && BREAKDOWN_META[k]) { bestCount = c; bestKey = k; }
-    });
-    return bestKey ? { key: bestKey, count: bestCount, meta: BREAKDOWN_META[bestKey] } : null;
-  }
-
-  function getExpectancyContrastStats() {
-    const paired = (state.victoriesArchive || []).filter(v => v.resistanceBefore != null && v.resistanceAfter != null);
-    if (!paired.length) return null;
-    const avgBefore = paired.reduce((acc, v) => acc + v.resistanceBefore, 0) / paired.length;
-    const avgAfter = paired.reduce((acc, v) => acc + v.resistanceAfter, 0) / paired.length;
-    return {
-      count: paired.length,
-      avgBefore: avgBefore.toFixed(1).replace('.', ','),
-      avgAfter: avgAfter.toFixed(1).replace('.', ','),
-      diff: (avgAfter - avgBefore).toFixed(1).replace('.', ','),
-      improved: avgAfter < avgBefore
-    };
-  }
-
-  function getBestStartHourLabel() {
-    const hours = (state.victoriesArchive || []).map(v => v.startedHour).filter(h => Number.isInteger(h) && h >= 0 && h <= 23);
-    if (hours.length < 5) return null;
-    const buckets = { 'Morning (06–11)': 0, 'Afternoon (12–17)': 0, 'Evening (18–22)': 0, 'Night (23–05)': 0 };
-    hours.forEach(h => {
-      if (h >= 6 && h <= 11) buckets['Morning (06–11)'] += 1;
-      else if (h >= 12 && h <= 17) buckets['Afternoon (12–17)'] += 1;
-      else if (h >= 18 && h <= 22) buckets['Evening (18–22)'] += 1;
-      else buckets['Night (23–05)'] += 1;
-    });
-    const ranked = Object.entries(buckets).sort((a, b) => b[1] - a[1]);
-    if (ranked[0][1] === ranked[1][1]) return null;
-    return { label: ranked[0][0], count: ranked[0][1], total: hours.length };
   }
 
   function getLatestAnchorCard() {
@@ -1790,7 +1760,7 @@
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) releaseWakeLock();
-    else syncVisibleTimer();
+    else { syncVisibleTimer(); progress.refreshDate(); }
   });
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) syncVisibleTimer();
@@ -2337,9 +2307,9 @@
     flushWorkElapsed();
     const taskTitle = state.slots.task || state.activeTaskTitle || 'Task';
     const elapsedSec = Math.max(0, Math.floor((Number(state.workAccumulatedMs) || 0) / 1000));
-    const focusMinutes = elapsedSec < 30 ? 0 : Math.max(1, Math.round(elapsedSec / 60));
+    const focusMinutes = Math.floor(elapsedSec / 60);
     const stepSummary = state.timerOnlyFocus ? 'Session finished' : (state.simplifiedStep || state.planSteps[0] || 'Took the first step');
-    const durationPhrase = focusMinutes > 0
+    const durationPhrase = elapsedSec >= 60
       ? `in ${focusMinutes} ${pluralizeRu(focusMinutes, 'minute', 'minutes', 'minutes')}`
       : 'with a short session';
     const defaultAnchor = `You made progress on “${taskTitle}” ${durationPhrase}. You’re underway.`;
@@ -2370,8 +2340,12 @@
       state.activeTaskId = matchedTask.id;
     }
 
+    const recorded = new Date();
     const insight = {
-      id: 'vic-' + Date.now(),
+      id: 'vic-' + recorded.getTime(),
+      recordedOn: JandyProgress.iso(recorded),
+      recordedAt: recorded.toTimeString().slice(0,5),
+      barrier: state.hardBarrierKey,
       taskTitle,
       accomplishedSummary: stepSummary,
       facedDifficulties: '',
@@ -2388,6 +2362,7 @@
 
     state.victorySaved = insight;
     state.victoryTaskId = matchedTask.id;
+    progress.reset();
     state.victoriesArchive.unshift(insight);
     if (state.victoriesArchive.length > MAX_VICTORIES) state.victoriesArchive.length = MAX_VICTORIES;
     state.totalFocusMinutes = safeNonNegNum(state.totalFocusMinutes, 0) + focusMinutes;
@@ -3466,6 +3441,7 @@
       timerOnlyFocus: timerOnly,
       slots: { task: title, meaning: keptMeaning, resources: keptResources, limits: keptLimits },
       sessionReward: keptReward,
+      hardBarrierKey: preserveContext ? state.hardBarrierKey : null,
       resistanceBefore: keptResBefore,
       resistanceBeforeExplicit: keptResExplicit,
       planSteps: stepText ? [stepText] : [],
@@ -3784,7 +3760,7 @@
   }
 
   /* ---- Views: Focus Tab ---- */
-  function renderFocusMaritimeScene() {
+  function renderFocusMaritimeScene(route = null) {
     return `<svg class="maritime-feature-scene" viewBox="0 19 376 188" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
 <linearGradient id="focus-scene-sky" x2=".8" y2="1"><stop stop-color="var(--focus-scene-sky-high, #0e1b2a)"/><stop offset=".62" stop-color="var(--focus-scene-sky-middle, #183340)"/><stop offset="1" stop-color="var(--focus-scene-sky-low, #0c1822)"/></linearGradient>
 <linearGradient id="focus-scene-sea" x2=".25" y2="1"><stop stop-color="var(--focus-scene-sea-high, #294650)"/><stop offset="1" stop-color="var(--focus-scene-sea-low, #0d1b28)"/></linearGradient>
@@ -3814,8 +3790,9 @@
 <path d="M240 175l20-15 16-2 16-8 30 3 17 12-6 9-35 8z" fill="var(--focus-scene-rock-top, #213c45)" stroke="#506165"/><path d="M240 175l58 7 35-8-11 10-53 5z" fill="var(--focus-scene-rock-face, #102433)"/>
 <path d="M268 157l7-64h22l10 64z" fill="url(#focus-scene-tower)"/><path d="M297 93l8-5 12 62-10 7z" fill="#937965"/><path d="M272 119h29l9-5 2 11-10 7h-32zm-3 25h35l9-7 3 11-9 9h-39z" fill="#df674e"/><path d="M270 93h31l6-5h-31z" fill="#dad2b4"/>
 <path d="M277 70h19v19h-19z" fill="#ffd594" stroke="#e6b782"/><path d="M296 70l7-6v20l-7 5z" fill="#e29b58"/><path d="M271 70l16-15 15 13-4 3z" fill="#e8ab88"/><path d="M287 55l8-5 15 14-8 4z" fill="#ae725a"/><path d="M286 72v16" stroke="#fff4d0" stroke-width="1.2"/>
-<g transform="translate(58 120) rotate(-4)"><g class="ship-sail-bob"><path d="M2 37l18-8h53l15 5-13 11H17z" fill="#adc7fa"/><path d="M2 37h86L72 55H18Q7 52 2 37" fill="url(#focus-scene-hull)" stroke="#a0cacc" stroke-width="1"/><path d="M17 46h62l-7 9H18z" fill="#243977"/><path d="M20 36l6-13h39l7 13z" fill="#f8f6f1" stroke="#678b92"/><path d="M65 23l10-4 8 12-11 5z" fill="#526eae"/><path d="M29 23l5-10h24l6 10z" fill="#fff9ed"/><path d="M58 13l9-4 8 10-11 4z" fill="#8199cc"/><path d="M30 27h31m-25-11h19" stroke="#2b488b" stroke-width="3" stroke-linecap="round"/><path d="M45 13V0" stroke="#dfebe3" stroke-width="2"/><path d="M46 1l13-3-3 6-10 1z" fill="#ff755b"/></g></g>
-<path d="M18 176q26-8 52-5m28 5q34-4 58-8" fill="none" stroke="#adcbc6" stroke-opacity=".67" stroke-linecap="round" stroke-width="1.4"/>
+${route ? route.wake : ''}
+<g ${route ? 'id="jp-boat"' : ''} transform="${route ? route.position : 'translate(58 120) rotate(-4)'}"><g class="ship-sail-bob"><path d="M2 37l18-8h53l15 5-13 11H17z" fill="#adc7fa"/><path d="M2 37h86L72 55H18Q7 52 2 37" fill="url(#focus-scene-hull)" stroke="#a0cacc" stroke-width="1"/><path d="M17 46h62l-7 9H18z" fill="#243977"/><path d="M20 36l6-13h39l7 13z" fill="#f8f6f1" stroke="#678b92"/><path d="M65 23l10-4 8 12-11 5z" fill="#526eae"/><path d="M29 23l5-10h24l6 10z" fill="#fff9ed"/><path d="M58 13l9-4 8 10-11 4z" fill="#8199cc"/><path d="M30 27h31m-25-11h19" stroke="#2b488b" stroke-width="3" stroke-linecap="round"/><path d="M45 13V0" stroke="#dfebe3" stroke-width="2"/><path d="M46 1l13-3-3 6-10 1z" fill="#ff755b"/></g></g>
+<path opacity="${route ? 0 : 1}" d="M18 176q26-8 52-5m28 5q34-4 58-8" fill="none" stroke="#adcbc6" stroke-opacity=".67" stroke-linecap="round" stroke-width="1.4"/>
 </svg>
     `;
   }
@@ -4592,90 +4569,12 @@
     </div>`;
   }
 
-  /* ---- Tab: Progress (P0-4: Delete Single Victory with Undo) ---- */
-  function renderCounterTab(anim) {
-    const completedCount = state.tasks.filter(t => t.completed).length;
-    const totalTasks = state.tasks.length;
-    const records = state.victoriesArchive;
-    const ratio = totalTasks ? completedCount / totalTasks : 0;
-    const acc = ratio === 1 ? 'var(--accent-green)' : 'var(--accent-primary)';
-    const minutes = Math.floor(safeNonNegNum(state.totalFocusMinutes, 0));
-    const timeLabel = `${minutes} ${pluralizeRu(minutes, 'minute', 'minutes', 'minutes')}`;
-    const approachLabel = `${records.length} ${pluralizeRu(records.length, 'session', 'sessions', 'sessions')}`;
-    const summaryLabel = (records.length || minutes)
-      ? `${timeLabel} of focus` : 'Progress starts with one step';
-    const taskLabel = totalTasks
-      ? `Completed ${completedCount} of ${totalTasks} ${pluralizeRu(totalTasks, 'task', 'tasks', 'tasks')}`
-      : 'No tasks yet';
-    const topTrigger = getTopBreakdownTrigger();
-    const contrastStats = getExpectancyContrastStats();
-    const bestHour = getBestStartHourLabel();
-
-    const contrastCard = contrastStats ? `
-      <div class="glass-static progress-pattern-card">
-        <div class="flex items-center justify-between gap-2">
-          <h4>Expectations and reality</h4>
-          <span class="glass-badge mono">${contrastStats.count} ${pluralizeRu(contrastStats.count, 'rating', 'ratings', 'ratings')}</span>
-        </div>
-        <p class="font-semibold">Before: ${contrastStats.avgBefore}/10 → during: ${contrastStats.avgAfter}/10</p>
-        <p class="text-secondary">${contrastStats.improved ? `On average, tasks felt easier by ${contrastStats.diff.replace('-', '')} points.` : 'Rate the task after you start to compare it with your expectations.'}</p>
-      </div>` : '';
-
-    const patternsCard = (bestHour || topTrigger) ? `
-      <div class="glass-static progress-pattern-card">
-        ${bestHour ? `<h4>When you log sessions most often</h4>
-          <p><strong>${escHtml(bestHour.label)}</strong> <span class="text-secondary">· ${bestHour.count} of ${bestHour.total} entries with a time</span></p>` : ''}
-        ${topTrigger ? `<h4>Common barrier</h4><p><strong>${escHtml(topTrigger.meta.short)}</strong> · ${topTrigger.count}×</p>
-          <p class="text-secondary">${escHtml(topTrigger.meta.prevention)}</p>` : ''}
-      </div>` : '';
-
-    const stepsHtml = records.length
-      ? `<ol class="progress-timeline" role="list" aria-labelledby="recent-steps-heading">
-          ${records.map((v, idx) => `
-            <li class="progress-entry">
-              <div class="progress-entry-header">
-                <div class="progress-entry-copy">
-                  <h4>${escHtml(v.taskTitle)}</h4>
-                  <p class="text-secondary">${escHtml(formatFocusShortLabel(v.focusMinutes, v.focusSeconds))} of focus</p>
-                </div>
-                <button type="button" data-victory-menu="${idx}" class="progress-entry-more" aria-label="Actions for “${escHtml(v.taskTitle)}”" aria-expanded="false" aria-controls="victory-actions-${idx}"><span aria-hidden="true">⋯</span></button>
-              </div>
-              <div class="progress-entry-actions" id="victory-actions-${idx}" hidden>
-                <button type="button" data-delete-victory-idx="${idx}" aria-label="Delete entry “${escHtml(v.taskTitle)}”">${ic('trash', 16)} <span>Delete entry</span></button>
-              </div>
-              ${v.postWorkFeelings ? `<p class="text-green">${escHtml(v.postWorkFeelings)}</p>` : ''}
-              ${v.resistanceBefore != null && v.resistanceAfter != null
-                ? `<p class="text-secondary">Difficulty: ${v.resistanceBefore}/10 → ${v.resistanceAfter}/10</p>` : ''}
-              ${v.futureMotivationAnchor ? `<p class="progress-entry-note">“${escHtml(v.futureMotivationAnchor)}”</p>` : ''}
-            </li>`).join('')}
-        </ol>`
-      : `<div class="glass-static progress-empty">
-          <p class="text-secondary">Your notes and focus time will appear here after your first session.</p>
-          <button type="button" class="cta-primary" id="progress-start">${ic('task',20)} Go to Focus</button>
-        </div>`;
-
-    return `<div class="dialog-atmosphere flex-1 px-4 pt-2.5 pb-6 space-y-3 ${anim}">
-      <section class="glass-hero maritime-progress-hero progress-snapshot" aria-labelledby="progress-heading">
-        <div>
-          <h2 id="progress-heading" tabindex="-1">${summaryLabel}</h2>
-          <p class="progress-snapshot-tasks">
-            ${records.length ? `<span>In the log ${approachLabel}</span>` : ''}
-            <span>${taskLabel}</span>
-          </p>
-        </div>
-        <div class="maritime-art-band">${curveSvgRatio('peak', acc, ratio, false, true, true)}</div>
-      </section>
-      <section class="progress-section" aria-labelledby="recent-steps-heading">
-        <h3 id="recent-steps-heading" class="progress-archive-heading" tabindex="-1">Ship’s log</h3>
-        ${stepsHtml}
-      </section>
-      ${contrastCard || patternsCard ? `<section class="progress-section" aria-labelledby="progress-patterns-heading">
-        <h3 id="progress-patterns-heading" class="progress-archive-heading">What helps you start</h3>
-        ${contrastCard}
-        ${patternsCard}
-      </section>` : ''}
-    </div>`;
-  }
+  // Shared by the Russian and English builds. Only the weekly goal is persisted.
+  const progress = JandyProgress.create({
+    getState: () => state, render, ic, escHtml, openModal, closeModal, modalCloseButton,
+    openFocusStart, renderFocusMaritimeScene, getLocalDateIso, formatFocusShortLabel,
+    pluralizeRu, barriers: BREAKDOWN_META
+  });
 
   /* ---- P2-4: Desktop Sidebar (Tasks alongside Focus on >= 900px) ---- */
   function renderDesktopSidebar() {
@@ -4896,7 +4795,7 @@
     const anim = animKey !== lastAnimKey ? 'animate-question' : '';
     lastAnimKey = animKey;
 
-    if (state.navTab === 'counter') main.innerHTML = renderCounterTab(anim);
+    if (state.navTab === 'counter') main.innerHTML = progress.view(anim, tabChanged);
     else if (state.navTab === 'tasks') main.innerHTML = renderTasksTab(anim);
     else main.innerHTML = renderDialogTab(anim);
 
@@ -4998,8 +4897,7 @@
 
     const resetScenario = document.getElementById('clear-scenario');
     if (resetScenario) resetScenario.onclick = clearFocusScenario;
-    const progressStart = document.getElementById('progress-start');
-    if (progressStart) progressStart.onclick = () => visitNavTab('dialog', false, true);
+    if (state.navTab === 'counter') progress.bind();
 
     // Home screen
     const dismissReturn = document.getElementById('dismiss-return-banner');
@@ -5267,6 +5165,8 @@
       const linked = state.victoryTaskId ? state.tasks.find(t => t.id === state.victoryTaskId) : null;
       if (linked) {
         linked.completed = !linked.completed;
+        linked.lastTouchedAt = getLocalDateIso();
+        linked.completedOn = linked.completed ? linked.lastTouchedAt : null;
         showToast(linked.completed ? 'Entire task marked complete!' : 'Task moved back to active');
         render({ focusSelector: '#toggle-victory-task-done' });
       }
@@ -5347,6 +5247,7 @@
     };
     const gotoCounterDone = document.getElementById('goto-counter-done');
     if (gotoCounterDone) gotoCounterDone.onclick = () => {
+      progress.reset();
       resetSessionState({ navTab: 'counter', focusView: 'home' });
       render();
     };
@@ -5463,6 +5364,7 @@
         const t = state.tasks.find(x => x.id === id);
         if (t) {
           t.completed = !t.completed;
+          t.completedOn = t.completed ? getLocalDateIso() : null;
           t.lastTouchedAt = getLocalDateIso(0);
           render({ focusSelector: `[data-toggle-task="${CSS.escape(id)}"]` });
         }
@@ -5503,14 +5405,13 @@
         const removedMins = safeNonNegNum(removed.focusMinutes, 0);
         state.victoriesArchive.splice(idx, 1);
         state.totalFocusMinutes = Math.max(0, safeNonNegNum(state.totalFocusMinutes, 0) - removedMins);
-        const next = Math.min(idx, state.victoriesArchive.length - 1);
-        const nextFocus = next < 0 ? '#recent-steps-heading' : `[data-victory-menu="${next}"]`;
+        const nextFocus = '#recent-steps-heading';
         render({ focusSelector: nextFocus });
         showToast('Entry removed from log', () => {
           const insertIdx = Math.min(idx, state.victoriesArchive.length);
           state.victoriesArchive.splice(insertIdx, 0, removed);
           state.totalFocusMinutes = safeNonNegNum(state.totalFocusMinutes, 0) + removedMins;
-          render(state.navTab === 'counter' ? { focusSelector: `[data-victory-menu="${insertIdx}"]` } : {});
+          render(state.navTab === 'counter' ? { focusSelector: '#recent-steps-heading' } : {});
           showToast('Entry restored');
         }, 5000, () => {
           if (state.navTab === 'counter') (document.querySelector(nextFocus) || document.getElementById('recent-steps-heading'))?.focus();
@@ -5530,11 +5431,11 @@
 
   document.addEventListener('click', e => {
     const open = document.querySelector('[data-victory-menu][aria-expanded="true"]');
-    if (open && !open.closest('.progress-entry').contains(e.target)) closeProgressActions();
+    if (open && !open.closest('.jp-entry').contains(e.target)) closeProgressActions();
   });
   document.addEventListener('focusin', e => {
     const open = document.querySelector('[data-victory-menu][aria-expanded="true"]');
-    if (open && !open.closest('.progress-entry').contains(e.target)) closeProgressActions();
+    if (open && !open.closest('.jp-entry').contains(e.target)) closeProgressActions();
   });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || !document.getElementById('modal-backdrop').inert) return;
@@ -5568,6 +5469,7 @@
     closeDropdown();
     cancelVoiceInput();
     stopGroundingTimer();
+    if (tab === 'counter') progress.reset();
     state.navTab = tab;
     render({ fromHistory });
     if (focusMain) document.querySelector(tabFocusSelector(tab))?.focus();

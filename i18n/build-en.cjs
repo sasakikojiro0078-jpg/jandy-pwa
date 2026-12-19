@@ -117,7 +117,6 @@ patch('${res.meta.scenario}', '${scenarioLabel(res.meta.scenario)}');
 patch('${res.meta.label}','${englishCategories[res.meta.category] || englishCategories.general}');
 out=out.replaceAll('data.summary','data.summaryEn');
 out=out.replace(/function pluralizeRu\(n, one, few, many\) \{[^}]+\}/,'function pluralizeRu(n, one, _few, many) {\n    return Math.abs(Number(n)) === 1 ? one : many;\n  }');
-patch("pluralizeRu(totalTasks, 'tasks', 'tasks', 'tasks')","pluralizeRu(totalTasks, 'task', 'tasks', 'tasks')");
 out=out.replaceAll("'ru-RU'", "'en-GB'").replaceAll('«','“').replaceAll('»','”');
 patch('${durationPhrase} . You’re underway.', '${durationPhrase}. You’re underway.');
 patch('} . Start now or reschedule?', '} · Start now or reschedule?');
