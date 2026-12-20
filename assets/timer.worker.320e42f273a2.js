@@ -1,0 +1,1 @@
+(function(){"use strict";let t,n;self.onmessage=({data:e})=>{if(clearInterval(t),clearTimeout(n),e==="stop")return;const s=()=>postMessage("tick");e.end>Date.now()&&(n=setTimeout(s,e.end-Date.now())),t=setInterval(s,500)}})();

@@ -1,1 +1,0 @@
-(()=>{var o,s;self.onmessage=({data:e})=>{if(clearInterval(o),clearTimeout(s),e==="stop")return;let t=()=>postMessage("tick");e.end>Date.now()&&(s=setTimeout(t,e.end-Date.now())),o=setInterval(t,500)};})();
