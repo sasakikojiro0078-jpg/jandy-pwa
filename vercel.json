@@ -13,6 +13,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/wall",
+      "destination": "/index.html"
+    },
+    {
       "source": "/apple-touch-icon.png",
       "destination": "/icons/apple-touch-icon.png"
     },
