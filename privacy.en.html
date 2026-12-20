@@ -1,78 +1,23 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https:; base-uri 'none'; form-action 'self'; object-src 'none'" />
-  <link rel="icon" href="/favicon.ico" />
-  <link rel="stylesheet" href="/assets/promo.8be5461e7722.css" />
-  <title>JANDY Focus: privacy and task storage</title>
-  <link rel="canonical" href="https://jandy-pwa.vercel.app/privacy.en.html" />
-  <link rel="alternate" hreflang="ru" href="https://jandy-pwa.vercel.app/privacy.html" />
-  <link rel="alternate" hreflang="en" href="https://jandy-pwa.vercel.app/privacy.en.html" />
-  <link rel="alternate" hreflang="x-default" href="https://jandy-pwa.vercel.app/privacy.en.html" />
-  <meta name="description" content="Where JANDY stores your tasks, when data can reach other services and how to back up, move or delete your records." />
-  <meta property="og:url" content="https://jandy-pwa.vercel.app/privacy.en.html" />
-  <meta property="og:type" content="website" />
-  <meta property="og:locale" content="en_US" />
-  <meta property="og:locale:alternate" content="ru_RU" />
-  <meta property="og:site_name" content="JANDY Focus" />
-  <meta property="og:title" content="JANDY Focus: privacy and task storage" />
-  <meta property="og:description" content="Where JANDY stores your tasks, when data can reach other services and how to back up, move or delete your records." />
-  <meta property="og:image" content="https://jandy-pwa.vercel.app/og-jandy-en.png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:type" content="image/png" />
-  <meta property="og:image:alt" content="JANDY Focus. One task. Five minutes. A boat heading toward a lighthouse." />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="JANDY Focus: privacy and task storage" />
-  <meta name="twitter:description" content="Where JANDY stores your tasks, when data can reach other services and how to back up, move or delete your records." />
-  <meta name="twitter:image" content="https://jandy-pwa.vercel.app/og-jandy-en.png" />
-  <meta name="twitter:image:alt" content="JANDY Focus. One task. Five minutes. A boat heading toward a lighthouse." />
-</head>
-<body id="top">
-  <header>
-    <a class="brand" href="/en.html"><span>JANDY</span> Open app</a>
-    <a href="/privacy.html" lang="ru" hreflang="ru">Русский</a>
-  </header>
-  <main>
-    <h1>Privacy in JANDY</h1>
-    <p class="lead">Your tasks and history stay in your browser. JANDY doesn’t keep a cloud account with a second copy. <a href="/about.en.html#backup">Download a backup</a> before switching devices or clearing your browser.</p>
-    <section aria-labelledby="storage">
-      <h2 id="storage">Where your records live</h2>
-      <p>Tasks, subtasks, focus statistics, session history and error logs live in your browser’s localStorage and IndexedDB on this device. They don’t sync across browsers or profiles. The built-in model that breaks tasks into steps runs on your device.</p>
-    </section>
-    <section aria-labelledby="network">
-      <h2 id="network">What the website host receives</h2>
-      <p>When your browser loads the app or checks for updates, the host receives standard request details such as your IP address and the file path. Running the timer doesn’t send the host your task text. JANDY uses no ad scripts, analytics or third-party trackers. Fonts load from this site.</p>
-    </section>
-    <section aria-labelledby="services">
-      <h2 id="services">What can reach other services</h2>
-      <ul>
-        <li><strong>Dictation.</strong> If you use it, your browser may send audio to a speech recognition service.</li>
-        <li><strong>External AI.</strong> If you connect your own service and request a cloud breakdown, the address you specify receives your task title, the instructions and an authorization key. Use a provider you trust.</li>
-      </ul>
-      <p>Those services have their own privacy policies. Neither is needed for the timer or built-in scenarios.</p>
-    </section>
-    <section aria-labelledby="backup">
-      <h2 id="backup">Backups and deletion</h2>
-      <p><strong>Download backup</strong> creates a plain JSON file. For password protection choose <strong>Encrypted backup</strong> (AES-256-GCM). Store the password separately. JANDY can’t recover it. Markdown and CSV exports aren’t encrypted.</p>
-      <p><strong>Clear all data</strong> removes records from this JANDY storage area. Downloaded files and records in other browsers or profiles remain until you delete them separately.</p>
-    </section>
-    <section aria-labelledby="safari">
-      <h2 id="safari">Safari and the Home Screen</h2>
-      <p>Safari may delete site data after seven days of Safari use without interaction with this site. Running low on space or clearing browser storage can also erase records.</p>
-      <p>Safari and the Home Screen app may use separate storage. Download a backup before installing. If the installed app has no tasks, choose <strong>Restore from file</strong>. Neither installation nor requesting persistent storage replaces a <a href="/about.en.html#backup">separate backup</a>.</p>
-    </section>
-    <section aria-labelledby="contact">
-      <h2 id="contact">How to report an issue</h2>
-      <p>Describe the problem in the project’s <a href="https://github.com/sasakikojiro0078-jpg/jandy-pwa/issues" rel="external noreferrer">GitHub Issues</a>. Others may see your report. Don’t post personal details, screenshots showing tasks, backups, passwords or keys.</p>
-    </section>
-  </main>
-  <footer><nav aria-label="Site navigation">
-    <a href="/en.html">Open app</a>
-    <a href="/about.en.html">Guide</a>
-    <a href="#top">Back to top</a>
-  </nav></footer>
-</body>
-</html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f7f4ec">
+<meta name="apple-mobile-web-app-title" content="JANDY">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>JANDY · Privacy</title>
+<meta name="description" content="Four questions to separate your own goal from other people’s expectations. Choose what matters and name one real step.">
+<meta property="og:title" content="JANDY · Privacy">
+<meta property="og:description" content="Four questions to separate your own goal from other people’s expectations. Choose what matters and name one real step.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="JANDY">
+<meta property="og:url" content="https://jandy-pwa.vercel.app/privacy.en.html">
+<link rel="canonical" href="https://jandy-pwa.vercel.app/privacy.en.html">
+<link rel="manifest" href="/manifest.en.webmanifest">
+<link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<script src="/appearance.js"></script>
+<link rel="stylesheet" href="/design.css">
+</head><body class="guide"><header><a class="wordmark" href="/en.html">JANDY</a><a href="/privacy.html">Русский</a></header>
+<main><h1>Privacy</h1><h2>Truth Detector</h2><p>Goals, answers, steps and history stay in this browser. They are not encrypted. Anyone with access to the device may see them. Clearing site data or ending a private session can erase them.</p><h2>History</h2><p>Earlier JANDY data is unchanged. Clearing this site’s storage also deletes your old records.</p><h2>Voice Wall</h2><p>A connected Wall uses a profile without a photo. A call sign does not guarantee anonymity. Posting sends post details, a random step identifier and technical session data to the server, not your private reflection text. Reactions, deletion and reports also use the server. Clearing your browser may remove access to your posts.</p><p class="note">The shared Wall isn’t connected yet. Posts are visible only in this browser.</p><p>Posts are shown for 24 hours. This does not guarantee all copies, including backups, are erased. Don’t share identifying details.</p><div class="route"><a class="primary" href="/en.html">Open JANDY</a><a class="link" href="/about.en.html">How it works</a></div></main></body></html>

@@ -1,17 +1,17 @@
 'use strict';
-const {version, release, integrity} = {"version":"87be749456d69dee","release":{"version":"4.0.0-beta.2","summary":"Добавили ценности, Агон-сессии и дневник.","summaryEn":"Added values, Agon sessions and a journal."},"integrity":{"/about.en.html":"RvPp03So2EvEL3y7oovNYOJj2+NyL1Rz/XFJe7p5z1E=","/about.html":"hkOnSf7Pnv3Lty7RBNt/QXiozjUxfSnxm60hTJx3m+g=","/assets/agon.e486cc07d470.js":"+7cBqoKgBz2za9SiP6QYnCID4sqneXDNeFdJW8CaR5A=","/assets/app.1901ee767f7a.js":"3WLxMlURXKK8eU3kqS4/Q4QReA251n68CicezCo4ekY=","/assets/backups.ab5582d90b07.js":"El4wSA2CTnpEI9Q59zgZ3XRNYhezVTwt2Hkj1OxJjww=","/assets/guide-views.e4b41030c95b.js":"OdTeGXyebtTjMnMmBrF17jzG6kNwpNC1FAD59yKcyXM=","/assets/locales/en.92ae49d60b30.json":"kq5J1gswT61enOh0wT+h4r8Hd82IL+NGWA01HvmbQwk=","/assets/locales/ru.6002c9589382.json":"YALJWJOCLfaO+8tqDWc80m2R+Muaae/jZweeP5MIH4g=","/assets/ml-model.b630739bec75.bin":"tjBzm+x1Kes9RceLLQI+aViyFg/FiBkIpPAyf4x/x7M=","/assets/ml.worker.5434911d7a0c.js":"VDSRHXoMA17lQtZ6WPEzh446zlKnjYrV92MzJfWBkW4=","/assets/progress.3f30504ea270.css":"PzBQTqJwIWJWZy8BNqUdTCwnisGcO9g5llLKYCxQESQ=","/assets/progress.6f7eba157fdd.js":"+SHNBAvBmp1M7dImgVA1PoKVyDy/o/rLAnB7eHIiSBk=","/assets/promo.8be5461e7722.css":"i+VGHnciIIqRdyPHm6yrJylLcaJP8a1MacOixoQ0KsU=","/assets/runtime.07e618447f5b.js":"weeNhYgDBvHxbBAUKRu1Jelxdo5kpLM8+Cam5INwPRk=","/assets/sound.worker.3c7b46143e5a.js":"PHtGFD5az5Q3GQMU4A93oGgVcFjeLwmzXwpflspnx+E=","/assets/styles.8af9836697f4.css":"ivmDZpf0ui2SkP6Ij3NZ/Bzu1bIK6n559gYTeJbaVMo=","/assets/task-views.d5e8e095131b.js":"FGN+6XxCSjB3pEIqA6E2VfrqQmSbVv4L/98JOOTa038=","/assets/timer.worker.320e42f273a2.js":"Mg5C8nOiM3z7GfEKXV/G+fa9xFUtqwiN99JyGZ0bhdk=","/en.html":"ZqcDDtFMOC/8nwcbS8FWgcf7xCxMS0s9XMFvON98e7c=","/favicon.ico":"YflntAzxf2ME0En+MGMTO/tX6MBca5g5BymY5qWW8BU=","/fonts/onest-cyrillic.woff2":"MUMUhZ7IjC49TN1xxJmbxYtkCp9MnVN8Zu977pXLw2I=","/fonts/onest-latin-ext.woff2":"K/OKuD8dNcFyH+UiirtmyQ9Bcgd6MVVGC/H0dNNh+QM=","/fonts/onest-latin.woff2":"RT83mGPT2zvV5Zc44reDL2CKCtd6AQEk+AZ/nwmEbdk=","/icons/apple-touch-icon.png":"Q19EgTv6xL8p0BUqF1NHjmzw/yXW0P0vUib4sTgUc6k=","/icons/icon-192.png":"iDAjT3J1ktP3UFEA+W/Jb+w8kXEosJdwV3XWP9N2u6o=","/icons/icon-96.png":"jOqGWfStJ9BAUqeaK21/ks6aKAqrn9IcbURCrb/X0qE=","/index.html":"RKMSrN0WQQ8ZF+fYzlmmJLcRn6jZrF3FoC56W3jzkdQ=","/manifest.en.webmanifest":"WVVSO5DR0CTX/If6z0nBEVBN+ReOCcZBVcQW5piBjM8=","/manifest.webmanifest":"NFQw5eUl4lml9Ru8EvxjqVJjTpEmQFEYC0Ntq/HQhLM=","/privacy.en.html":"qasBhFWNwAhOifz57eN5kz6jkNM/IsKAMAFaS2c7D+8=","/privacy.html":"/ESzwKIw5YzW+/NkdnV6i6fXkhOa7/yhOllwzWxVcFU="}};
+const {version, release, integrity} = {"version":"0e42eb0513883315","release":{"version":"5.0.0-preview.1","summary":"Детектор правды, личные разборы и Стена голосов.","summaryEn":"Truth Detector, private reflections and Voice Wall."},"integrity":{"/about.en.html":"+ayVuSjaDeuWJrDAfN/t+N4acmraCiKGUf+a30o+2Qg=","/about.html":"hNCdBk9h1ZOnDHNai2gsvdhxq7swuOV2gbrZRF3BMbQ=","/app.js":"+LowYL9gfzJVzIm8cVSRFbWHlqGHo/JogFzhGx2qa4M=","/appearance.js":"YLZrchCRQ9dbevpwkTcFz+vTDrk1uC6wZvUMEc5PWyU=","/core.js":"+kxEb7Q7zKkEc8dIsdEBMtYDAAFvGZ96NLc375IBSRk=","/design.css":"Bdvf8aeKyOActJDAYfY1W41O+LPv4EmMN2Ve/HqVYV4=","/en.html":"L3K1n1KpMoiKyKpOoNiAj1KxKM5vTk/FvuKQSGDGKdg=","/en.json":"KOyGLQHWuO1S1+9kXPnIXCUq+Ud7g0OiJlTzuQFsuqc=","/favicon.ico":"YflntAzxf2ME0En+MGMTO/tX6MBca5g5BymY5qWW8BU=","/fonts/literata-italic-cyrillic.woff2":"5EBbKXWG+2jpKEKEYnfOcAlvdHFbuDLxxBNrTnaK5QE=","/fonts/literata-italic-latin.woff2":"aA+LIbCw+lwopUWbYIPq376K6fVdbq0jCueKJ45ynSQ=","/fonts/literata-normal-cyrillic.woff2":"nOgbCnGC0hekSWAxjbRv23JFmx/79Hq8w8Rn+cWhbN8=","/fonts/literata-normal-latin.woff2":"JAlUH9X4qVAQgrzo/MhBo0w9Uq03U1EDz/wsEFvDTY8=","/fonts/onest-cyrillic.woff2":"MUMUhZ7IjC49TN1xxJmbxYtkCp9MnVN8Zu977pXLw2I=","/fonts/onest-latin-ext.woff2":"K/OKuD8dNcFyH+UiirtmyQ9Bcgd6MVVGC/H0dNNh+QM=","/fonts/onest-latin.woff2":"RT83mGPT2zvV5Zc44reDL2CKCtd6AQEk+AZ/nwmEbdk=","/icons/apple-touch-icon.png":"Q19EgTv6xL8p0BUqF1NHjmzw/yXW0P0vUib4sTgUc6k=","/icons/icon-192.png":"iDAjT3J1ktP3UFEA+W/Jb+w8kXEosJdwV3XWP9N2u6o=","/icons/icon-512.png":"Gei1lb8B+ThDce+BJsRazvZpSGt3GksEg+QIyO8Kmdk=","/icons/icon-96.png":"jOqGWfStJ9BAUqeaK21/ks6aKAqrn9IcbURCrb/X0qE=","/icons/icon-maskable-192.png":"cJPE+32C37b6KHmcpDq8cFO3gmlyd7PG10UjwnY0trI=","/icons/icon-maskable-512.png":"rIlPm4mTjjpeYK8t2mGatMovm1kYUgnIDq7ZvcVMyds=","/icons.js":"GzHTEVEj3g1MUaL1F00eU1sWg9k4Zi4MiKUOYx6i0Og=","/index.html":"FdBy0FPWSNj6aCntPoUzvCEFPY0RZaaTUQbWZd3WHoQ=","/landscape.js":"UoZg0Cj9PS10NWKKpYV1f1wk+Tp+itcrrcP4ligNf1M=","/manifest.en.webmanifest":"OsvSrvXV8U+Gx5b6hqtdolyPRW6/tBiruuK5/hwDMN0=","/manifest.webmanifest":"P7/hKDkbG2wP2auGZHzr+mqyjrb/63mQ7RqFzoUA5O0=","/privacy.en.html":"dBm8BeDUnqaa6BSTdtqE/BbBDjDtkJCW28n0DegMXi8=","/privacy.html":"Ef4wnDaWmFZ+ljfNC5WLx6VodBsViTIou/XQx1myNvo=","/ru.json":"dphyUYSctTXsz+o8VVSXbNQ1ONssxSVruG7YkmgsABA=","/vendor/supabase.js":"EppUOenI8vjlepbxi2L0l/b5UcBD75iFAJ1Pd4BTrfg=","/wall-client.js":"MYgv+ipwhb6OMCLA/YB5fZ27SOXb4YKJrE2jF2JP20s=","/wall-config.js":"vXgKigCUqBKPzaVwgrAS4VqyrapYMKpIat3xyYU0NjE="}};
 const prefix = 'jandy-app-shell-';
 const name = prefix + version;
 const paths = Object.keys(integrity);
 const appRoutes = {
   '/':'/index.html','/index.html':'/index.html','/tasks':'/index.html',
-  '/progress':'/index.html','/focus':'/index.html','/wall':'/index.html','/en.html':'/en.html',
+  '/history':'/index.html','/detector':'/index.html','/progress':'/index.html','/focus':'/index.html','/wall':'/index.html','/en.html':'/en.html',
   '/english.html':'/en.html','/english':'/en.html','/en':'/en.html'
 };
 const routes = {...appRoutes, '/about':'/about.html','/privacy':'/privacy.html',
   '/about.en':'/about.en.html','/privacy.en':'/privacy.en.html',
   '/apple-touch-icon.png':'/icons/apple-touch-icon.png','/icon-192.png':'/icons/icon-192.png'};
-const model = path => /\/ml(?:[.-]|\/)/i.test(path);
+
 const correctMime = (key, res) => {
   const type = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
   if (key.endsWith('.html')) return type === 'text/html';
@@ -38,8 +38,7 @@ async function fill(cache,keys) {
 async function populate() {
   const cache = await caches.open(name);
   try {
-    await fill(cache, paths.filter(key => !model(key)));
-    await fill(cache, paths.filter(model));
+    await fill(cache, paths);
   } catch(error) {
     await caches.delete(name);
     throw error;
@@ -57,7 +56,7 @@ self.addEventListener('activate',event => event.waitUntil(activate()));
 const appClients = async () => (await self.clients.matchAll({type:'window',includeUncontrolled:true}))
   .filter(client => Object.prototype.hasOwnProperty.call(appRoutes,new URL(client.url).pathname));
 // Timeouts, sleeping tabs and tabs whose state has not hydrated are busy.
-// Do not discard an active timer or switch controllers without explicit consent.
+// Do not discard an busy earlier client or switch controllers without explicit consent.
 const busy = client => new Promise(resolve => {
   const ch = new MessageChannel();
   const finish = value => {clearTimeout(timer); ch.port1.close(); resolve(value);};
@@ -94,7 +93,7 @@ self.addEventListener('message',event => {
 // Navigations are always attempted over the network first. HTML is never
 // allowed to refer to an asset outside the active release. Serve the pinned
 // copy during an upgrade; browser and app update checks stage the new worker
-// separately. A user opts in to activate it only after a focus session.
+// separately. A user opts in to activate it only when all clients consent.
 async function documentFirst(key) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 3500);

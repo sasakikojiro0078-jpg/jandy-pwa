@@ -1,19 +1,17 @@
 {
   "id": "/",
-  "name": "JANDY — Focus timer",
+  "name": "JANDY · Truth Detector",
   "short_name": "JANDY",
-  "description": "Pick one task, start a timer and follow your rhythm. Tasks and progress stay on your device.",
+  "description": "Four questions to separate your own goal from other people’s expectations. Choose what matters and name one real step.",
   "lang": "en",
   "start_url": "/en.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0D1117",
-  "theme_color": "#0D1117",
+  "background_color": "#f7f4ec",
+  "theme_color": "#f7f4ec",
   "categories": [
-    "productivity",
-    "lifestyle",
-    "utilities"
+    "lifestyle"
   ],
   "icons": [
     {
@@ -41,86 +39,72 @@
       "purpose": "maskable"
     }
   ],
-  "screenshots": [
-    {
-      "src": "./screenshots/focus-narrow-en.webp",
-      "sizes": "416x900",
-      "type": "image/webp",
-      "form_factor": "narrow",
-      "label": "Focus timer · mobile"
-    },
-    {
-      "src": "./screenshots/progress-narrow-en.webp",
-      "sizes": "416x900",
-      "type": "image/webp",
-      "form_factor": "narrow",
-      "label": "Personal rhythm and progress · mobile"
-    },
-    {
-      "src": "./screenshots/focus-wide-en.webp",
-      "sizes": "1280x900",
-      "type": "image/webp",
-      "form_factor": "wide",
-      "label": "Focus timer · desktop"
-    },
-    {
-      "src": "./screenshots/progress-wide-en.webp",
-      "sizes": "1280x900",
-      "type": "image/webp",
-      "form_factor": "wide",
-      "label": "Personal rhythm and progress · desktop"
-    }
-  ],
   "shortcuts": [
     {
-      "name": "Start 5 minutes",
-      "url": "/en.html?start=5",
+      "name": "Detector",
+      "url": "/en.html#detector",
       "icons": [
         {
           "src": "./icons/icon-96.png",
           "sizes": "96x96",
-          "type": "image/png"
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     },
     {
-      "name": "Focus",
-      "short_name": "Focus",
-      "description": "Quick start or a ready-made scenario",
-      "url": "/en.html?tab=focus",
+      "name": "Voice Wall",
+      "url": "/en.html#wall",
       "icons": [
         {
           "src": "./icons/icon-96.png",
           "sizes": "96x96",
-          "type": "image/png"
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     },
     {
-      "name": "Tasks",
-      "short_name": "Tasks",
-      "description": "Open the task list",
-      "url": "/en.html?tab=tasks",
+      "name": "History",
+      "url": "/en.html#history",
       "icons": [
         {
           "src": "./icons/icon-96.png",
           "sizes": "96x96",
-          "type": "image/png"
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "./screenshots/home-narrow-en.webp",
+      "sizes": "416x900",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Truth Detector"
     },
     {
-      "name": "Progress",
-      "short_name": "Progress",
-      "description": "Review focus sessions",
-      "url": "/en.html?tab=progress",
-      "icons": [
-        {
-          "src": "./icons/icon-96.png",
-          "sizes": "96x96",
-          "type": "image/png"
-        }
-      ]
+      "src": "./screenshots/home-wide-en.webp",
+      "sizes": "1280x900",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Truth Detector"
+    },
+    {
+      "src": "./screenshots/wall-narrow-en.webp",
+      "sizes": "416x900",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Voice Wall"
+    },
+    {
+      "src": "./screenshots/wall-wide-en.webp",
+      "sizes": "1280x900",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Voice Wall"
     }
   ]
 }

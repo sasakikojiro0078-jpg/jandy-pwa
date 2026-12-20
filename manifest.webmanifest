@@ -1,19 +1,17 @@
 {
   "id": "/",
-  "name": "JANDY — Таймер фокуса",
+  "name": "JANDY · Детектор правды",
   "short_name": "JANDY",
-  "description": "Начните с одного дела, включите таймер и проследите свой ритм. Задачи и прогресс хранятся на устройстве.",
+  "description": "Четыре вопроса, чтобы отличить свою цель от чужих ожиданий. Сохрани свой выбор и сделай первый шаг.",
   "lang": "ru",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0D1117",
-  "theme_color": "#0D1117",
+  "background_color": "#f7f4ec",
+  "theme_color": "#f7f4ec",
   "categories": [
-    "productivity",
-    "lifestyle",
-    "utilities"
+    "lifestyle"
   ],
   "icons": [
     {
@@ -41,86 +39,72 @@
       "purpose": "maskable"
     }
   ],
-  "screenshots": [
-    {
-      "src": "./screenshots/focus-narrow.webp",
-      "sizes": "416x900",
-      "type": "image/webp",
-      "form_factor": "narrow",
-      "label": "Таймер фокуса · на телефоне"
-    },
-    {
-      "src": "./screenshots/progress-narrow.webp",
-      "sizes": "416x900",
-      "type": "image/webp",
-      "form_factor": "narrow",
-      "label": "Личный ритм и прогресс · на телефоне"
-    },
-    {
-      "src": "./screenshots/focus-wide.webp",
-      "sizes": "1280x900",
-      "type": "image/webp",
-      "form_factor": "wide",
-      "label": "Таймер фокуса · на компьютере"
-    },
-    {
-      "src": "./screenshots/progress-wide.webp",
-      "sizes": "1280x900",
-      "type": "image/webp",
-      "form_factor": "wide",
-      "label": "Личный ритм и прогресс · на компьютере"
-    }
-  ],
   "shortcuts": [
     {
-      "name": "Начать 5 минут",
-      "url": "/focus?start=5",
+      "name": "Детектор",
+      "url": "/#detector",
       "icons": [
         {
           "src": "./icons/icon-96.png",
           "sizes": "96x96",
-          "type": "image/png"
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     },
     {
-      "name": "Фокус",
-      "short_name": "Фокус",
-      "description": "Быстрый старт или готовый сценарий",
-      "url": "/focus",
+      "name": "Стена голосов",
+      "url": "/#wall",
       "icons": [
         {
           "src": "./icons/icon-96.png",
           "sizes": "96x96",
-          "type": "image/png"
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     },
     {
-      "name": "Задачи",
-      "short_name": "Задачи",
-      "description": "Открыть список задач",
-      "url": "/tasks",
+      "name": "История",
+      "url": "/#history",
       "icons": [
         {
           "src": "./icons/icon-96.png",
           "sizes": "96x96",
-          "type": "image/png"
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "./screenshots/home-narrow-ru.webp",
+      "sizes": "416x900",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Детектор правды"
     },
     {
-      "name": "Прогресс",
-      "short_name": "Прогресс",
-      "description": "Открыть историю подходов",
-      "url": "/progress",
-      "icons": [
-        {
-          "src": "./icons/icon-96.png",
-          "sizes": "96x96",
-          "type": "image/png"
-        }
-      ]
+      "src": "./screenshots/home-wide-ru.webp",
+      "sizes": "1280x900",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Детектор правды"
+    },
+    {
+      "src": "./screenshots/wall-narrow-ru.webp",
+      "sizes": "416x900",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Стена голосов"
+    },
+    {
+      "src": "./screenshots/wall-wide-ru.webp",
+      "sizes": "1280x900",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Стена голосов"
     }
   ]
 }

@@ -1,219 +1,33 @@
-<!DOCTYPE html>
-<html lang="ru" class="dark">
+<!doctype html>
+<html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https:; base-uri 'self'; form-action 'self'; object-src 'none'" />
-  <meta name="theme-color" content="#0D1117" id="meta-theme-color" media="(prefers-color-scheme: dark)" />
-  <meta name="theme-color" content="#F8F9FB" media="(prefers-color-scheme: light)" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="JANDY" />
-  <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="icon" href="./favicon.ico" sizes="any" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
-  <link rel="preload" href="./fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/assets/styles.8af9836697f4.css" />
-  <link rel="preload" href="/assets/locales/ru.6002c9589382.json" as="fetch" type="application/json" crossorigin="anonymous" />
-  <title>JANDY Focus: таймер на 2 или 5 минут и список задач</title>
-  <link rel="canonical" href="https://jandy-pwa.vercel.app/" />
-  <link rel="alternate" hreflang="ru" href="https://jandy-pwa.vercel.app/" />
-  <link rel="alternate" hreflang="en" href="https://jandy-pwa.vercel.app/en.html" />
-  <link rel="alternate" hreflang="x-default" href="https://jandy-pwa.vercel.app/en.html" />
-  <meta name="description" content="Выбери готовый сценарий или запиши своё дело. Запусти таймер на 2 или 5 минут и отметь первый шаг. Задачи сохраняются в браузере без регистрации." />
-  <meta property="og:url" content="https://jandy-pwa.vercel.app/" />
-  <meta property="og:type" content="website" />
-  <meta property="og:locale" content="ru_RU" />
-  <meta property="og:locale:alternate" content="en_US" />
-  <meta property="og:site_name" content="JANDY Focus" />
-  <meta property="og:title" content="JANDY Focus: таймер на 2 или 5 минут и список задач" />
-  <meta property="og:description" content="Выбери готовый сценарий или запиши своё дело. Запусти таймер на 2 или 5 минут и отметь первый шаг. Задачи сохраняются в браузере без регистрации." />
-  <meta property="og:image" content="https://jandy-pwa.vercel.app/og-jandy-ru.png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:type" content="image/png" />
-  <meta property="og:image:alt" content="JANDY Focus. Одно дело. Пять минут. Кораблик на пути к маяку." />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="JANDY Focus: таймер на 2 или 5 минут и список задач" />
-  <meta name="twitter:description" content="Выбери готовый сценарий или запиши своё дело. Запусти таймер на 2 или 5 минут и отметь первый шаг. Задачи сохраняются в браузере без регистрации." />
-  <meta name="twitter:image" content="https://jandy-pwa.vercel.app/og-jandy-ru.png" />
-  <meta name="twitter:image:alt" content="JANDY Focus. Одно дело. Пять минут. Кораблик на пути к маяку." />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","@id":"https://jandy-pwa.vercel.app/#app","name":"JANDY Focus","alternateName":"JANDY","url":"https://jandy-pwa.vercel.app/","description":"Выбери готовый сценарий или запиши своё дело. Запусти таймер на 2 или 5 минут и отметь первый шаг. Задачи сохраняются в браузере без регистрации.","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","image":"https://jandy-pwa.vercel.app/og-jandy-ru.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":0}}</script>
-</head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f7f4ec">
+<meta name="apple-mobile-web-app-title" content="JANDY">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>JANDY · Детектор правды</title>
+<meta name="description" content="Четыре вопроса, чтобы отличить свою цель от чужих ожиданий. Сохрани свой выбор и сделай первый шаг.">
+<meta property="og:title" content="JANDY · Детектор правды">
+<meta property="og:description" content="Четыре вопроса, чтобы отличить свою цель от чужих ожиданий. Сохрани свой выбор и сделай первый шаг.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="JANDY">
+<meta property="og:url" content="https://jandy-pwa.vercel.app/"><meta property="og:image" content="https://jandy-pwa.vercel.app/og-jandy-ru.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://jandy-pwa.vercel.app/">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<script src="/appearance.js"></script>
+<link rel="stylesheet" href="/design.css">
+<link rel="alternate" hreflang="ru" href="https://jandy-pwa.vercel.app/"><link rel="alternate" hreflang="en" href="https://jandy-pwa.vercel.app/en.html">
+<link rel="preload" href="/fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<script type="module" src="/app.js"></script></head>
 <body>
-  <div class="app-shell" id="app">
-    <!-- Top App Bar -->
-    <header class="sticky top-0 z-30 px-4 pt-2.5 pb-2 flex items-center justify-between gap-2 glass-header">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div id="header-logo-slot" role="img" aria-hidden="true" class="w-11 h-11 flex items-center justify-center shrink-0 logo-slot-offset"></div>
-        <div class="min-w-0">
-          <h1 id="header-title" class="app-brand-name text-[17px] font-semibold tracking-tight truncate text-primary">JANDY</h1>
-          <p id="header-subtitle" class="app-brand-context text-[11px] truncate text-secondary">Фокус</p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="top-timer-pill" type="button" class="top-timer-pill hidden glass-pill-input flex items-center gap-1.5 px-3 py-2 transition-colors cursor-pointer min-h-44" title="Активный таймер" aria-label="Управление таймером">
-          <span id="top-timer-icon" class="w-4 h-4 rounded-full flex items-center justify-center top-timer-icon-ring">
-            <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-          </span>
-          <span id="top-timer-text" class="mono text-[13px] font-medium text-primary">05:00</span>
-        </button>
-
-        <button id="header-help-btn" type="button" class="glass-orb w-11 h-11 flex items-center justify-center hover:opacity-80 cursor-pointer text-primary" title="Как это работает" aria-label="Как это работает">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-          </svg>
-        </button>
-
-        <div class="relative">
-          <button id="header-menu-btn" type="button" class="glass-orb w-11 h-11 flex items-center justify-center hover:opacity-80 cursor-pointer text-primary" title="Настройки" aria-label="Меню настроек" aria-haspopup="menu" aria-expanded="false" aria-controls="header-dropdown">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-              <path stroke-linejoin="round" d="m10 2-.5 2.4-2 1.2-2.3-.8-2.1 3.6 1.8 1.7v3.8l-1.8 1.7 2.1 3.6 2.3-.8 2 1.2.5 2.4h4l.5-2.4 2-1.2 2.3.8 2.1-3.6-1.8-1.7v-3.8l1.8-1.7-2.1-3.6-2.3.8-2-1.2L14 2Z"/>
-              <circle cx="12" cy="12" r="3.5"/>
-            </svg>
-          </button>
-          <div id="header-dropdown" role="menu" aria-label="Настройки приложения" inert class="settings-popover hidden absolute right-0 mt-2 w-64 rounded-[24px] z-50 py-2 px-1.5 glass-modal-panel">
-            <div role="group" aria-labelledby="settings-appearance-title">
-              <p class="settings-group-label" id="settings-appearance-title" aria-hidden="true">Внешний вид и звук</p>
-              <div class="theme-picker" role="group" aria-label="Тема">
-                <button type="button" role="menuitemradio" aria-checked="false" data-theme="light">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg>
-                  Светлая
-                </button>
-                <button type="button" role="menuitemradio" aria-checked="false" data-theme="dark">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 8 8 0 0 0 10 10Z"/></svg>
-                  Тёмная
-                </button>
-                <button type="button" role="menuitemradio" aria-checked="true" data-theme="system">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>
-                  Как в системе
-                </button>
-              </div>
-              <button id="menu-sound-btn" type="button" role="menuitemcheckbox" aria-label="Звук" aria-checked="true" class="menu-item-btn text-primary">
-                <span id="sound-setting-name">Звук</span><span id="menu-sound-label" aria-hidden="true" class="glass-badge">Включён</span>
-              </button>
-              <button id="menu-screen-awake-btn" type="button" role="menuitemcheckbox" aria-label="Не гасить экран во время фокуса" aria-checked="true" class="hidden menu-item-btn text-primary">
-                <span>Не гасить экран во время фокуса</span><span id="menu-screen-awake-label" class="glass-badge" aria-hidden="true">Вкл.</span>
-              </button>
-            </div>
-            <div role="group" aria-labelledby="settings-privacy-title">
-              <p class="settings-group-label" id="settings-privacy-title" aria-hidden="true">Копии и приватность</p>
-              <p class="text-secondary text-[13px]">JANDY помогает осмыслить практику и не заменяет психотерапию. Дневник и оценки хранятся на этом устройстве.</p><button id="export-backup-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Скачать копию</button>
-              <button id="export-markdown-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Экспорт в Markdown</button>
-              <button id="export-csv-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Экспорт в CSV</button>
-              <button id="import-backup-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Восстановить из файла</button>
-              <button id="encrypted-backup-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Копия с паролем</button>
-              <button id="request-storage-persistence" type="button" role="menuitem" class="menu-item-btn text-primary">Запросить постоянное хранение</button>
-              <button id="diagnostics-privacy-btn" type="button" role="menuitem" class="menu-item-btn text-primary">О приложении и данных</button>
-            </div>
-            <div role="group" aria-labelledby="settings-help-title">
-              <p class="settings-group-label" id="settings-help-title" aria-hidden="true">Помощь и инструменты</p>
-              <a data-language-alt="en" lang="en" hreflang="en" href="/en.html" role="menuitem" class="menu-item-btn text-primary">English</a>
-              <a href="/about.html" role="menuitem" class="menu-item-btn text-primary">Как устроен JANDY</a>
-              <button id="train-reset" role="menuitem" class="menu-item-btn text-primary">Сбросить обучение модели</button>
-              <button id="key-help" role="menuitem" class="menu-item-btn text-primary">Горячие клавиши · ?</button>
-              <button id="menu-help-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Как это работает</button>
-              <button id="install-pwa-btn" type="button" role="menuitem" class="hidden menu-item-btn text-primary">Установить JANDY</button>
-              <button id="llm-settings-btn" type="button" role="menuitem" aria-label="Умная разбивка: локально" aria-haspopup="dialog" class="menu-item-btn text-primary">
-                <span id="decomposition-setting-name">Умная разбивка</span><span id="llm-status-badge" class="glass-badge">Локально</span>
-              </button>
-              <button id="load-demo-btn" type="button" role="menuitem" class="menu-item-btn text-primary">Загрузить демо-пример</button>
-            </div>
-            <div role="group" aria-labelledby="settings-danger-title">
-              <p class="settings-group-label" id="settings-danger-title" aria-hidden="true">Опасная зона</p>
-              <button id="clear-all-data-btn" type="button" role="menuitem" class="menu-item-btn text-red">Очистить все данные…</button>
-            </div>
-            <p id="settings-version" class="settings-group-label" aria-hidden="true"></p>
-          </div>
-        </div>
-      </div>
-    </header>
-
-    <div id="offline-notice" role="status" aria-live="polite" aria-atomic="true">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2l20 20M2 8c1-.9 2.3-1.7 3.7-2.2M10 4.9A15 15 0 0 1 22 8M5 12a10 10 0 0 1 4-2m6 0c1.6.5 2.9 1.2 4 2M8.5 16a5 5 0 0 1 6.6-.3M12 20h.01"/></svg>
-      <span></span>
-    </div>
-
-    <!-- Non-intrusive iOS in-app WebView hint -->
-    <div id="webview-install-banner" role="region" aria-label="Подсказка по установке" class="hidden webview-banner mx-4 mt-2 px-3.5 py-2.5 flex items-center justify-between gap-2.5">
-      <p class="text-[12px] leading-snug text-secondary">Для установки открой JANDY в браузере, а не внутри другого приложения. Перед установкой сохрани копию записей.</p>
-      <button id="webview-banner-close" type="button" class="webview-dismiss glass-badge cursor-pointer shrink-0" aria-label="Скрыть подсказку">Понятно</button>
-    </div>
-
-    <!-- Non-intrusive Service Worker update banner -->
-    <div id="sw-update-banner" inert class="hidden sw-update-banner glass-modal-panel px-4 py-2.5 flex items-center justify-between gap-3">
-      <div role="status" aria-live="polite" aria-atomic="true">
-        <p id="sw-update-title" class="text-[12.5px] font-semibold text-primary">Доступна новая версия JANDY</p>
-        <p id="sw-update-summary" class="text-[12px] text-secondary"></p>
-      </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="sw-update-apply-btn" type="button" class="cta-main glass-badge sw-update-cta cursor-pointer">Обновить</button>
-        <button id="sw-update-dismiss-btn" type="button" class="glass-badge cursor-pointer" aria-label="Отложить обновление">Позже</button>
-      </div>
-    </div>
-
-    <input id="import-backup-input" type="file" accept=".json,application/json" class="hidden" aria-hidden="true" tabindex="-1" />
-
-    <!-- Adaptive Workspace (Single column on mobile, two-column on wide desktop) -->
-    <div id="app-workspace" class="app-workspace flex-1 flex">
-      <main id="main-content" tabindex="-1" class="flex-1 pb-6 flex flex-col min-w-0">
-        <div class="startup" role="status">
-          <div aria-hidden="true"><span></span><span></span><span></span></div>
-          <progress aria-label="Загрузка JANDY"></progress>
-        </div>
-        <noscript><div class="p-4"><h2>Локальный планировщик и таймер фокуса</h2><p>JANDY помогает начать с короткого подхода и разбить дело на простые шаги. Для таймера нужен JavaScript.</p><p><a href="/about.html">Как устроен JANDY</a></p></div></noscript>
-      </main>
-      <aside id="desktop-tasks-sidebar" class="desktop-sidebar hidden" aria-label="Активные задачи"></aside>
-    </div>
-
-    <!-- Bottom Navigation Bar (Hidden During Active Focus) -->
-    <nav id="bottom-nav" aria-label="Основная навигация" class="sticky bottom-0 z-30 px-3 pt-2.5 pb-3 flex items-center pointer-events-none bottom-nav-fade">
-      <div class="pointer-events-auto flex-1 flex items-center justify-around p-1 nav-pill-container">
-        <a href="/focus" data-nav="dialog" class="nav-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-2">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
-          <span class="text-[11px] font-medium">Фокус</span>
-        </a>
-
-        <a href="/tasks" data-nav="tasks" class="nav-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-2">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M9 15l2 2 4-4"/></svg>
-          <span class="text-[11px] font-medium">Задачи</span>
-        </a>
-
-        <a href="/progress" data-nav="counter" class="nav-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-2">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
-          <span class="text-[11px] font-medium">Прогресс</span>
-        </a>
-        <a href="/wall" data-nav="wall" class="nav-btn flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 px-2">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4H5a2 2 0 0 0-2 2v11l4-3h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path d="M8 9h8M8 12h5"/></svg>
-          <span class="text-[11px] font-medium">Стена</span>
-        </a>
-      </div>
-    </nav>
-
-    <dialog id="settings-sheet" inert class="ux-layer hidden" aria-modal="true" aria-labelledby="settings-title">
-      <div class="ux-sheet">
-        <div class="ux-grip" aria-hidden="true"></div>
-        <div class="ux-settings-title">
-          <h2 id="settings-title">Настройки приложения</h2>
-          <button type="button" id="settings-close" aria-label="Закрыть настройки" class="modal-close-btn">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-          </button>
-        </div>
-      </div>
-    </dialog>
-    <dialog id="modal-backdrop" inert class="ux-layer hidden" aria-modal="true">
-      <div class="ux-sheet">
-        <div class="ux-grip" aria-hidden="true"></div>
-        <div id="modal-panel" tabindex="-1"></div>
-      </div>
-    </dialog>
-
-    <div id="timer-announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
-    <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="hidden fixed left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-[12.5px] font-medium glass-modal-panel toast-bar"></div>
-  </div>
-
-  <script type="module" src="/assets/app.1901ee767f7a.js"></script>
-</body>
-</html>
+<a class="skip" href="#main">К основному содержанию</a>
+<header id="bar"></header>
+<div id="alert" role="alert" hidden></div>
+<main tabindex="-1" id="main"><p>Открываем JANDY…</p><noscript>Для сохранения ответов нужен JavaScript. Включи его и обнови страницу.</noscript></main>
+<nav id="nav" aria-label="Навигация"></nav>
+<dialog id="modal" aria-labelledby="modalTitle"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+</body></html>

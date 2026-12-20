@@ -1,78 +1,23 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https:; base-uri 'none'; form-action 'self'; object-src 'none'" />
-  <link rel="icon" href="/favicon.ico" />
-  <link rel="stylesheet" href="/assets/promo.8be5461e7722.css" />
-  <title>JANDY Focus: приватность и хранение задач</title>
-  <link rel="canonical" href="https://jandy-pwa.vercel.app/privacy.html" />
-  <link rel="alternate" hreflang="ru" href="https://jandy-pwa.vercel.app/privacy.html" />
-  <link rel="alternate" hreflang="en" href="https://jandy-pwa.vercel.app/privacy.en.html" />
-  <link rel="alternate" hreflang="x-default" href="https://jandy-pwa.vercel.app/privacy.en.html" />
-  <meta name="description" content="Где JANDY хранит задачи, когда данные могут уходить во внешние сервисы и как сохранить, перенести или удалить свои записи." />
-  <meta property="og:url" content="https://jandy-pwa.vercel.app/privacy.html" />
-  <meta property="og:type" content="website" />
-  <meta property="og:locale" content="ru_RU" />
-  <meta property="og:locale:alternate" content="en_US" />
-  <meta property="og:site_name" content="JANDY Focus" />
-  <meta property="og:title" content="JANDY Focus: приватность и хранение задач" />
-  <meta property="og:description" content="Где JANDY хранит задачи, когда данные могут уходить во внешние сервисы и как сохранить, перенести или удалить свои записи." />
-  <meta property="og:image" content="https://jandy-pwa.vercel.app/og-jandy-ru.png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:type" content="image/png" />
-  <meta property="og:image:alt" content="JANDY Focus. Одно дело. Пять минут. Кораблик на пути к маяку." />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="JANDY Focus: приватность и хранение задач" />
-  <meta name="twitter:description" content="Где JANDY хранит задачи, когда данные могут уходить во внешние сервисы и как сохранить, перенести или удалить свои записи." />
-  <meta name="twitter:image" content="https://jandy-pwa.vercel.app/og-jandy-ru.png" />
-  <meta name="twitter:image:alt" content="JANDY Focus. Одно дело. Пять минут. Кораблик на пути к маяку." />
-</head>
-<body id="top">
-  <header>
-    <a class="brand" href="/"><span>JANDY</span> В приложение</a>
-    <a href="/privacy.en.html" lang="en" hreflang="en">English</a>
-  </header>
-  <main>
-    <h1>Приватность в JANDY</h1>
-    <p class="lead">Задачи и журнал сохраняются в браузере. Аккаунта с облачной копией у JANDY нет. Перед сменой устройства или очисткой браузера <a href="/about.html#backup">скачай копию</a>.</p>
-    <section aria-labelledby="storage">
-      <h2 id="storage">Где хранятся записи</h2>
-      <p>Задачи, подшаги, статистика фокуса, история подходов и журнал ошибок хранятся на устройстве в хранилищах браузера (localStorage и IndexedDB). Эти записи не синхронизируются между браузерами или профилями. Встроенная модель для разбивки задач работает на устройстве.</p>
-    </section>
-    <section aria-labelledby="network">
-      <h2 id="network">Что видит хостинг</h2>
-      <p>Когда браузер загружает приложение или проверяет обновления, хостинг получает обычные технические данные запроса, например IP-адрес и путь к файлу. Когда работает таймер, текст задачи не передаётся хостингу. В JANDY нет рекламных скриптов, счётчиков аналитики и сторонних трекеров. Шрифты загружаются с самого сайта.</p>
-    </section>
-    <section aria-labelledby="services">
-      <h2 id="services">Какие данные могут уйти во внешние сервисы</h2>
-      <ul>
-        <li><strong>Диктовка.</strong> Если ты её включишь, браузер может отправить аудио в сервис распознавания речи.</li>
-        <li><strong>Внешний ИИ.</strong> Если подключить свой сервис и запустить облачную разбивку, на указанный адрес уйдут название задачи, инструкция по разбивке и ключ для авторизации. Используй только сервис, которому доверяешь.</li>
-      </ul>
-      <p>У этих сервисов свои правила обработки данных. Для обычного таймера или готовых сценариев ни один из них не нужен.</p>
-    </section>
-    <section aria-labelledby="backup">
-      <h2 id="backup">Копии и удаление</h2>
-      <p>«Скачать копию» создаёт открытый файл JSON. Для защиты паролем выбери «Копия с паролем» (шифрование AES-256-GCM). Храни пароль отдельно: JANDY не сможет его восстановить. Файлы Markdown и CSV не зашифрованы.</p>
-      <p>«Очистить все данные» удаляет записи из текущего хранилища JANDY. Скачанные файлы и записи в других браузерах или профилях останутся. Их нужно удалить отдельно.</p>
-    </section>
-    <section aria-labelledby="safari">
-      <h2 id="safari">Safari и экран «Домой»</h2>
-      <p>Safari может удалить данные сайта после семи дней использования браузера без взаимодействия с этим сайтом. Нехватка места и очистка хранилища тоже могут привести к потере записей.</p>
-      <p>У Safari и приложения с экрана «Домой» могут быть разные хранилища. Скачай копию до установки. Если в приложении задач нет, выбери «Восстановить из файла». Ни установка, ни запрос постоянного хранения не заменяют <a href="/about.html#backup">резервную копию</a>.</p>
-    </section>
-    <section aria-labelledby="contact">
-      <h2 id="contact">Как сообщить об ошибке</h2>
-      <p>Опиши проблему в <a href="https://github.com/sasakikojiro0078-jpg/jandy-pwa/issues" rel="external noreferrer">GitHub Issues проекта</a>. Не публикуй личные данные, снимки с текстом задач, резервные копии, пароли или ключи. Обсуждение может быть видно другим людям.</p>
-    </section>
-  </main>
-  <footer><nav aria-label="Разделы сайта">
-    <a href="/">В приложение</a>
-    <a href="/about.html">Как начать</a>
-    <a href="#top">Наверх</a>
-  </nav></footer>
-</body>
-</html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f7f4ec">
+<meta name="apple-mobile-web-app-title" content="JANDY">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>JANDY · Конфиденциальность</title>
+<meta name="description" content="Четыре вопроса, чтобы отличить свою цель от чужих ожиданий. Сохрани свой выбор и сделай первый шаг.">
+<meta property="og:title" content="JANDY · Конфиденциальность">
+<meta property="og:description" content="Четыре вопроса, чтобы отличить свою цель от чужих ожиданий. Сохрани свой выбор и сделай первый шаг.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="JANDY">
+<meta property="og:url" content="https://jandy-pwa.vercel.app/privacy.html">
+<link rel="canonical" href="https://jandy-pwa.vercel.app/privacy.html">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<script src="/appearance.js"></script>
+<link rel="stylesheet" href="/design.css">
+</head><body class="guide"><header><a class="wordmark" href="/">JANDY</a><a href="/privacy.en.html">English</a></header>
+<main><h1>Конфиденциальность</h1><h2>Детектор правды</h2><p>Цели, ответы, шаги и история остаются в этом браузере. Это не зашифрованное хранилище: человек с доступом к устройству может увидеть записи. Очистка данных сайта или выход из приватного режима может удалить их.</p><h2>История</h2><p>Старые данные JANDY не изменены. Не очищай хранилище сайта: это удалит и прежние записи.</p><h2>Стена голосов</h2><p>На подключённой Стене используется профиль без фотографии. Позывной не гарантирует анонимность. При публикации сервер получает только данные записи, случайный идентификатор шага и технические данные сессии, не текст личного разбора. Реакции, удаление и жалобы тоже обрабатывает сервер. После очистки браузера можно потерять доступ к своим записям.</p><p class="note">Общая Стена ещё не подключена. Записи видны только в этом браузере.</p><p>Доступность записи в ленте ограничена 24 часами. Это не гарантия удаления всех копий, в том числе резервных. Не публикуй личные данные.</p><div class="route"><a class="primary" href="/">Открыть JANDY</a><a class="link" href="/about.html">Как это работает</a></div></main></body></html>
