@@ -1,4 +1,5 @@
-import {createWall} from './wall-client.js';
+import {FreedomCore} from './freedom-core.js';
+import {createWall,trimWallText} from './wall-client.js';
 import {icon} from './icons.js';
 import {landscape} from './landscape.js';
 import {KEY,DRAFT_LIMIT,size,hasWords,validText,complete,existing,blank,parse,choose,privateStore} from './core.js';
@@ -86,9 +87,156 @@ function leavePost(run){
     ask(t.cancelCompose,t.cancelComposeBody,t.leave,()=>{post=null;inspect=false;run();});
   }else {post=null;inspect=false;run();}
 }
+const deferredChecks=new Set();
+let dueTimer, cardGeneration=0, lastDue='', unsavedNote=false;
+const recording=id=>store.current.choices.find(r=>r.id===id);
+const stateLabel=row=>row.done?t.completed:FreedomCore.state(row)==='escaped'?t.paused:FreedomCore.isDue(row)?t.checkReady:t.checkWaiting;
+function patchChoice(id,fn){
+  const original=recording(id);
+  if(!original) {warning('conflict');return false;}
+  return commit({choices:store.current.choices.map(r=>r.id===id ? fn(r) : r)});
+}
+function jumpToRecord(id){
+  viewed=id;requestedChoice=null;post=null;inspect=false;
+  if(tab!=='history'){tab='history';history.pushState(null,'',(en?'/en.html':'/')+'#history');}
+  page='detail';paint();
+}
+function checkIn(row) {
+  return `<section class="page reality" data-check="${row.id}">
+    <div class="kicker">${t.checkTitle}</div>
+    <h1>${t.checkLead} <em>${t.checkQuestion}</em></h1>
+    <div class="tested-step">
+      <h2>${t.checkDate} ${date(row.created)}</h2>
+      <p class="verbatim" dir="auto">${esc(row.step)}</p>
+    </div>
+    ${btn('checkDone','<span>'+t.checkDone+'</span>'+icon('check'),'primary',`data-id="${row.id}"`)}
+    ${btn('checkEscaped','<span>'+t.checkEscaped+'</span>'+icon('arrow'),'secondary',`data-id="${row.id}"`)}
+    <div class="end-actions">${btn('checkLater',t.checkLater,'link',`data-id="${row.id}"`)}</div>
+    <p class="private">${icon('lock')}${t.checkPrivacy}</p>
+  </section>`;
+}
+function checkLink(row) {
+  return btn('checkNow',t.checkNow+icon('arrow'),'primary',`data-id="${row.id}"`);
+}
+function manifestLink(row) {
+  return btn('manifest',icon('card')+'<span>'+t.manifest+'</span>','secondary open-card',`data-id="${row.id}"`);
+}
+function checkStatus(row){
+  if(row.done || FreedomCore.state(row)==='escaped') {
+    return `<div class="row marked"><span>${icon(row.done?'check':'history')}${stateLabel(row)}</span>${btn('mark',t.unmark,'link')}</div>`;
+  }
+  return FreedomCore.isDue(row)? checkLink(row):primary('mark',t.completed,'check');
+}
+function notePanel(row) {
+  if(FreedomCore.state(row)!=='escaped'&&!row.reflection) return '';
+  return `<section class="note journal-note"><div class="row"><h2>${t.journalLabel}</h2>${btn('noteEdit',t[row.reflection?'journalEdit':'journalAdd'],'link',`data-id="${row.id}"`)}</div>
+    ${row.reflection?`<p dir="auto" class="verbatim">${esc(row.reflection)}</p>`:''}
+    </section>`;
+}
+function privateJournal(row) {
+  return `<section class="page reflection">
+    <div class="row stephead">${btn('reflectionBack',icon('back')+t.journalReturn,'link')}<span class="step-index">${stateLabel(row)}</span></div>
+    <div class="kicker">${t.journalLabel}</div><h1>${t.journalTitle}</h1>
+    <p class="summary">${t.journalLead}</p>
+    <div class="first"><h2>${t.step}</h2><p class="verbatim" dir="auto">${esc(row.step)}</p></div>
+    ${field('reflection',row.reflection||'',t.journalPlaceholder,DRAFT_LIMIT,t.journalLabel,4)}
+    ${errorField}
+    ${primary('reflectionSave',t.journalSave,'check')}
+    <div class="end-actions">${btn('reflectionSkip',row.reflection?t.journalDelete:t.journalSkip,'link')}</div>
+    <p class="private">${icon('lock')}${t.journalHint}</p>
+  </section>`;
+}
+function writeNote(value){
+  if(size(value)>DRAFT_LIMIT) {unsavedNote=true;return false;}
+  const ok=patchChoice(viewed,r=>({...r,reflection:value}));
+  unsavedNote=!ok;
+  const action=$('[data-action="reflectionSkip"]');
+  if(action) action.textContent=hasWords(value)?t.journalDelete:t.journalSkip;
+  return ok;
+}
+function newPost(choice,profile,check=false){
+  const callsign=profile?.callsign||'',credo=profile?.credo||'';
+  post={initialAlias:callsign,initialCredo:credo,callsign,credo,content:'',tag:check?'step':'',stepId:choice.id,fromCheck:check};
+  inspect=false;
+}
+function showOptionalPost(row) {
+  // Do not even contact a connected Wall until the user chooses to do so.
+  requestedChoice=row.id;viewed=row.id;
+  if(tab!=='wall'){ tab='wall';history.pushState(null,'',(en?'/en.html':'/')+'#wall');}
+  newPost(row,persona,true); paint();
+  const target=post;
+  if(!wall.configured)wall.profile().then(profile=>{
+    if(post!==target||!profile||inspect||post.callsign||post.credo)return;
+    const alias=$('#callsign'), credo=$('#credo');
+    if(!alias||!credo)return;
+    post.callsign=post.initialAlias=alias.value=profile.callsign;alias.readOnly=true;
+    post.credo=post.initialCredo=credo.value=profile.credo||'';over('credo');
+  }).catch(()=>{if(post===target)error(t.errors.STORAGE);});
+}
+function resolveCheck(id,outcome){
+  const current=recording(id);
+  if(!current||!store.fresh()){warning('conflict');return;}
+  if(!FreedomCore.isDue(current)){restorePage();paint();return;}
+  if(!patchChoice(id,r=>FreedomCore.resolve(r,outcome)))return;
+  viewed=id;
+  if(outcome==='completed')return showOptionalPost(recording(id));
+  page='reflection';paint();
+}
+function openManifest(row) {
+  if(!row || modal.open) return;
+  pending=null;
+  modal.innerHTML=`<div class="manifest-content">
+  <div class="row"><h2 id="modalTitle">${t.manifestTitle}</h2>${iconButton('cancel','cross',t.dismiss,'autofocus')}</div>
+  <p>${t.manifestInfo}</p>
+  <div id="cardPreview" class="card-preview" aria-busy="true">${t.manifestWait}</div>
+  <label for="manifestAlias">${t.manifestOptional}</label>
+  <input type="text" id="manifestAlias" maxlength="32" placeholder="${esc(t.manifestBlank)}" spellcheck="false" autocomplete="off" autocorrect="off">
+  ${btn('downloadCard',t.manifestDownload+icon('download'),'primary','disabled')}
+  </div>`;
+  modal.showModal();
+  const preview=$('#cardPreview'), download=$('[data-action="downloadCard"]'), alias=$('#manifestAlias');
+  async function refresh(){
+    const request=++cardGeneration;download.disabled=true;preview.setAttribute('aria-busy','true');
+    try{
+      const canvas=await FreedomCore.renderManifestCard({goal:row.goal,firstStep:row.step,createdAt:row.created,lang,callsign:alias.value.trim()});
+      if(request!==cardGeneration||!preview.isConnected||!modal.open)return;
+      preview.replaceChildren(canvas);download.disabled=false;
+    }catch{if(request===cardGeneration)preview.textContent=t.manifestErr;}
+    finally{if(request===cardGeneration)preview.setAttribute('aria-busy','false');}
+  }
+  alias.addEventListener('input',refresh);void refresh();
+}
+function dueKey(){
+  // Fingerprint only due IDs; do not redraw while entering data, sharing, or previewing.
+  return store.current.choices.filter(r=>FreedomCore.isDue(r)).map(r=>r.id).join('|');
+}
+function armChecks(){
+  clearTimeout(dueTimer);lastDue=dueKey();
+  const now=Date.now();
+  let delay=Infinity;
+  for(const row of store.current.choices){
+    const wait=FreedomCore.dueAt(row)-now;
+    if(FreedomCore.state(row)==='pending'&&wait>0)delay=Math.min(delay,wait);
+  }
+  if(Number.isFinite(delay))dueTimer=setTimeout(refreshChecks,Math.min(delay,2147483647));
+}
+function refreshChecks(){
+  if(document.hidden||modal.open||uploading||post||stale||tab==='wall'||page==='interview'||page==='reflection')return;
+  if(!store.fresh()){if(!store.broken)warning('conflict');return;}
+  if(lastDue!==dueKey()){
+    if(tab==='detector' && !draft && page!=='check'){page='home';paint();}
+    else if(tab==='history')paint(false);
+  }
+  armChecks();
+}
+
 function home(){
   const latest=chosen();
-  if(page==='home' && latest && !latest.done && !draft) return choiceScreen(latest,true);
+  if(page==='home' && !draft){
+    const due=FreedomCore.checkPendingBattle(store.current.choices,deferredChecks);
+    if(due)return checkIn(due);
+    if(latest && FreedomCore.state(latest)==='pending')return choiceScreen(latest,true);
+  }
   return `<section class="intro">
     <div class="vista">${art}</div>
     <div class="intro-copy">
@@ -152,16 +300,18 @@ function choiceScreen(row,resume=false){
     <div class="kicker">${row.done?t.completed:resume?t.myChoice:t.saved}</div>
     <h1 dir="auto" class="verbatim">${esc(row.goal)}</h1>
     <div class="first"><h2>${t.step}</h2><p dir="auto" class="verbatim">${esc(row.step)}</p></div>
-    ${row.done?primary('start',t.startOver,'plus'):primary('mark',t.completed,'check')}
+    ${row.done?primary('start',t.startOver,'plus'):checkStatus(row)}
+    ${manifestLink(row)}
+    ${!row.done&&!FreedomCore.isDue(row)?`<p class="hint due-hint">${t.checkNext} ${date(FreedomCore.dueAt(row),true)}.</p>`:''}
     <div class="links">${btn('details',t.toAnswers,'link',`data-id="${row.id}"`)}${btn('toWall',t.toWall+icon('arrow'),'link',`data-id="${row.id}"`)}</div>
     ${row.done?'':btn('start',icon('plus')+t.startOver,'link')}
     <p class="private">${icon('lock')}${t.optional}</p></div></section>`;
 }
 function historyView(){
-  const choices=store.current.choices;
+  const choices=FreedomCore.getChoices(store);
   return `<section class="page archive"><div class="kicker">JANDY</div><h1>${t.history}</h1><p class="summary">${t.historyIntro}</p>
     ${draft?btn('continue',`<span><small>${t.draft}</small><strong dir="auto">${esc(draft.goal.trim()||t.continue)}</strong></span>${icon('arrow')}`,'history-row draft'):''}
-    ${choices.length?choices.map(row=>btn('details',`<span><small>${date(row.created)}${row.done?' · '+t.completed:''}</small><strong class="verbatim" dir="auto">${esc(row.goal)}</strong><span class="verbatim" dir="auto">${esc(row.step)}</span></span>${icon('reveal')}`,'history-row',`data-id="${row.id}"`)).join(''):`<div class="empty">${icon('history')}<p>${t.historyEmpty}</p></div>`}
+    ${choices.length?choices.map(row=>btn('details',`<span><small>${date(row.created)} · ${stateLabel(row)}</small><strong class="verbatim" dir="auto">${esc(row.goal)}</strong><span class="verbatim" dir="auto">${esc(row.step)}</span></span>${icon('reveal')}`,'history-row',`data-id="${row.id}"`)).join(''):`<div class="empty">${icon('history')}<p>${t.historyEmpty}</p></div>`}
     ${primary(draft?'continue':'start',draft?t.continue:t.startOver,draft?'arrow':'plus')}</section>`;
 }
 function recordView(){
@@ -170,7 +320,9 @@ function recordView(){
   return `<section class="page review"><div class="row stephead">${btn('history',icon('back')+t.history,'link')}<span class="step-index">${date(row.created)}</span></div>
   <h1>${t.myChoice}</h1>${answerList(row,false)}
   <div class="first"><h2>${t.step}</h2><p class="verbatim" dir="auto">${esc(row.step)}</p></div>
-  ${row.done?`<div class="row marked"><span>${icon('check')}${t.completed}</span>${btn('mark',t.unmark,'link')}</div>`:primary('mark',t.completed,'check')}
+  ${checkStatus(row)}
+  ${notePanel(row)}
+  ${manifestLink(row)}
   <div class="links">${btn('toWall',t.toWall+icon('arrow'),'link',`data-id="${row.id}"`)}${btn('delete',icon('trash')+t.delete,'link destructive',`data-id="${row.id}"`)}</div></section>`;
 }
 
@@ -222,16 +374,18 @@ function editor(){
     ${primary('publish',wall.configured?t.compose:t.localSubmit,'check')}
     <div class="end-actions">${btn('returnPost',icon('edit')+t.edit,'link')}</div></section>`;
   return `<section class="page composer">
-   ${heading}<h1>${t.composeTitle}</h1>
+   ${heading}<h1>${post.fromCheck?t.checkResult:t.composeTitle}</h1>
+   ${post.fromCheck?`<section class="note opt-in"><p>${t.checkOptional}</p>${btn('keepPrivate',icon('lock')+t.onlyPrivate,'link')}</section>`:''}
    <p class="summary">${wall.configured?t.warning:t.localConsent}</p>
+   ${wall.configured&&post.fromCheck&&!post.initialAlias?btn('profile',t.loadAlias,'link'):''}
    <label for="callsign">${t.alias}</label>
-   <input id="callsign" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="callsignHelp err" value="${esc(post.callsign)}" maxlength="24" ${post.initialAlias?'readonly':''}>
+   <input id="callsign" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="callsignHelp err" value="${esc(post.callsign)}" maxlength="128" ${post.initialAlias?'readonly':''}>
    <p id="callsignHelp" class="hint">${t.aliasHint}</p>
    <label for="credo">${t.credo}</label>
    <input id="credo" type="text" maxlength="188" autocomplete="off" placeholder="${esc(t.optionalCredo)}" value="${esc(post.credo)}" aria-describedby="limit-credo err" data-limit="90">
    <p class="hint" id="limit-credo">${size(post.credo)} / 90</p>
    <fieldset><legend>${t.tag}</legend>${Object.entries(t.tags).map(([key,value])=>`<label class="tag"><input type="radio" name="tag" value="${key}" ${post.tag===key?'checked':''}><span>${value}</span></label>`).join('')}</fieldset>
-   <label for="content">${t.words}</label>
+   <label for="content">${t.words}</label><p class="hint">${t.postRange}</p>
    ${field('content',post.content,t.write,350,t.words,5)}${errorField}
    ${primary('preview',t.preview)}
    <p class="private">${icon('lock')}${t.private}</p></section>`;
@@ -263,7 +417,7 @@ function error(message,id){
 }
 function over(id){
   const item=$('#'+id);
-  const length=size(item.value);
+  const length=size(id==='content'?trimWallText(item.value):item.value);
   const limit=Number(item.dataset.limit);
   const label=$('#limit-'+id);
   label.textContent=`${length} / ${limit}`;
@@ -293,19 +447,27 @@ async function wallAction(action,el){
     if(!choice||!existing(choice)){notify(t.errors.STEP_REQUIRED);return;}
     const profile=await wall.profile();
     if(tab!=='wall'||!el.isConnected)return;
-    const callsign=profile?.callsign||'',credo=profile?.credo||'';
-    post={initialAlias:callsign,initialCredo:credo,callsign,credo,content:'',tag:'',stepId:choice.id};inspect=false;
+    newPost(choice,profile);
     paint();
     return;
   }
+  if(action==='profile'&&post){
+    const profile=await wall.profile();
+    if(!post||!profile)return notify(t.notOnWall);
+    post.callsign=post.initialAlias=profile.callsign;
+    post.initialCredo=profile.credo||'';
+    if(!post.credo)post.credo=post.initialCredo;
+    paint(false);return;
+  }
   if(action==='preview' && post){
-    const callsign=$('#callsign').value.trim(),credo=$('#credo').value.trim(),content=$('#content').value.trim();
+    const callsign=$('#callsign').value.trim(),credo=$('#credo').value.trim(),content=trimWallText($('#content').value);
     const tag=$('input[name="tag"]:checked')?.value;
-    if(!/^[A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі0-9_-]{3,24}$/u.test(callsign))return error(t.invalidAlias,'callsign');
+    if(!/^[A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі0-9_-]{2,32}$/u.test(callsign))return error(t.invalidAlias,'callsign');
     if(over('credo'))return error(t.tooLong,'credo');
     if(!tag){error(t.formWarn);$('input[name="tag"]').focus();return;}
     if(!hasWords(content))return error(t.emptyField,'content');
-    if(over('content'))return error(t.tooLong,'content');
+    if(size(content)<10)return error(t.shortPost,'content');
+    if(size(content)>350)return error(t.tooLong,'content');
     post={...post,callsign,credo,content,tag};inspect=true;paint();
     return;
   }
@@ -334,10 +496,13 @@ function paint(top=true){
   updateTop();
   const row=store.current.choices.find(r=>r.id===viewed);
   main.dataset.tab=tab;
-  main.innerHTML=tab==='wall'?(post?editor():wallScreen()):
+  main.innerHTML=page==='reflection' && row && tab!=='wall' ? privateJournal(row):
+    page==='check' && row && tab!=='wall' && FreedomCore.isDue(row) ? checkIn(row):
+    tab==='wall'?(post?editor():wallScreen()):
     tab==='history'?(page==='detail'?recordView():historyView()):
     page==='interview' && draft ? interview() : page==='choice' && row ? choiceScreen(row) : home();
   if(top){main.focus({preventScroll:true});window.scrollTo(0,0);}
+  armChecks();
   if(tab==='wall' && !post)void refreshFeed();
 }
 function changeStep(i){
@@ -367,11 +532,55 @@ function saveChoice(){
   if(!hasWords(draft.step))return error(t.emptyStep,'step');
   if(over('step'))return error(t.tooLong,'step');
   if(!complete(draft))return error(t.incomplete);
-  const row=choose(draft);
+  const row=FreedomCore.saveChoice(draft);
   if(!commit({draft:null,choices:[row,...store.current.choices]})) return;
   draft=null;viewed=row.id;requestedChoice=row.id;page='choice';paint();
 }
 function activate(action,el){
+  if(note.textContent===t.checkDeferred){clearTimeout(toastTimer);note.textContent='';}
+  if(unsavedNote&&!['theme','reflectionSave','reload','cancel','confirm'].includes(action)){
+    if(size($('#reflection')?.value||'')>DRAFT_LIMIT)error(t.tooLong,'reflection');
+    else warning(stale?'conflict':'storage');
+    return;
+  }
+  if(action==='manifest'){openManifest(recording(el.dataset.id));return;}
+  if(action==='downloadCard'){
+    const canvas=$('#cardPreview canvas');
+    if(canvas)void FreedomCore.downloadManifestCard(canvas).catch(()=>{el.textContent=t.manifestErr;});
+    return;
+  }
+  if(action==='checkNow'){
+    viewed=el.dataset.id;deferredChecks.delete(viewed);page='check';paint();return;
+  }
+  if(action==='checkLater'){
+    deferredChecks.add(el.dataset.id);
+    page=tab==='history'?'history':'home';paint();notify(t.checkDeferred);return;
+  }
+  if(action==='checkDone'||action==='checkEscaped'){
+    return resolveCheck(el.dataset.id,action==='checkDone'?'completed':'escaped');
+  }
+  if(action==='keepPrivate'&&post){
+    const id=post.stepId;
+    leavePost(()=>jumpToRecord(id));return;
+  }
+  if(action==='noteEdit'){viewed=el.dataset.id;page='reflection';paint();return;}
+  if(action==='reflectionSave'&&page==='reflection'){
+    const value=$('#reflection').value.trim();
+    if(!hasWords(value))return error(t.emptyField,'reflection');
+    if(over('reflection'))return error(t.tooLong,'reflection');
+    if(!writeNote(value))return;
+    jumpToRecord(viewed);notify(t.journalSaved);return;
+  }
+  if(action==='reflectionSkip'&&page==='reflection'){
+    if(hasWords($('#reflection').value)){
+      ask(t.journalDelete,t.journalRemoveBody,t.delete,()=>{
+        if(!writeNote(''))return;
+        jumpToRecord(viewed);notify(t.journalRemoved);
+      });
+    }else jumpToRecord(viewed);
+    return;
+  }
+  if(action==='reflectionBack')return jumpToRecord(viewed);
   if(action==='theme'){
     html.dataset.theme=dark()?'light':'dark';
     $('meta[name="theme-color"]').content=dark()?'#171916':'#f7f4ec';
@@ -419,13 +628,12 @@ function activate(action,el){
     return;
   }
   if(action==='details'){
-    viewed=el.dataset.id;
-    if(tab!=='history'){tab='history';history.pushState(null,'',(en?'/en.html':'/')+'#history');}
-    page='detail';paint();return;
+    return jumpToRecord(el.dataset.id);
   }
   if(action==='mark'){
     const id=page==='home'?chosen()?.id:viewed;
-    if(commit({choices:store.current.choices.map(row=>row.id===id?{...row,done:!row.done}:row)})){
+    if(patchChoice(id,row=>FreedomCore.resolve(row,FreedomCore.state(row)==='pending'?'completed':'pending'))){
+      deferredChecks.delete(id);
       if(page==='home'){page='choice';viewed=id;}
       paint(page!=='detail');
     }
@@ -452,6 +660,7 @@ document.addEventListener('input',({target})=>{
   if(target.dataset.limit)over(target.id);
   target.removeAttribute('aria-invalid');
   const err=$('#err'); if(err)err.hidden=true;
+  if(target.id==='reflection'){writeNote(target.value);return;}
   if(post && ['callsign','credo','content'].includes(target.id))post[target.id]=target.value;
   if(post && target.name==='tag')post.tag=target.value;
   if(!draft||!['answer','step'].includes(target.id))return;
@@ -462,8 +671,10 @@ document.addEventListener('input',({target})=>{
   saveDraft(next);
 });
 modal.addEventListener('cancel',()=>{pending=null;});
+modal.addEventListener('close',()=>{if(!modal.open){cardGeneration++;modal.replaceChildren();refreshChecks();}});
 window.addEventListener('popstate',()=>{
   if(location.hash==='#main')return;
+  if(unsavedNote){history.pushState(null,'',(en?'/en.html':'/')+'#'+tab);return;}
   if(modal.open){modal.close();pending=null;}
   const next=getTab();
   if(post){
@@ -474,25 +685,33 @@ window.addEventListener('popstate',()=>{
 });
 window.addEventListener('storage',event=>{
   if(event.key===KEY || event.key===null){
-    if(post || page==='interview' && draft){warning('conflict');return;}
+    if(post || page==='reflection'||unsavedNote||modal.open||page==='interview' && draft){warning('conflict');return;}
     // Re-open a clean current view, never re-save stale records.
     location.reload();return;
   }
   if(event.key?.startsWith('jandy.truth.wall.preview.'))void refreshFeed();
 });
-window.addEventListener('pageshow',e=>{if(e.persisted && !store.fresh())location.reload();});
-window.addEventListener('beforeunload',event=>{
-  if(uploading||post&&hasWords(post.content)||stale){event.preventDefault();event.returnValue='';}
+window.addEventListener('pageshow',e=>{
+  if(e.persisted && !store.fresh()){
+    if(post||unsavedNote||page==='reflection'||page==='interview')warning('conflict');
+    else location.reload();
+    return;
+  }
+  refreshChecks();
 });
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshFeed();});
+window.addEventListener('focus',refreshChecks);
+window.addEventListener('beforeunload',event=>{
+  if(uploading||post&&hasWords(post.content)||stale||unsavedNote){event.preventDefault();event.returnValue='';}
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshChecks();void refreshFeed();}});
 window.addEventListener('online',()=>void refreshFeed());
 window.addEventListener('offline',()=>void refreshFeed());
-setInterval(()=>{if(!document.hidden&&!modal.open&&!uploading)void refreshFeed();},60000);
+setInterval(()=>{if(!document.hidden&&!modal.open&&!uploading){refreshChecks();void refreshFeed();}},60000);
 if(store.broken)warning('storage');
 paint(false);
 if ('serviceWorker' in navigator && location.protocol!=='file:') {
   navigator.serviceWorker.addEventListener('message',event=>{
-    if(event.data?.type==='BUSY')event.ports[0]?.postMessage(!!(uploading||post||stale||modal.open));
+    if(event.data?.type==='BUSY')event.ports[0]?.postMessage(!!(uploading||post||stale||modal.open||unsavedNote));
   });
   navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(reg=>{
     if(reg.waiting)notify(t.newAvailable);

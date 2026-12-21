@@ -11,7 +11,10 @@ const validDraft = row => !!row && typeof row.goal==='string' && typeof row.step
 const complete = row => validDraft(row) && validText(row.goal,300)
   && row.answers.every(s=>validText(s,DRAFT_LIMIT)) && validText(row.step,350);
 const existing = row => complete(row) && ID.test(row.id) && Number.isFinite(row.created)
-  && row.created>0 && row.created<8e15 && typeof row.done==='boolean';
+  && row.created>0 && row.created<8e15 && typeof row.done==='boolean'
+  && (row.status===undefined || ['pending','completed','escaped'].includes(row.status))
+  && (row.resolvedAt===undefined || Number.isFinite(row.resolvedAt))
+  && (row.reflection===undefined || (typeof row.reflection==='string' && size(row.reflection)<=DRAFT_LIMIT));
 function uuid() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
   const b = crypto.getRandomValues(new Uint8Array(16));

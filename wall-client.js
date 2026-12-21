@@ -8,9 +8,11 @@ import {WALL_CONFIG} from './wall-config.js';
 const DAY = 86400000, STORE = 'jandy.truth.wall.preview.v1';
 const CODE = /^(INVALID|CONSENT|STEP_REQUIRED|CALLSIGN_TAKEN|CALLSIGN_LOCKED|RATE_LIMIT|EXPIRED|SELF|STORAGE|OFFLINE|NOT_CONFIGURED|UNAVAILABLE)$/;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const CALLSIGN = /^[A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі0-9_-]{3,24}$/u;
+const CALLSIGN = /^[A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі0-9_-]{2,32}$/u;
 const controls = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u;
 const tags = ['mask','fear','step'], kinds = ['handshake','battle'];
+// Persist legacy aliases locally; the database enforces the canonical wire tags.
+const wireTags=Object.freeze({mask:'mask_off',fear:'honest_fear',step:'real_step'});
 const size = value => Array.from(value).length;
 const fail = code => { throw Object.assign(new Error(code),{code}); };
 const now = () => Date.now();
@@ -30,13 +32,16 @@ function textOf(value){
   if(typeof value!=='string') fail('INVALID');
   return value.replace(/\r\n?/g,'\n').trim();
 }
+export function trimWallText(value){
+  return textOf(value).replace(/^[\s\u200b-\u200f\u2060]+|[\s\u200b-\u200f\u2060]+$/gu,'');
+}
 function check(input) {
   if(input?.consent!==true) fail('CONSENT');
   if(typeof input.stepId!=='string' || !ID.test(input.stepId)) fail('STEP_REQUIRED');
-  const callsign=textOf(input.callsign), credo=textOf(input.credo??''), content=textOf(input.content);
+  const callsign=textOf(input.callsign), credo=textOf(input.credo??''), content=trimWallText(input.content);
   if(!CALLSIGN.test(callsign) || size(credo)>90 || /[\n\u2028\u2029]/u.test(credo) ||
     controls.test(credo) || !tags.includes(input.tag) || !content.replace(/[\s\u200b-\u200f\u2060\ufeff]/gu,'') ||
-    size(content)>350 || controls.test(content)) fail('INVALID');
+    size(content)<10 || size(content)>350 || controls.test(content)) fail('INVALID');
   return {callsign,credo,tag:input.tag,content,step:input.stepId.toLowerCase()};
 }
 function checkAction(is,kind=null,enabled=null) {
@@ -195,7 +200,7 @@ function remoteWall({url,key,getCaptchaToken}) {
     try {
       const {sdk,signed}=await session(mutating);
       if(name==='profile' && !signed) return null;
-      const {data,error}=await sdk.rpc('jandy_voice_'+name,args);
+      const {data,error}=await sdk.rpc(name==='react'?'react_to_voice':'jandy_voice_'+name,args);
       if(error) mapped(error);
       return data;
     }catch(e){mapped(e);}
@@ -220,7 +225,7 @@ function remoteWall({url,key,getCaptchaToken}) {
     },
     async publish(input) {
       const {callsign,credo,tag,content,step}=check(input);
-      const args={p_callsign:callsign,p_credo:credo,p_tag:tag,p_content:content,p_step:step,p_confirmed:true};
+      const args={p_callsign:callsign,p_credo:credo,p_tag:wireTags[tag],p_content:content,p_step:step,p_confirmed:true};
       const payload=JSON.stringify(args);
       if(!retry||retry.payload!==payload) retry={payload,id:uuid()};
       const attempt=retry;
@@ -230,7 +235,7 @@ function remoteWall({url,key,getCaptchaToken}) {
     },
     async react(id,kind,enabled) {
       checkAction(id,kind,enabled); if(!kinds.includes(kind)) fail('INVALID');
-      await rpc('react',{p_id:id,p_kind:kind,p_active:enabled});
+      await rpc('react',{voice_id:id,reaction_type:kind,active:enabled});
     },
     async report(id){checkAction(id); await rpc('report',{p_id:id});},
     async remove(id){checkAction(id); await rpc('remove',{p_id:id});}

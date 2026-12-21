@@ -1,4 +1,6 @@
 const glyphs = {
+  card:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 7h6M8 11h8m-8 4h4"/>',
+  download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
   mark:'<path d="M12 1.2c.7 7.2 2.6 9.1 10.8 10.8C14 13 13 15 12 22.8 10.5 15 9 13 1.2 12 9 10.6 10.8 9 12 1.2Z" fill="currentColor" stroke="none"/><path d="M17 4l3 3m0-3-3 3" stroke-width="1.3"/>',
   arrow:'<path d="M3 12h18m-7-7 7 7-7 7"/>',
   back:'<path d="M20 12H4m7-7-7 7 7 7"/>',
